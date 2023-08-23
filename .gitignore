@@ -1,0 +1,13 @@
+abnativ/__pycache__/
+abnativ/model/__pycache__/
+abnativ/model/alignment/__pycache__/
+abnativ.egg-info/
+build/
+.DS_Store
+venv/
+requirements.txt
+
+datasets/vkappa
+datasets/vh
+datasets/vhh
+datasets/vlambda
