@@ -41,7 +41,7 @@ pip install .
 NOTE: on Apple Silicon (M1, M2, etc.) you need to install AbNatiV in the following way:
 ```bash
 CONDA_SUBDIR=osx-64
-conda create -n abnativ
+conda create -n abnativ python=3.8
 conda activate abnativ
 conda config --env --set subdir osx-64
 conda env update --file environment.yml
