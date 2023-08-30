@@ -8,7 +8,7 @@ from .abnativ import AbNatiV_Model
 from .utils import is_protein
 from .onehotencoder import data_loader_masking_bert_onehot_fasta, alphabet
 from .alignment.align_and_clean import anarci_alignments_of_Fv_sequences
-from .alignment.aho_consensus import cdr1_indices, cdr2_indices, cdr3_indices, fr_indices
+from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
 
 from pkg_resources import resource_filename
 
@@ -40,9 +40,9 @@ def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save
     ax.plot(res_scores, linewidth = 5, alpha=0.65, color='darkorange', label=name_seq)
 
     # Add CDRs
-    ax.axvspan(cdr1_indices[0],cdr1_indices[-1], alpha=0.06, color='forestgreen')
-    ax.axvspan(cdr2_indices[0],cdr2_indices[-1], alpha=0.06, color='forestgreen')
-    ax.axvspan(cdr3_indices[0],cdr3_indices[-1], alpha=0.06, color='forestgreen')
+    ax.axvspan(cdr1_aho_indices[0]-1,cdr1_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
+    ax.axvspan(cdr2_aho_indices[0]-1,cdr2_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
+    ax.axvspan(cdr3_aho_indices[0]-1,cdr3_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
 
     ax.xaxis.set_ticks(np.arange(0, len(full_seq), 1.0))
     ax.set_xticklabels(full_seq, fontsize=21)
@@ -101,7 +101,7 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
             i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
         - portion_indices : list 
             Position indices to score
-            e.g., range(149) for the all sequence / range(26,42) for the CDR-1 (AHo numbering)
+            e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
         - model_type : str 
             VH, VHH, VKappa, VLambda
 
@@ -112,7 +112,11 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
 
     humanness_scores = list()
     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973} 
-    
+
+    # Convert AHo-position into list index
+    portion_indices = np.array(portion_indices) - 1
+
+    # Score
     for k, profile in enumerate(output_abnativ['recon_error_pposi']):
         score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(), 
                                       output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
@@ -268,10 +272,10 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
 
             # Sequence-level scores
             humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(149), model_type)
-            cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_indices, model_type)
-            cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_indices, model_type)
-            cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_indices, model_type)
-            fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_indices, model_type)
+            cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices, model_type)
+            cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices, model_type)
+            cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, model_type)
+            fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, model_type)
 
             scored_data_dict_mean[f'AbNatiV {name_type} Score'].extend(humanness_scores)
             

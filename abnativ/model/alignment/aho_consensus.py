@@ -3,8 +3,8 @@
 
 
 # List of idx in the AHo numbering 
-cdr1_indices, cdr2_indices, cdr3_indices = range(26,42), range(56,69), range(107,138) #Index starts at 0
-fr_indices = list(range(0,26)) + list(range(42,56)) + list(range(69,107)) + list(range(138,149)) #Index starts at 0
+cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices = range(27,43), range(57,70), range(108,139) 
+fr_aho_indices = list(range(1,27)) + list(range(43,57)) + list(range(70,108)) + list(range(139,150)) 
 
 # Seed consensus 149-long
 VH_consensus_no_gaps = "QVQLVESSGGGLVQPGGSLRLSCAASGGFTFSSSTLSGYYMHWVRQAPGKGLEWVGYISPSAGNGGSTYYADSVKGRFTISRDNSKNTAYLQMNSLRSEDTAVYYCARDGGYYGSDGGVAYYAADFFGEYYYYYYFDYWGQGTLVTVSS"
