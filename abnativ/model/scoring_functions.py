@@ -254,7 +254,7 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
     nb_of_iterations = math.ceil(len(list_ids)/batch_size)
 
     scored_data_dict_mean = defaultdict(list)
-    scored_data_dict_mean.update({'id': list_ids, 'input_seq': list_seqs})
+    scored_data_dict_mean.update({'seq_id': list_ids, 'input_seq': list_seqs})
     if do_align:
         scored_data_dict_mean.update({'aligned_seq': list_al_seqs})
 
