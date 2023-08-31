@@ -44,8 +44,8 @@ CONDA_SUBDIR=osx-64
 conda create -n abnativ python=3.8
 conda activate abnativ
 conda config --env --set subdir osx-64
+conda install pytorch==1.13.1 torchvision==0.14.1 torchaudio==0.13.1 -c pytorch
 conda env update --file environment.yml
-conda install pytorch torchvision torchaudio -c pytorch-nightly
 pip install .
 ```
 
