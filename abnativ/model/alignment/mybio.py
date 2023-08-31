@@ -5,7 +5,7 @@ from Bio.SeqIO import FastaIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
-from Bio import pairwise2  # for pairwise alignment
+from Bio import Align
 from Bio.Align import substitution_matrices  # substitution_matrices.load("BLOSUM62")
 
 from collections import OrderedDict
@@ -252,7 +252,6 @@ def pairwise_alignment(
     calculate_identity_percentage=False,
     identity_percentage_on_shortest_sequence=False,
     calculate_ngaps_in_shorter=False,
-    one_alignment_only=False,
 ):
     """
     it does a pairwise alignment of two sequences
@@ -264,7 +263,6 @@ def pairwise_alignment(
      the default matrix blosum62 works only for proteins, one can give None, in which case 1. is given to matching pairs and 0. to non-matching
      the matrix object is actually a dictionary such as {('B', 'N'): 3, ('W', 'L'): -2, ... where the tuples are the pair of amino acids so it is very easy to create a custom matrix
     an example of output is [('ACCGT', 'AC-G-', 3.0, 0, 5), ('ACCGT', 'A-CG-', 3.0, 0, 5)]
-    one_alignment_only will yield only one of the possible alignments with highest score (still in a list of tuple)
     default values as suggested in Pearson (1995) "Comparison of Methods for searching protein sequence databases" Prot. Sci. 4:1145-1160.
     consider using print mybio.print_pairwise(alignment) to get a pretty representation
     if you use as the identity function mybio.identity we suggest you set matrix=mybio.identity, penalty_to_open_gap=-0.5, penalty_to_extend_gap=-0.1
@@ -275,126 +273,48 @@ def pairwise_alignment(
     """
     if matrix_or_function is None:
         if local:
-            # localxs(sequenceA, sequenceB, open, extend) -> alignments
+            aligner = Align.PairwiseAligner()
+            aligner.mode = 'local'
+            aligner.open_gap_score = penalty_to_open_gap
+            aligner.extend_gap_score = penalty_to_extend_gap
             if len(sequence1) > len(sequence2):
-                alignment = pairwise2.align.localxs(
-                    sequence1,
-                    sequence2,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
+                alignments = aligner(sequence1, sequence2)
+                alignment = sorted(alignments)[0]
             else:
-                alignment = pairwise2.align.localxs(
-                    sequence2,
-                    sequence1,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
+                alignments = aligner(sequence2, sequence1)
+                alignment = sorted(alignments)[0]
         else:
-            # globalxs(sequenceA, sequenceB, open, extend) -> alignments
-            alignment = pairwise2.align.globalxs(
-                sequence1,
-                sequence2,
-                penalty_to_open_gap,
-                penalty_to_extend_gap,
-                one_alignment_only=one_alignment_only,
-            )
-    elif hasattr(matrix_or_function, "__call__"):
-        if local:
-            # localcs(sequenceA, sequenceB, match_fn, open, extend) -> alignments
-            # match_fn is a callback function that takes two characters and returns the score between them.
-            if len(sequence1) > len(sequence2):
-                alignment = pairwise2.align.localcs(
-                    sequence1,
-                    sequence2,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
-            else:
-                alignment = pairwise2.align.localcs(
-                    sequence2,
-                    sequence1,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
-        else:
-            alignment = pairwise2.align.globalcs(
-                sequence1,
-                sequence2,
-                matrix_or_function,
-                penalty_to_open_gap,
-                penalty_to_extend_gap,
-                one_alignment_only=one_alignment_only,
-            )
-    elif hasattr(matrix_or_function, "keys"):
-        # globalds(sequenceA, sequenceB, match_dict, open, extend) -> alignments
-        # match_dict is a dictionary where the keys are tuples
-        #  of pairs of characters and the values are the scores,
-        #  e.g. ('A', 'C') : 2.5.
-        if local:
-            if len(sequence1) > len(sequence2):
-                alignment = pairwise2.align.localds(
-                    sequence1,
-                    sequence2,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
-            else:
-                alignment = pairwise2.align.localds(
-                    sequence2,
-                    sequence1,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
-        else:
-            alignment = pairwise2.align.globalds(
-                sequence1,
-                sequence2,
-                matrix_or_function,
-                penalty_to_open_gap,
-                penalty_to_extend_gap,
-                one_alignment_only=one_alignment_only,
-            )
-    else:
+            aligner = Align.PairwiseAligner()
+            aligner.mode = 'global'
+            aligner.open_gap_score = penalty_to_open_gap
+            aligner.extend_gap_score = penalty_to_extend_gap
+            alignments = aligner(sequence1, sequence2)
+            alignment = sorted(alignments)[0]
 
+    else:
         if local:
+            aligner = Align.PairwiseAligner()
+            aligner.mode = 'local'
+            aligner.substitution_matrix = matrix_or_function
+            aligner.open_gap_score = penalty_to_open_gap
+            aligner.extend_gap_score = penalty_to_extend_gap
+
             if len(sequence1) > len(sequence2):
-                alignment = pairwise2.align.localdx(
-                    sequence1,
-                    sequence2,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
+                alignments = aligner(sequence1, sequence2)
+                alignment = sorted(alignments)[0]
             else:
-                alignment = pairwise2.align.localdx(
-                    sequence2,
-                    sequence1,
-                    matrix_or_function,
-                    penalty_to_open_gap,
-                    penalty_to_extend_gap,
-                    one_alignment_only=one_alignment_only,
-                )
+                alignments = aligner(sequence2, sequence1)
+                alignment = sorted(alignments)[0]
         else:
-            alignment = pairwise2.align.globaldx(
-                sequence1,
-                sequence2,
-                matrix_or_function,
-                penalty_to_open_gap,
-                penalty_to_extend_gap,
-                one_alignment_only=one_alignment_only,
-            )
+    
+            aligner = Align.PairwiseAligner()
+            aligner.mode = 'global'
+            aligner.substitution_matrix = matrix_or_function
+            aligner.open_gap_score = penalty_to_open_gap
+            aligner.extend_gap_score = penalty_to_extend_gap
+            alignments = aligner(sequence1, sequence2)
+            alignment = sorted(alignments)[0]
+
     if calculate_identity_percentage:
         if identity_percentage_on_shortest_sequence:
             alignment = get_identity_percentage(
