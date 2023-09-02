@@ -12,7 +12,6 @@ from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_ah
 
 from pkg_resources import resource_filename
 
-import torch
 from typing import Tuple
 from Bio import SeqIO
 from collections import defaultdict
@@ -23,8 +22,7 @@ import pandas as pd
 import os
 import matplotlib.pyplot as plt
 import seaborn as sns
-
-
+import torch
 
 
 def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save):
@@ -62,6 +60,7 @@ def norm_by_length_no_gap(scores_pposi: list, onehot_encoding: list) -> list:
     '''
     Sum the scores per position of a given sequence. Normalise the result by the 
     number of residues (no gaps).
+    
     Parameters
     ----------
         - scores_pposi : list 
@@ -94,6 +93,7 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     '''
     Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
     AbNatiV model.
+
     Parameters
     ----------
         - output_abnativ : dict
@@ -188,8 +188,8 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
 
     model_dir = resource_filename(__name__, "trained_models")
 
-    fr_trained_models = {'VH': f'{model_dir}/vh_model.ckpt', 'VHH': f'{model_dir}/vhh_model.ckpt',
-                         'VKappa': f'{model_dir}/vkappa_model.ckpt', 'VLambda': f'{model_dir}/vlambda_model.ckpt'}
+    fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
+                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt')}
 
     # Create folder is not existing 
     flag_existing_folder = True
@@ -237,7 +237,6 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
         loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device_type)
         name_type = model_type
 
-    loaded_model.to(device)
     loaded_model.eval()
     loader = data_loader_masking_bert_onehot_fasta(fp_aligned_fa, batch_size, perc_masked_residues=0, is_masking=False)
 
@@ -321,7 +320,6 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
 
     return df_mean, df_profile
-
 
 
 
