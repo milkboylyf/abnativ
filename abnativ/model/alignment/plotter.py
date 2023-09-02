@@ -1656,22 +1656,8 @@ def align_seqs_profiles(
         if s not in uniq_seq:
             uniq_seq += [s]
             uniq_ind += [ij]
-    if align_with_modeller:
-        try:
-            from .mymodeller import multiple_sequence_alignment
-        except Exception:
-            from mymodeller import multiple_sequence_alignment
-        _ = multiple_sequence_alignment(
-            sequences, write_aln_to_filename="myalignPlotter.pir"
-        )
-        aligned_records = mybio.get_SeqRecords(
-            "myalignPlotter.pir",
-            ALPHABET=None,
-            file_format="pir",
-            return_as_dictionary=False,
-        )
-    else:
-        aligned_records = mybio.tcoffee_alignment(sequences, quiet=True)
+
+    aligned_records = mybio.tcoffee_alignment(sequences, quiet=True)
     al_profile = []
     seq_mat = []
     for j, seq in enumerate(aligned_records):
@@ -2008,18 +1994,6 @@ def plot_seq_profile(
                         sequence[0], sequence[1], one_alignment_only=True
                     )
                     align = [aln_pair[0][0], aln_pair[0][1]]
-                elif align_with_modeller:
-                    from mymodeller import multiple_sequence_alignment
-
-                    aln = multiple_sequence_alignment(
-                        sequence, write_aln_to_filename="myalignPlotter.pir"
-                    )
-                    align = mybio.get_SeqRecords(
-                        "myalignPlotter.pir",
-                        ALPHABET=None,
-                        file_format="pir",
-                        return_as_dictionary=False,
-                    )
                 else:
                     align = mybio.tcoffee_alignment(sequence, quiet=True)
                 al_profile = []
