@@ -28,9 +28,8 @@ AbNatiV provides a nativeness score for each of its 4 default training datasets:
 <strong>A web server is available at https://www-cohsoftware.ch.cam.ac.uk/index.php/abnativ</strong>
 
 AbNatiV can additionally be used for humanisation of Fv sequences (paired VH/VL and nanobodies).\
-  &emsp; For nanobodies, it employs a dual-control strategy aiming the increase the humanness of the sequence\
-  without decreasing its initial VHH-nativenees,
-  &emsp; For paired VH/VL, it directly increases the VH-Humanness and VL-Humanneess of both sequences.
+  &emsp; - For nanobodies, it employs a dual-control strategy aiming the increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
+  &emsp; - For paired VH/VL, it directly increases the VH-Humanness and VL-Humanneess of both sequences.
 
 Description of the humanisation pipeline is on its way. 
 
