@@ -312,7 +312,7 @@ The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow d
 
 ## Contact
 
-Please contact ar2033@cam.ac.uk for any questions or suggestions about the repository.
+Please contact ar2033@cam.ac.uk to report issues of for any questions or suggestions about the repository.
 
 ## Acknowledgements
 
