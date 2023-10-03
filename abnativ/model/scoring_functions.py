@@ -358,6 +358,11 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
     -------
         - dict with saved embs
     '''
+    # Set the device
+    if torch.cuda.is_available():
+        device_type = 'cuda'
+    else:
+        device_type = 'cpu'
 
     model_dir = resource_filename(__name__, "trained_models")
 
@@ -400,14 +405,14 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
     if model_type not in fr_trained_models.keys():
         try:
             if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
-            loaded_model = AbNatiV_Model.load_from_checkpoint(model_type)
+            loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device_type)
             name_type = 'Custom'
         except: 
             print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
 
     else:
         if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {fp_fa_or_seq} ###\n')
-        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type])
+        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device_type)
         name_type = model_type
 
     loaded_model.eval()
