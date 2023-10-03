@@ -34,6 +34,6 @@ setup(
         ]
     },
     include_package_data=True,
-    package_data={'': ["trained_models/*.ckpt"]},
+    package_data={'': ["trained_models/*.ckpt", "pssms/*.npy"]},
     install_requires=install_requires
 )

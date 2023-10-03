@@ -4524,8 +4524,6 @@ def get_file_path_and_extension(complete_filename):
     return (path, name, extension)
 
 
-
-
 def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
     '''
     If L=None, will only consider the Heavy chain (suitable for VHHs)
@@ -4541,12 +4539,13 @@ def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
     if outfilename is None :
         outfilename=pdb_id+scheme+'.pdb'
     patht,pdb_id,ext=misc.get_file_path_and_extension(pdbf)
+
     polymer,sruct, ovmap = structs.pdb_to_polymer(pdbf)
     Chains_Fv_res = {}
     pdb_respos_to_IMGT={}
     IMGT_to_pdb_respos={}
     ch=H
-    Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK,scheme='IMGT',auto_cdr_scheme=True,full_return=True,seqname='H')
+    Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK, scheme=scheme, full_return=True, seqname='H', print_warns=False, auto_detect_chain_type=True)
     chty = list(Fv_res.keys())[0] # ["H", "K", "L"]
     Chains_Fv_res[ch]=Fv_res[chty]
     pdb_respos_to_IMGT[ch]={}
@@ -4557,7 +4556,7 @@ def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
         IMGT_to_pdb_respos[ch][seqind_to_schemnum[j]] = res.pdb_id
     if L!=None:
         ch=L
-        Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK,scheme='IMGT',auto_cdr_scheme=True,full_return=True,seqname='L')
+        Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK,scheme=scheme,auto_cdr_scheme=True,full_return=True,seqname='L')
         chtyL = list(Fv_res.keys())[0]
         Chains_Fv_res[ch]=Fv_res[chtyL]
         pdb_respos_to_IMGT[ch]={}
