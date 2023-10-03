@@ -35,8 +35,6 @@ AbNatiV can additionally be used for humanisation of Fv sequences (paired VH/VL 
   &emsp; - For nanobodies, it employs a dual-control strategy aiming the increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
   &emsp; - For paired VH/VL, it directly increases the VH-Humanness and VL-Humanneess of both sequences.
 
-Description of the humanisation pipeline is on its way. 
-
 ## Setup AbNatiV 
 
 AbNatiV is freely available and can be installed via conda, as follows:
