@@ -906,16 +906,16 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     allowed_hum_seqs = defaultdict(list)
     for k, id in enumerate(brute_vh_seq_abnativ_df['seq_id']):
 
-        ΔVH = brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k] - wt_vh_score
+        ΔVH = round(brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k] - wt_vh_score,5)
         if is_VHH: 
-            ΔVHH = brute_vhh_seq_abnativ_df['AbNatiV VHH Score'][k] - wt_vhh_score
+            ΔVHH = round(brute_vhh_seq_abnativ_df['AbNatiV VHH Score'][k] - wt_vhh_score,5)
 
         count_mut = sum(1 for a, b in zip(wt_seq, brute_vh_seq_abnativ_df['input_seq'][k]) if a != b)
 
         if is_VHH and id!=brute_vhh_seq_abnativ_df['seq_id'][k]:
                 raise Exception('ID VH not the same than ID VHH')
 
-        if round(ΔVH,5) >= 0:
+        if ΔVH >= 0:
             if is_VHH:
                 if ΔVHH >= - perc_allowed_decrease_vhh*wt_vhh_score:
                     allowed_hum_seqs['seq_id'].extend([id])
