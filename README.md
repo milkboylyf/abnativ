@@ -31,10 +31,6 @@ and a residue-level nativeness profile for a given input sequence.
 
 <strong>A web server for scoring is available at https://www-cohsoftware.ch.cam.ac.uk/index.php/abnativ</strong>
 
-AbNatiV can additionally be used for humanisation of Fv sequences (paired VH/VL and nanobodies).\
-  &emsp; - For nanobodies, it employs a dual-control strategy aiming the increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
-  &emsp; - For paired VH/VL, it directly increases the VH-Humanness and VL-Humanneess of both sequences.
-
 ## Setup AbNatiV 
 
 AbNatiV is freely available and can be installed via conda, as follows:
