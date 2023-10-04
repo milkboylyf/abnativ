@@ -490,6 +490,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
         # if no mutations are accepted at one position, goes to the next one until the end of the list
         # and terminates humanisation (flag_tried_everything)
         for k, aho_posi in enumerate(sorted_to_mutate_aho_positions):
+            print(f'AHO position being mutated {aho_posi}')
             if is_VHH:
                 is_posi_mutated, al_mut_seq, mut_vh_score_best, mut_vhh_score_best = single_point_mutation(al_wt_seq, nat_to_hum, is_VHH, aho_posi, wt_vh_score, 
                                                                                                             pssm_allowed_substitutions_per_aho_position, wt_vhh_score, 
@@ -508,9 +509,15 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
                 to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
                 for allowed_aho_posi in allowed_aho_positions:
                     allowed_posi = allowed_aho_posi-1 
-                    if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][allowed_posi] <= threshold_abnativ_score:
-                        to_mutate_aho_positions.append(allowed_aho_posi)
-                        to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
+                    if is_VHH:
+                        if wt_vh_profile_abnativ_df['AbNatiV VH Residue Score'][allowed_posi] <= threshold_abnativ_score:
+                            to_mutate_aho_positions.append(allowed_aho_posi)
+                            to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
+                    else:
+                        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][allowed_posi] <= threshold_abnativ_score or \
+                                wt_vh_profile_abnativ_df['aa'][allowed_posi] not in pssm_allowed_substitutions_per_aho_position[allowed_aho_posi]:
+                            to_mutate_aho_positions.append(allowed_aho_posi)
+                            to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
                 
                 break
 
