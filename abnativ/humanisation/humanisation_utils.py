@@ -461,17 +461,9 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
-        if is_VHH:
-            if wt_vh_profile_abnativ_df['AbNatiV VH Residue Score'][posi] <= threshold_abnativ_score or \
-                wt_vhh_profile_abnativ_df['AbNatiV VHH Residue Score'][posi] <= threshold_abnativ_score or \
-                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-        else:
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score or \
-                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+            to_mutate_aho_positions.append(aho_posi)
+            to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
 
     flag_tried_everything = False
 
@@ -509,16 +501,10 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
                 to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
                 for allowed_aho_posi in allowed_aho_positions:
                     allowed_posi = allowed_aho_posi-1 
-                    if is_VHH:
-                        if wt_vh_profile_abnativ_df['AbNatiV VH Residue Score'][allowed_posi] <= threshold_abnativ_score:
-                            to_mutate_aho_positions.append(allowed_aho_posi)
-                            to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
-                    else:
-                        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][allowed_posi] <= threshold_abnativ_score or \
-                                wt_vh_profile_abnativ_df['aa'][allowed_posi] not in pssm_allowed_substitutions_per_aho_position[allowed_aho_posi]:
-                            to_mutate_aho_positions.append(allowed_aho_posi)
-                            to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
-                
+                    if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][allowed_posi] <= threshold_abnativ_score:
+                        to_mutate_aho_positions.append(allowed_aho_posi)
+                        to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
+            
                 break
 
             elif k+1 == len(sorted_to_mutate_aho_positions):
@@ -940,18 +926,6 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
                 allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['input_seq'][k]])
 
     df_allowed_hum_seqs = pd.DataFrame.from_dict(allowed_hum_seqs)
-
-    #swarmplot
-    sns.set_theme()
-    sns.set(font_scale = 1)
-    sns.set_style('white', {'axes.spines.right':True, 'axes.spines.top':True,
-                        'xtick.bottom': True, 'ytick.left': True})
-    plt.subplots(figsize=(6,6))
-
-    Data = df_allowed_hum_seqs[['count_mut',f'Diff-{nat_to_hum}']]
-    sns.swarmplot(data = Data, x='count_mut', y=f'Diff-{nat_to_hum}')
-    plt.title(f'Swarm plot {name_seq}')
-    plt.savefig(os.path.join(fig_fp_save, f'{name_seq}_brute_swarm_plot.png'), dpi=800, bbox_inches='tight')
 
     #paretoplot
     df_pareto = df_allowed_hum_seqs[[f'Diff-{nat_to_hum}','count_mut']]
