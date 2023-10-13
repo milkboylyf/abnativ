@@ -168,6 +168,8 @@ optional arguments:
                         Above this threshold, the residue is considered solvent exposed and is considered for mutation (default: 0.15)
   -isExhaustive, --is_Exhaustive
                         If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method (default: False)
+  -fmut [FORBIDDEN_MUT [FORBIDDEN_MUT ...]], --forbidden_mut [FORBIDDEN_MUT [FORBIDDEN_MUT ...]]
+                        List of string residues to ban for mutation, i.e. C M (default: ['C', 'M'])
   -VHHdecrease PERC_ALLOWED_DECREASE_VHH, --perc_allowed_decrease_vhh PERC_ALLOWED_DECREASE_VHH
                         Maximun ΔVHH score decrease allowed for a mutation (default: 0.015)
   -a A, --a A           Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔVHH (default: 0.8)
@@ -235,6 +237,8 @@ optional arguments:
                         Above this threshold, the residue is considered solvent exposed and is considered for mutation (default: 0.15)
   -isExhaustive, --is_Exhaustive
                         If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method (default: False)
+  -fmut [FORBIDDEN_MUT [FORBIDDEN_MUT ...]], --forbidden_mut [FORBIDDEN_MUT [FORBIDDEN_MUT ...]]
+                        List of string residues to ban for mutation, i.e. C M (default: ['C', 'M'])
   -pdb PDB_FILE, --pdb_file PDB_FILE
                         Filepath to a pdb crystal structure of the nanobody of interest used to compute the solvent exposure. If the PDB is not very cleaned that
                         might lead to some false results (which should be flagged by the program). If None, will predict the paired structure using ABodyBuilder2
