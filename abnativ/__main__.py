@@ -121,6 +121,9 @@ def main():
                               type=float, default=0.15)
     
     hum_vhh_parser.add_argument('-isExhaustive', '--is_Exhaustive', help='If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method', action="store_true")
+
+    hum_vhh_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
+                              type=str, default=['C','M'])
     
     hum_vhh_parser.add_argument('-VHHdecrease', '--perc_allowed_decrease_vhh', help='Maximun ΔVHH score decrease allowed for a mutation', 
                               type=float, default=1.5e-2)
@@ -162,6 +165,9 @@ def main():
                               type=float, default=0.15)
     
     hum_vh_vl_parser.add_argument('-isExhaustive', '--is_Exhaustive', help='If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method', action="store_true")
+
+    hum_vh_vl_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
+                              type=str, default=['C','M'])
 
     hum_vh_vl_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
                                 the solvent exposure. If the PDB is not very cleaned that might lead to some false results (which should be flagged by the \

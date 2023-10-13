@@ -26,7 +26,7 @@ def run(args: argparse.Namespace):
 
             abnativ_vhh_humanisation(wt_seq, name_seq, args.output_directory, args.pdb_file, args.ch_id,
                             fr_aho_indices, args.is_Exhaustive, args.threshold_abnativ_score, args.threshold_rasa_score,
-                            args.perc_allowed_decrease_vhh, args.a, args.b, verbose=True)
+                            args.perc_allowed_decrease_vhh, args.forbidden_mut, args.a, args.b, verbose=True)
         else: 
             raise Exception(f'Can not find the input file {fp_fa_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
     
@@ -38,7 +38,7 @@ def run(args: argparse.Namespace):
 
             abnativ_vhh_humanisation(wt_seq, name_seq, args.output_directory, args.pdb_file, args.ch_id,
                             fr_aho_indices, args.is_Exhaustive, args.threshold_abnativ_score, args.threshold_rasa_score,
-                            args.perc_allowed_decrease_vhh, args.a, args.b, verbose=True)
+                            args.perc_allowed_decrease_vhh, args.forbidden_mut, args.a, args.b, verbose=True)
 
     
     
