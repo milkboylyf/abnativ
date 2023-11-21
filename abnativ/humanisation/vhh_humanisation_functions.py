@@ -16,8 +16,8 @@ from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_
 
 def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id: str=None, 
                              allowed_user_positions:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
-                             threshold_rasa_score:float=0.15, perc_allowed_decrease_vhh:float=2e-2, a:float=.8,b:float=.2,
-                             seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
+                             threshold_rasa_score:float=0.15, perc_allowed_decrease_vhh:float=2e-2, forbidden_mut:list=['C','M'],
+                             a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on a nanobody sequence with a dual-control strategy 
     that aims to increase the AbNatiV VH-hummanness of a sequence
     while retaining its VHH-nativeness.
@@ -51,6 +51,8 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
             Above this threshold, the residue is considered solvent exposed and is considered for mutation
         - perc_allowed_decrease_vhh: float
             Maximun ΔVHH score decrease allowed for a mutation
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
         - a: float
             Used in multi-objective selection function: aΔVH+bΔVHH
         - b: float
@@ -103,8 +105,8 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
                 f.write(al_wt_seq.replace('-','') + '\n')
 
                 seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, 'VH', True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
-                                                threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, a=a, b=b,
-                                                seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+                                                threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, forbidden_mut=forbidden_mut,
+                                                a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
             
                 id_hum = name_seq + '_abnativ_hum'
                 f.write(f'>{id_hum}\n')
@@ -139,7 +141,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
             # Run Brute force optimisation
             if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## {name_seq} ##\n')
             humanise_exhaustive_sampling(al_wt_seq.replace('-',''),'VH', True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
-                                      threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh,
+                                      threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh, forbidden_mut,
                                       seq_ref, name_seq_ref)
 
 

@@ -320,7 +320,7 @@ def get_cdr_aho_indices_ng(al_seq: str)-> Tuple[np.array, np.array, np.array]:
 
 def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH:str, pdb_file: str, ch_id: str, seq_dir:str, allowed_user_aho_positions:list,
                           threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, perc_allowed_decrease_vhh:float=1.5e-2,
-                          a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> str: 
+                          forbidden_mut: list=['C','M'], a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> str: 
     ''' Humanise a full input WT sequence through AbNatiV with the Enhanced sampling stategy. It iteratively explores
     the mutational space aiming for rapid convergence to generate a single humanised sequence.
      
@@ -355,7 +355,9 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
         - alphabet: list
             A list of string with the residues composing the sequences
         - perc_allowed_decrease_vhh: float
-            Maximun ΔVHH score decrease allowed for a mutation 
+            Maximun ΔVHH score decrease allowed for a mutation
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
         - a: float
             Used in multi-objective selection function: aΔVH+bΔVHH
         - b: float
@@ -389,7 +391,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
     # Humanisation
     humanised_seq = enhanced_humanisation_of_selected_posis(wt_seq, nat_to_hum, is_VHH, name_seq, threshold_abnativ_score, allowed_aho_positions, 
-                                                dms_avg_dep, perc_allowed_decrease_vhh, a, b, verbose)
+                                                dms_avg_dep, perc_allowed_decrease_vhh, forbidden_mut, a, b, verbose)
 
     # Plot
     score_and_plot_abnativ_profile_with_ref(wt_seq, nat_to_hum, humanised_seq, is_VHH, name_seq+f'_{nat_to_hum}', seq_ref, name_seq_ref, seq_dir)
@@ -398,7 +400,8 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
 def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH: bool, name_seq:str, threshold_abnativ_score:float, 
                                     allowed_aho_positions: list, dms_average_dependence: list,
-                                    perc_allowed_decrease_vhh:float, a: float, b: float, verbose: bool) -> str:
+                                    perc_allowed_decrease_vhh:float, forbidden_mut: list=['C','M'],
+                                    a: float=0.8, b: float=0.2, verbose: bool=False) -> str:
     '''
     Run the sampling on a set of positions allowed_aho_positions flagged for mutation. 
 
@@ -427,6 +430,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
             A list of length len(dms_map) with the average dependence for each position of dms_map
         - perc_allowed_decrease_vhh:float
             Maximun ΔVHH score decrease allowed for a mutation 
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
         - a: float
             Used in multi-objective selection function: aΔVH+bΔVHH
         - b: float
@@ -453,7 +458,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     saved_original_seq = wt_seq
 
     # Compute PSSM-allowed mutations at each position
-    forbidden_mut = ['-', 'C', 'M']
+    forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
     pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=False)
 
@@ -644,7 +649,7 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
 ## EXHAUSTIVE SAMPLING ##
 
 def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_seq:str,  pdb_file: str, ch_id: str, output_dir:str, pdb_dir:str, allowed_user_aho_positions: list,
-                             threshold_abnativ_score: float, threshold_rasa_score: float, perc_allowed_decrease_vhh: float=1.5e-2,
+                             threshold_abnativ_score: float, threshold_rasa_score: float, perc_allowed_decrease_vhh: float=1.5e-2, forbidden_mut: list=['C','M'],
                             seq_ref: str=None, name_seq_ref: str=None,  verbose: bool=True) -> None: 
     '''
     Humanise a full input WT sequence through AbNatiV with the Exhaustive sampling stategy. It assesses all mutation combinations within 
@@ -685,6 +690,8 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
             A list of string with the residues composing the sequences
         - perc_allowed_decrease_vhh: float
             Maximun ΔVHH score decrease allowed for a mutation 
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
         - seq_ref: str 
             If None, does not plot any references in the profiles. If str, will plot it
         - name_seq_ref: str
@@ -701,7 +708,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     if not os.path.exists(fig_fp_save): os.makedirs(fig_fp_save)
 
     # Get allowed mutations at every AHo number
-    forbidden_mut = ['-', 'C', 'M']
+    forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
     pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=True)
 
@@ -970,7 +977,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
         plt.colorbar(sc, label='ΔVHH AbNatiV')
 
     else: 
-        sc = plt.scatter(df_pareto['count_mut'], df_pareto[f'Diff-{nat_to_hum}'], s=20)
+        sc = plt.scatter(df_pareto['count_mut'], df_pareto[f'Diff-{nat_to_hum}'], c='darkorange', alpha=.7, s=20)
 
     plt.xlabel('Number of mutations')
     plt.ylabel(f'ΔV{nat_to_hum} AbNatiV')

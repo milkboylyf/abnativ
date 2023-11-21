@@ -18,7 +18,7 @@ from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_
 
 def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
                                ch_id_vl: str=None, allowed_user_positions:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
-                             threshold_rasa_score:float=0.15, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
+                             threshold_rasa_score:float=0.15, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
       to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
 
@@ -53,6 +53,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
             Bellow the AbNatiV VH threshold score, a position is considered as a liability
         - threshold_rasa_score: float 
             Above this threshold, the residue is considered solvent exposed and is considered for mutation
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
         - seq_ref: str 
             If None, does not plot any references in the profiles. If str, will plot it. 
         - name_seq_ref: str
@@ -120,7 +122,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
                 f.write(al_vh_wt_seq.replace('-','') + '\n')
 
                 vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions,
-                                                threshold_abnativ_score, threshold_rasa_score, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+                                                threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
                                                 
                 
                 id_vh_hum = name_seq + '_abnativ_heavy_hum'
@@ -135,7 +137,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
                 f.write(al_vl_wt_seq.replace('-','') + '\n')
                 
                 vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions,
-                                                threshold_abnativ_score, threshold_rasa_score, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+                                                threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
                 
                 id_vl_hum = name_seq + '_abnativ_light_hum'
                 f.write(f'>{id_vl_hum}\n')
@@ -177,11 +179,11 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
             # Run Brute force optimisation
             if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
             humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions,
-                                      threshold_abnativ_score, threshold_rasa_score, seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+                                      threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
             
             if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
             humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions,
-                                      threshold_abnativ_score, threshold_rasa_score, seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+                                      threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
 
     finally: 
         if pdb_file is not None: os.remove(aho_pdb_file)
