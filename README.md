@@ -51,6 +51,8 @@ conda create -n abnativ python=3.8
 conda activate abnativ
 conda config --env --set subdir osx-64
 conda install pytorch==1.13.1 torchvision==0.14.1 torchaudio==0.13.1 -c pytorch
+git clone https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ.git
+cd abnativ
 conda env update --file environment.yml
 pip install .
 ```
