@@ -314,9 +314,13 @@ learning_rate: 4.0e-05
 Every epoch of the training will be saved in `./checkpoints/<model_name>` and the logs in `./mlruns`.
 The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow documentation: https://mlflow.org/docs/1.0.0/tracking.html).
 
+## Issues
+
+- The installation of OpenMM might create troubles with your device. If you have an `import error` with `lib glibxx_3.4.30`, you could solve it with `export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH`.
+
 ## Contact
 
-Please contact ar2033@cam.ac.uk for any questions or suggestions about the repository.
+Please contact ar2033@cam.ac.uk to report issues of for any questions.
 
 ## Acknowledgements
 
