@@ -23,6 +23,7 @@ import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
+import sklearn 
 
 
 def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save):
@@ -227,14 +228,14 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
     if model_type not in fr_trained_models.keys():
         try:
             if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
-            loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device_type)
+            loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device)
             name_type = 'Custom'
         except: 
             print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
 
     else:
         if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {fp_fa_or_seq} ###\n')
-        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device_type)
+        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
         name_type = model_type
 
     loaded_model.eval()
