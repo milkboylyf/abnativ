@@ -21,6 +21,7 @@ import multiprocessing
 from . import misc, csv_dict, plotter, structs
 from .aho_consensus import VH_consensus_no_gaps, VH_conservation_index, VL_consensus_no_gaps, VL_conservation_index, VKappa_consensus_no_gaps
 from .aho_consensus import VKappa_conservation_index, VLambda_consensus_no_gaps, VLambda_conservation_index, VHH_consensus_no_gaps, VHH_conservation_index
+from .blossum import blosum_alph, distance_blosum_normalised
 
 from traceback import print_exc
 
@@ -412,6 +413,120 @@ def get_identity_percentage(
         )
     return alignment_list_or_tuple
 
+
+def _alinged_seqs_to_mat_inds(aligned_seqs, RegionOfInterest_indices=None,alphabet_dict=blosum_alph) :
+    '''
+    auxiliary function for downstream rapid sequence distance calculations
+    return mat_inds   as a numpy array
+    '''
+    mat_inds = [] # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+    if RegionOfInterest_indices is not None:
+        RegionOfInterest_indices = numpy.array(RegionOfInterest_indices)
+        for r in aligned_seqs:
+            mat_inds += [
+                [
+                    alphabet_dict[aa.upper()]
+                    for aa in numpy.array(list(r))[RegionOfInterest_indices]
+                ]
+            ]  # NOTE .upper() for q and other possible guesses
+    else:
+        for r in aligned_seqs:
+            mat_inds += [
+                [alphabet_dict[aa.upper()] for aa in r]
+            ]  # NOTE .upper() for q and other possible guesses
+    return numpy.array(mat_inds)
+
+
+def distance_between_groups_of_aligned_sequences(
+    aligned_seqs1, aligned_seqs2,
+    matrix_for_distance=distance_blosum_normalised,
+    alphabet_dict=blosum_alph,
+    RegionOfInterest_indices=None,
+    only_first_N_sequences=False,
+    return_number_of_mutations=False,
+    quiet=False,
+):
+    '''
+    calculates the distance between all sequences in aligned_seqs1 vs all sequences in aligned_seqs2
+    return distance_similarity   OR
+    return distance_similarity, distance_n_mutations if return_number_of_mutations (slower)
+     if you want just the number of mutation give as matrix_for_distance=mybio._get_matrix_distance_number_of_mutations()
+     and only number of mutation will be returned (about 2x faster than returning both)
+    returns a matrix of shape len(aligned_seqs1), len(aligned_seqs2)
+    should be slightly faster when len(aligned_seqs2) > len(aligned_seqs1)
+    example of speed (on M2 macbook air with no fan):
+       distance matrix  computed for 1001 vs. 2000000 sequences [only_first_N_sequences=False], took 2078.2 s
+       on circe single core (took 20% of RAM):
+       distance matrix  computed for 10000 vs. 2000000 sequences [only_first_N_sequences=False], took 28674.9 s (about 8 hours)
+       distance matrix  computed for 10000 vs. 2000000 sequences [only_first_N_sequences=False], took 22688.9 s
+    '''
+    sta=time.time()
+    # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+    mat_inds1 = _alinged_seqs_to_mat_inds(aligned_seqs1, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict) 
+    mat_inds2 = _alinged_seqs_to_mat_inds(aligned_seqs2, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict) 
+    
+    N1 = len(mat_inds1)
+    N2 = len(mat_inds2)
+    distance_similarity = numpy.empty((N1,N2))  # allocate your memory
+    if not return_number_of_mutations:
+        #distance_similarity = (matrix_for_distance[ mat_inds1, mat_inds2 ]) # doen't work unless you amplify mat_inds2 to len of mat_inds1 but perhaps RAM cost outweighs CPU gain
+        for j in range(N1):
+            distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(
+                axis=1
+            )  # mat.shape[1] is the length of the aligned sequences, so we sum over all residue distances (will be 0 for identical residues as that is no distance)
+            
+            if only_first_N_sequences and j + 1 >= only_first_N_sequences:
+                distance_similarity = distance_similarity[: j+1]
+                break
+        if not quiet:
+            print(
+                "distance matrix  computed for %d vs. %d sequences [only_first_N_sequences=%s], took %.1lf s"
+                % (
+                    N1,N2,
+                    str(only_first_N_sequences),
+                    (time.time() - sta),
+                )
+            ) 
+        sys.stdout.flush()
+        return distance_similarity
+    else : #if return_number_of_mutations:
+        # initialise the matrix for the distance of N mutations
+        distance_n_mutations = numpy.empty((N1,N2))
+        # get the corresponding matrix distance
+        number_of_mutations = _get_matrix_distance_number_of_mutations(alphabet_dict) 
+        for j in range(N1):
+            distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(axis=1)  
+            # mat.shape[1] is the length of the aligned sequences, so we sum over all residue distances (will be 0 for identical residues as that is no distance)
+           
+            distance_n_mutations[j] = (number_of_mutations[mat_inds1[j], mat_inds2 ]).sum(axis=1)
+            if only_first_N_sequences and j + 1 >= only_first_N_sequences:
+                distance_similarity = distance_similarity[: j+1]
+                distance_n_mutations = distance_n_mutations[: j+1]
+                break
+        if not quiet:
+            print(
+                "distance matrix and distance_n_mutations computed for %d vs. %d sequences [only_first_N_sequences=%s], took %.1lf s"
+                % (
+                    N1,N2,
+                    str(only_first_N_sequences),
+                    (time.time() - sta),
+                )
+            ) 
+        sys.stdout.flush()
+        return distance_similarity, distance_n_mutations
+
+def _get_matrix_distance_number_of_mutations(alphabet_dict=blosum_alph):
+    '''
+    return number_of_mutations   a squared distance of shape (len(alphabet_dict),len(alphabet_dict))
+    that can be used for the calculation of the number of mutation between two sequences
+    '''
+    number_of_mutations = numpy.ones((len(alphabet_dict),len(alphabet_dict)))
+    numpy.fill_diagonal(number_of_mutations, 0)
+    if "X" in alphabet_dict: # 'X' vs 'X' is still considered a mutation
+        number_of_mutations[alphabet_dict["X"], alphabet_dict["X"]] = 1
+    return number_of_mutations
+
+
 def pairwise_distance_similarity_from_aln_sequences(
     aln_seqs,
     matrix=substitution_matrices.load("BLOSUM62"),
@@ -647,6 +762,334 @@ def get_CDR_simple(
     # put in parapred formta
     cdrs = {"CDR1": cdr1, "CDR2": cdr2, "CDR3": cdr3}
     return cdrs
+
+
+def DBScan_clustering(dist_mat, eps=None, min_samples=5, grid_eps=False):
+    """
+    grid_eps will find eps that gives max numb of clusters
+    may consider HDBSCAN as a stand-alone library that find eps
+    Unsupervised clustering:
+    return cluster_labels, dbscan_class
+    NOTE: cluster -1: corresponds to non-clusterable samples.
+    Density-Based Spatial Clustering of Applications with Noise
+     params
+     eps: The maximum distance between two samples for one to be considered as in the neighborhood of the other.
+        This is not a maximum bound on the distances of points within a cluster.
+        This is the most important DBSCAN parameter to choose appropriately for your data set and distance function.
+        None will use the 5% percentile of the dist_mat
+     'metric': 'precomputed', # if input is a disctance matrix
+    'min_samples':  5 is by default. The number of samples (or total weight) in a neighborhood
+      for a point to be considered as a core point.
+    """
+    # --- Import libraries:
+    from sklearn import cluster
+
+    # Parameters to clustering algoritms:
+    if grid_eps:
+        m, M = numpy.percentile(dist_mat, [0.3, 10])
+        nclus = []
+        for e in numpy.linspace(m, M, 20):
+            clus, dbs = DBScan_clustering(
+                dist_mat, eps=e, min_samples=min_samples, grid_eps=False
+            )
+            nclus += [(max(clus) + 1, e)]
+        nclus = sorted(nclus, reverse=True)
+        print("best nclu,eps:", nclus[4])
+        eps = nclus[0][1]
+    elif eps is None:
+        if dist_mat.shape[0] > 200:
+            p = 1
+        else:
+            p = 5
+        eps = numpy.percentile(dist_mat, p)
+    params = {
+        "eps": eps,  # The maximum distance between two samples for one to be considered as in the neighborhood of the other. This is not a maximum bound on the distances of points within a cluster.
+        "metric": "precomputed",  # if input is a disctance matrix
+        "min_samples": min_samples,
+    }  # 5 is by default. The number of samples (or total weight) in a neighborhood for a point to be considered as a core point
+    # --- Clustering:
+    dbscan = cluster.DBSCAN(
+        eps=params["eps"], metric=params["metric"], min_samples=params["min_samples"]
+    )
+    # dbscan.fit_predict(dist_mat, sample_weight=None)
+    dbscan.fit(dist_mat)
+    cluster_labels = dbscan.labels_  # the computed categories
+    # Meaning of cluster -1: corresponds to non-clusterable samples.
+    return cluster_labels, dbscan
+
+
+def Kmeans_clustering(
+    dist_mat, n_clusters, return_centroids=False, plot=False, **plot_kwargs
+):
+    """
+    return cluster_labels, kmeans_results_class, index_to_cluster,clusters
+    if return_centroids it then
+    return cluster_labels, kmeans_results_class,cluster_centroids_as_indices,cluster_size, index_to_cluster,clusters
+
+    """
+    try:
+        import sklearn.cluster
+    except ImportError:
+        sys.stderr.write(
+            "\n\n**ERROR** for mybio.Kmeans_clustering you need sklearn installed\n"
+        )
+        raise
+    kmeans = sklearn.cluster.KMeans(n_clusters)
+    results = kmeans.fit(dist_mat)
+    cluster_labels = results.labels_
+    if plot:
+        if len(dist_mat.shape) > 1:
+            N = dist_mat.shape[0]
+        else:
+            raise Exception(
+                "**ERROR** in Kmedoids_clustering asked to plot requires a squared matrix, current shape %s\n"
+                % (str(dist_mat.shape))
+            )
+        # sort and prepare for plot
+        argsorter = numpy.argsort(cluster_labels)
+        plot_mat = dist_mat[argsorter.reshape(-1, 1), argsorter]
+        sorted_selected_clusters = cluster_labels[argsorter]
+        clust_ids, counts = numpy.unique(
+            sorted_selected_clusters, return_counts=True
+        )  # check size of each cluster
+        vgrid = numpy.cumsum(counts)
+        # ylabels=None #[x.replace('Seq:','') for x in fl[:cut_first]] [::-1] ,ylabels=ylabels,xlabels=[x.split(':')[1] for x in fl[:cut_first]],xlabels_rotation='vertical',xlabel='Seq ID',ylabel='Seq ID : ReadCount',
+        plotter.plot_matrix(
+            plot_mat,
+            hgrid=[len(plot_mat) - x for x in vgrid if len(plot_mat) - x > 0],
+            vgrid=[x for x in vgrid if x < len(plot_mat)],
+            figure_size=(9, 9),
+            **plot_kwargs
+        )
+    index_to_cluster, clusters = {}, {}
+    for j, cl in enumerate(cluster_labels):
+        index_to_cluster[j] = cl
+        if cl not in clusters:
+            clusters[cl] = []
+        clusters[cl] += [j]
+    if return_centroids:
+        centroid_indices = numpy.array(
+            [
+                (numpy.linalg.norm(dist_mat - cent, axis=1)).argmin()
+                for cent in results.cluster_centers_
+            ]
+        )
+        cluster_size = {}
+        for cl in clusters:
+            cluster_size[cl] = len(clusters[cl])
+        cluster_centroids_as_indices = {}  # clusters are keys and centroid index values
+        for j, c in enumerate(centroid_indices):
+            if c not in clusters[j]:
+                print("ISSUE")
+            cluster_centroids_as_indices[j] = c
+        return (
+            cluster_labels,
+            results,
+            cluster_centroids_as_indices,
+            cluster_size,
+            index_to_cluster,
+            clusters,
+        )
+    return cluster_labels, results, index_to_cluster, clusters
+
+
+def Kmedoids_clustering(
+    dist_mat, n_clusters, return_centroids=False, plot=False, **plot_kwargs
+):
+    """
+    This python package implements k-medoids clustering with PAM. It can be used with arbitrary dissimilarites, as it requires a dissimilarity matrix as input.
+    return cluster_labels, kmedoids_fasterpam_class, index_to_cluster,clusters
+    if return_centroids it then
+    return cluster_labels, kmedoids_fasterpam_class,cluster_centroids_as_indices,cluster_size, index_to_cluster,clusters
+
+    """
+    try:
+        import kmedoids
+    except ImportError:
+        sys.stderr.write(
+            "\n\n**ERROR** for mybio.kmedoids_clustering you need kmedoids installed - pip install kmedoids which requires rust to be intalled as a programming language!\n"
+        )
+        raise
+    c = kmedoids.fasterpam(dist_mat, n_clusters)
+    # print("Loss is:", c.loss)
+    cluster_labels = c.labels
+    if plot:
+        if len(dist_mat.shape) > 1:
+            N = dist_mat.shape[0]
+        else:
+            raise Exception(
+                "**ERROR** in Kmedoids_clustering asked to plot requires a squared matrix, current shape %s\n"
+                % (str(dist_mat.shape))
+            )
+        # sort and prepare for plot
+        argsorter = numpy.argsort(cluster_labels)
+        plot_mat = dist_mat[argsorter.reshape(-1, 1), argsorter]
+        sorted_selected_clusters = cluster_labels[argsorter]
+        clust_ids, counts = numpy.unique(
+            sorted_selected_clusters, return_counts=True
+        )  # check size of each cluster
+        vgrid = numpy.cumsum(counts)
+        # ylabels=None #[x.replace('Seq:','') for x in fl[:cut_first]] [::-1] ,ylabels=ylabels,xlabels=[x.split(':')[1] for x in fl[:cut_first]],xlabels_rotation='vertical',xlabel='Seq ID',ylabel='Seq ID : ReadCount',
+        plotter.plot_matrix(
+            plot_mat,
+            hgrid=[len(plot_mat) - x for x in vgrid if len(plot_mat) - x > 0],
+            vgrid=[x for x in vgrid if x < len(plot_mat)],
+            figure_size=(9, 9),
+            **plot_kwargs
+        )
+    index_to_cluster, clusters = {}, {}
+    for j, cl in enumerate(cluster_labels):
+        index_to_cluster[j] = cl
+        if cl not in clusters:
+            clusters[cl] = []
+        clusters[cl] += [j]
+    if return_centroids:
+        cluster_size = {}
+        for cl in clusters:
+            cluster_size[cl] = len(clusters[cl])
+        cluster_centroids_as_indices = {}  # clusters are keys and centroid index values
+        centroid_indices = c.medoids
+        for j, c in enumerate(centroid_indices):
+            if c not in clusters[j]:
+                print("ISSUE")
+            cluster_centroids_as_indices[j] = c
+        return (
+            cluster_labels,
+            c,
+            cluster_centroids_as_indices,
+            cluster_size,
+            index_to_cluster,
+            clusters,
+        )
+    return cluster_labels, c, index_to_cluster, clusters
+
+
+
+def Hierarchical_clustering(
+    dist_mat,
+    n_clusters,
+    linkage="average",
+    return_centroids=False,
+    plot=False,
+    **plot_kwargs
+):
+    """
+    consider linkage='complete' (also 'ward', 'complete', 'average', 'single' suggested default was 'ward' but only works with euclidean distance and not with pre-computed affinities such as a distance matrix)
+    return cluster_labels, hierarchical_class, index_to_cluster,clusters
+    if return_centroids it then
+    return cluster_labels, clustering,cluster_centroids_as_indices,cluster_size, index_to_cluster,clusters
+    where hier_centroids_indices are indices of the rows of dist_mat corresponding to the cluster centroids
+      which are defined as the element of the cluster with the smallest median distance from all other elements (unless centroids_old_way=True, which does a very ugly approximation).
+    if plot it plots the clustered matrix
+    """
+    # --- Import libraries:
+    from sklearn import cluster
+
+    # Parameters to clustering algoritms:
+    params = {
+        "n_clusters": n_clusters,  # The number of clusters (use dendrogram as support)
+        "linkage": linkage,  # The linkage criterion
+        "affinity": "precomputed",
+    }  # If input is a disctance matrix
+    # --- Clustering:
+    clustering = cluster.AgglomerativeClustering(
+        n_clusters=params["n_clusters"],
+        linkage=params["linkage"],
+        affinity=params["affinity"],
+    )
+    clustering.fit(dist_mat)
+    cluster_labels = clustering.labels_
+    index_to_cluster, clusters = {}, {}
+    for j, cl in enumerate(cluster_labels):
+        index_to_cluster[j] = cl
+        if cl not in clusters:
+            clusters[cl] = []
+        clusters[cl] += [j]
+    if (
+        return_centroids
+    ):  # highly sub-optimal way to get potential centroids Sum the vectors in each cluster
+        if len(dist_mat.shape) > 1 and dist_mat.shape[0] == dist_mat.shape[1]:
+            N = dist_mat.shape[0]
+        else:
+            raise Exception(
+                "**ERROR** in Hierarchical_clustering asked to return_centroids requires a squared matrix, current shape %s\n"
+                % (str(dist_mat.shape))
+            )
+        # new way to get centroids
+        cluster_size = {}  # will contain the lengths for each cluster
+        cluster_centroids_as_indices = (
+            {}
+        )  # keys are cluster number, values are indices
+        for clno in clusters:
+            inds = numpy.array(clusters[clno]).astype(
+                int
+            )  # get all elements of a cluster
+            cluster_size[clno] = len(inds)
+            MA = dist_mat[inds]
+            MA = MA[
+                :, inds
+            ]  # create sub-matrix of distances between cluster elements
+            # print ("DEB:",clno,len(inds),MA.shape, (MA-MA.T).sum(), inds[numpy.median(MA,axis=0).argmin()],inds[numpy.mean(MA,axis=0).argmin()])
+            centroid = inds[
+                numpy.median(MA, axis=0).argmin()
+            ]  # Centroid is defined as the elmenet with the smallest median distance from all others (could e mean but then if you have few very close but far from most that form a more spread group the centroid will likely be among the few)
+            cluster_centroids_as_indices[clno] = centroid
+    if plot:
+        if len(dist_mat.shape) > 1:
+            N = dist_mat.shape[0]
+        else:
+            raise Exception(
+                "**ERROR** in Hierarchical_clustering asked to plot requires a squared matrix, current shape %s\n"
+                % (str(dist_mat.shape))
+            )
+        # sort and prepare for plot
+        argsorter = numpy.argsort(cluster_labels)
+        plot_mat = dist_mat[argsorter.reshape(-1, 1), argsorter]
+        sorted_selected_clusters = cluster_labels[argsorter]
+        clust_ids, counts = numpy.unique(
+            sorted_selected_clusters, return_counts=True
+        )  # check size of each cluster
+        vgrid = numpy.cumsum(counts)
+        # ylabels=None #[x.replace('Seq:','') for x in fl[:cut_first]] [::-1] ,ylabels=ylabels,xlabels=[x.split(':')[1] for x in fl[:cut_first]],xlabels_rotation='vertical',xlabel='Seq ID',ylabel='Seq ID : ReadCount',
+        fig = plotter.plot_matrix(
+            plot_mat,
+            hgrid=[len(plot_mat) - x for x in vgrid if len(plot_mat) - x > 0],
+            vgrid=[x for x in vgrid if x < len(plot_mat)],
+            figure_size=(9, 9),
+            **plot_kwargs
+        )
+        if return_centroids:
+            cent_mask = numpy.zeros(plot_mat.shape)
+            cent_inds = numpy.zeros(plot_mat.shape[0]).astype(
+                int
+            )  # very convoluted because we need to argsort it.
+            cent_inds[
+                numpy.array(list(cluster_centroids_as_indices.values())).astype(int)
+            ] = 1  # [still need sorting
+            # print ('DEB:', numpy.array(list(cluster_centroids_as_indices.values())) ,cent_mask.shape,len(cent_inds),cent_inds[argsorter],'argsorter=',argsorter)
+            cent_inds = cent_inds[argsorter].astype(bool)
+            cent_mask[cent_inds, cent_inds] = 1
+            m = plotter.create_color_map(
+                minval=0, maxval=1, colors=[(1, 1, 1, 0), (1, 0, 0, 1)]
+            )
+            fig = plotter.plot_matrix(
+                cent_mask,
+                cmap=m,
+                vmin=0.5,
+                plot_colorbar=False,
+                figure=fig[0],
+                **plot_kwargs
+            )
+    if return_centroids:
+        return (
+            cluster_labels,
+            clustering,
+            cluster_centroids_as_indices,
+            cluster_size,
+            index_to_cluster,
+            clusters,
+        )
+    return cluster_labels, clustering, index_to_cluster, clusters
 
 
 
@@ -1511,24 +1954,27 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], add_Nterm_missing='q',try_t
 
                 continue
         # check Cysteines
-        if any(numpy.array(al[k])[cys]!='C') :
-            wrong_cys+=1
-            if try_to_realign_misalignedCys :
-                re_aligned_seq , success = fix_anarci_misaligned_seq( al[k], consensus_al, conservation_index ,seq_name=k,key_indeces=key_indeces,cons_index_cutoff=cons_index_cutoff, debug=debug)
-                if success and all(numpy.array(re_aligned_seq)[cys]=='C'):
-                    al_clean[k]=list(re_aligned_seq)[:]
-                    fixed_wrong_cys+=1
+        if len(cons_cys_HD):
+            if any(numpy.array(al[k])[cys]!='C') :
+                wrong_cys+=1
+                if try_to_realign_misalignedCys :
+                    re_aligned_seq , success = fix_anarci_misaligned_seq( al[k], consensus_al, conservation_index ,seq_name=k,key_indeces=key_indeces,cons_index_cutoff=cons_index_cutoff, debug=debug)
+                    if success and all(numpy.array(re_aligned_seq)[cys]=='C'):
+                        al_clean[k]=list(re_aligned_seq)[:]
+                        fixed_wrong_cys+=1
+                    else :
+                        #print("THIS ONE ABOVE\n\n")
+                        if warn : 
+                            sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
+                            sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
+                        #del al_clean[k]
+                        continue                    
                 else :
-                    #print("THIS ONE ABOVE\n\n")
                     if warn : 
-                        sys.stderr.write('Skipping %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
-                    del al_clean[k]
-                    continue                    
-            else :
-                if warn : 
-                    sys.stderr.write('Skipping %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
-                del al_clean[k]
-                continue
+                        sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
+                        sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
+                    #del al_clean[k]
+                    continue
         # check N terminus
         if add_Nterm_missing is not None :
             n=0 
@@ -4523,6 +4969,122 @@ def get_file_path_and_extension(complete_filename):
             extension = ""
     return (path, name, extension)
 
+def distance_matrix_from_aligned_sequences(
+    aligned_seqs,
+    matrix_for_distance=distance_blosum_normalised,
+    alphabet_dict=blosum_alph,
+    RegionOfInterest_indices=None,
+    only_first_N_sequences=False,
+    return_number_of_mutations=False,
+    quiet=False,
+):
+    """
+    return distance_similarity
+    if return_number_of_mutations return a 'distance' that is the total number of mutations
+        return distance_similarity,distance_n_mutations
+    this function calculate a distance matrix in a way rather optimised for speed
+     returned only as flattend triangle of symmetrix matrix, if needed one can use squareform
+            (from scipy.spatial.distance import squareform) to make it square
+    if only_first_N_sequences is given it will return a non-square matrix of shape
+        (only_first_N_sequences,len(aligned_seqs))
+    matrix_for_distance: the calculation is based on the inter-residue distances given in matrix_for_distance
+    note that the expectation is that diagonal elements are 0 (0 distance among identical residues).
+    alphabet_dict is like {'A':0,'C':1,...} with the indices of each amino acid in the given matrix_for_distance
+    RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations
+     (this is useful to calculate the distance excluding specific regions, e.g. CDR3 of antibodies that are anyway highly diverse)
+    """
+    sta = time.time()
+    mat_inds = (
+        []
+    )  # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+    if RegionOfInterest_indices is not None:
+        RegionOfInterest_indices = numpy.array(RegionOfInterest_indices)
+        for r in aligned_seqs:
+            mat_inds += [
+                [
+                    alphabet_dict[aa.upper()]
+                    for aa in numpy.array(list(r))[RegionOfInterest_indices]
+                ]
+            ]  # NOTE .upper() for q and other possible guesses
+    else:
+        for r in aligned_seqs:
+            mat_inds += [
+                [alphabet_dict[aa.upper()] for aa in r]
+            ]  # NOTE .upper() for q and other possible guesses
+    N = len(mat_inds)
+    distance_similarity = numpy.empty((N * (N - 1)) // 2)  # allocate your memory
+    n = 0
+    if return_number_of_mutations:
+        distance_n_mutations = numpy.empty((N * (N - 1)) // 2)
+        number_of_mutations = numpy.ones(matrix_for_distance.shape)
+        numpy.fill_diagonal(number_of_mutations, 0)
+        if "X" in alphabet_dict:
+            number_of_mutations[alphabet_dict["X"], alphabet_dict["X"]] = 1
+        for j in range(len(mat_inds) - 1):
+            distance_similarity[n : n + N - 1 - j] = (
+                matrix_for_distance[mat_inds[j + 1 :], mat_inds[j]]
+            ).sum(
+                axis=1
+            )  # mat.shape[1] is the length of the aligned sequences
+            distance_n_mutations[n : n + N - 1 - j] = (
+                number_of_mutations[mat_inds[j + 1 :], mat_inds[j]]
+            ).sum(axis=1)
+            if only_first_N_sequences and j + 1 >= only_first_N_sequences:
+                distance_similarity = distance_similarity[: n + N - 1 - j]
+                distance_n_mutations = distance_n_mutations[: n + N - 1 - j]
+                Md = numpy.zeros((only_first_N_sequences, N))
+                Mn = numpy.zeros((only_first_N_sequences, N))
+                ns = 0
+                for js in range(only_first_N_sequences):
+                    Md[js][js + 1 :] = distance_similarity[ns : ns + N - 1 - js]
+                    Mn[js][js + 1 :] = distance_n_mutations[ns : ns + N - 1 - js]
+                    ns += N - 1 - js
+                Md[:, :only_first_N_sequences] += Md[:, :only_first_N_sequences].T
+                Mn[:, :only_first_N_sequences] += Mn[:, :only_first_N_sequences].T
+                distance_similarity = Md
+                distance_n_mutations = Mn
+                break
+            n += N - 1 - j
+        if not quiet:
+            print(
+                "distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %.1lf s"
+                % (
+                    len(aligned_seqs),
+                    str(only_first_N_sequences),
+                    (time.time() - sta),
+                )
+            )  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe
+        return distance_similarity, distance_n_mutations
+    else:
+        for j in range(len(mat_inds) - 1):
+            distance_similarity[n : n + N - 1 - j] = (
+                matrix_for_distance[mat_inds[j + 1 :], mat_inds[j]]
+            ).sum(
+                axis=1
+            )  # mat.shape[1] is the length of the aligned sequences
+            if only_first_N_sequences and j + 1 >= only_first_N_sequences:
+                distance_similarity = distance_similarity[: n + N - 1 - j]
+                Md = numpy.zeros((only_first_N_sequences, N))
+                ns = 0
+                for js in range(only_first_N_sequences):
+                    Md[js][js + 1 :] = distance_similarity[ns : ns + N - 1 - js]
+                    ns += N - 1 - js
+                Md[:, :only_first_N_sequences] += Md[:, :only_first_N_sequences].T
+                distance_similarity = Md
+                break
+            n += N - 1 - j
+        if not quiet:
+            print(
+                "distance matrix computed for %d sequences [only_first_N_sequences=%s], took %s s"
+                % (
+                    len(aligned_seqs),
+                    str(only_first_N_sequences),
+                    str(time.time() - sta),
+                )
+            )  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe
+        return distance_similarity
+
+
 
 def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
     '''
@@ -4664,5 +5226,4 @@ def run_paragraph_on_Fv_pdbfiles(pdbf_list, H_list, L_list ,threshold=0.734,outf
     output.Print(outfile)
     os.system('rm Tmp_pdb_H_L.csv')
     return output,paratope_residues_pdbrespos,paratope_residues_IMGT
-
 

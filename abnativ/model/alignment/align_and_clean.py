@@ -43,7 +43,7 @@ def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_cha
             If not None, add the string motif if missing at the C-terminal (from posi 148 backwards) for Lambda chains
         - check_duplicates : bool
             If True, remove duplicates among the same chain type (only!)
-        - print_progress : bool
+        - verbose: bool
 
     Returns
     -------
@@ -102,11 +102,11 @@ def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_cha
     if clean :
         if len(VK)> 0 :
             if verbose: print("\n- Cleaning Kappa -")
-            VK = clean_anarci_alignment(VK, warn=False,cons_cys_HD=[23, 106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
+            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
         if len(VL)> 0 :
             if verbose: print("\n- Cleaning Lambda -")
-            VL = clean_anarci_alignment(VL, warn=False,cons_cys_HD=[23, 106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
+            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
         if len(VH)> 0 :
             if verbose: print("\n- Cleaning Heavy -")
-            VH = clean_anarci_alignment(VH, warn=False,cons_cys_HD=[23, 106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
+            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106],add_Nterm_missing=None,  add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_duplicates=check_duplicates, nb_N_gaps=nb_N_gaps, verbose=verbose)
     return VH,VK,VL,failed,mischtype
