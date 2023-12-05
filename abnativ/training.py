@@ -29,7 +29,7 @@ def run(args: argparse.Namespace):
       if args.do_align:
             #Train
             print(f'\n### ANARCI alignment of {args.train_filepath}###\n')
-            VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.train_filepath, isVHH=args.is_VHH)
+            VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.train_filepath, isVHH=args.is_VHH, del_cyst_misalign=True)
             VH.add(VK)
             VH.add(VL)
             fp_al_train_fa = 'temp_al_train_seqs.fa'
@@ -37,7 +37,7 @@ def run(args: argparse.Namespace):
 
             #Val
             print(f'\n### ANARCI alignment of {args.val_filepath}###\n')
-            VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.val_filepath, isVHH=args.is_VHH)
+            VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.val_filepath, isVHH=args.is_VHH, del_cyst_misalign=True)
             VH.add(VK)
             VH.add(VL)
             fp_al_val_fa = 'temp_al_val_seqs.fa'
