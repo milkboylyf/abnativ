@@ -1872,10 +1872,10 @@ def warn(self, message, out=sys.stderr):
         out.flush()
 
       
-def clean_anarci_alignment(al, cons_cys_HD=[23,106], add_Nterm_missing='q',try_to_realign_misalignedCys=True, add_C_term_missing='SS',isVHH=False,cons_index_cutoff=0.9 ,consensus_and_consindex_tuple_for_clean=None, warn=True, debug=False, nb_N_gaps=None, check_duplicates=True, verbose=True) :
+def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, add_Nterm_missing='q',try_to_realign_misalignedCys=True, add_C_term_missing='SS',isVHH=False,cons_index_cutoff=0.9 ,consensus_and_consindex_tuple_for_clean=None, warn=True, debug=False, nb_N_gaps=None, check_duplicates=True, verbose=True) :
     '''
     function that checks if an input anarci alignment is consistent and remove sequences with incomplete termini
-     or misaligned key Cys residues. 
+     or misaligned key Cys residues. (delete those only if del_cyst_misalign=True)
     in AHo numbering at least, VL and VH have both Cys at numbers 23 and 106
      However, for VL one should change the default add_Nterm_missing and add_C_term_missing
     set add_Nterm_missing to None to skip the check of the N terminus
@@ -1967,13 +1967,13 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], add_Nterm_missing='q',try_t
                         if warn : 
                             sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
                             sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
-                        #del al_clean[k]
+                        if del_cyst_misalign: del al_clean[k]
                         continue                    
                 else :
                     if warn : 
                         sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
                         sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
-                    #del al_clean[k]
+                    if del_cyst_misalign: del al_clean[k]
                     continue
         # check N terminus
         if add_Nterm_missing is not None :
