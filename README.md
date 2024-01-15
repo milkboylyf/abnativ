@@ -6,7 +6,7 @@
 
 ## Reference
 
-> bioRxiv preprint at https://www.biorxiv.org/content/10.1101/2023.04.28.538712v2
+> Original publication: https://www.nature.com/articles/s42256-023-00778-3
 
 > Repository DOI (1st release): https://doi.org/10.5281/zenodo.10171047
 
