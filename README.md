@@ -6,6 +6,8 @@
 
 ## Reference
 
+> Original publication: https://www.nature.com/articles/s42256-023-00778-3
+
 > bioRxiv preprint at https://www.biorxiv.org/content/10.1101/2023.04.28.538712v2
 
 ## Presentation
