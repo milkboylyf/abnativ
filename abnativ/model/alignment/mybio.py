@@ -18,10 +18,13 @@ from numpy import sqrt
 import numpy
 import multiprocessing
 
+from typing import Tuple
+
 from . import misc, csv_dict, plotter, structs
 from .aho_consensus import VH_consensus_no_gaps, VH_conservation_index, VL_consensus_no_gaps, VL_conservation_index, VKappa_consensus_no_gaps
 from .aho_consensus import VKappa_conservation_index, VLambda_consensus_no_gaps, VLambda_conservation_index, VHH_consensus_no_gaps, VHH_conservation_index
 from .blossum import blosum_alph, distance_blosum_normalised
+from .liabilities import chemical_liabilities, cdr_liabilities
 
 from traceback import print_exc
 
@@ -1871,7 +1874,65 @@ def warn(self, message, out=sys.stderr):
         out.write("*WARNING* " + message)
         out.flush()
 
-      
+
+
+def CDR_ranges_from_scheme(scheme):
+    """
+    select chothia CDR in Chimera:
+    select :26-33.H :52-55.H :95-101.H
+    select :24-33.L :50-55.L :89-96.L
+    select :26-33.G :52-55.G :95-101.G :26-33.B :52-55.B :95-101.B :24-33.A :50-55.A :89-96.A :24-33.F :50-55.F :89-96.F
+    return cdr1_scheme,cdr2_scheme,cdr3_scheme
+    which look like cdr1_scheme={'H':range(26,34),'L':range(24,34)}
+    """
+    if scheme.lower() == "imgt":
+        cdr1_scheme = {"H": list(range(27, 39)), "L": list(range(27, 39))}
+        cdr2_scheme = {"H": list(range(56, 66)), "L": list(range(56, 66))}
+        cdr3_scheme = {"H": list(range(105, 118)), "L": list(range(105, 118))}
+    elif scheme.lower() == "chothia":
+        cdr1_scheme = {"H": list(range(26, 34)), "L": list(range(24, 34))}
+        cdr2_scheme = {"H": list(range(52, 56)), "L": list(range(50, 56))}
+        cdr3_scheme = {"H": list(range(95, 102)), "L": list(range(89, 97))}
+    elif (
+        scheme.lower() == "aho"
+    ):  # 'AHo' Slightly Different from figure 4 of original paper https://ac.els-cdn.com/S0022283601946625/1-s2.0-S0022283601946625-main.pdf?_tid=c2184c42-26cc-4964-87d5-f07e1d91465d&acdnat=1523884058_a3a1fb168d06d7b535c0da3bca0df0d6
+        cdr1_scheme = {"H": list(range(27, 43)), "L": list(range(27, 43))}
+        cdr2_scheme = {"H": list(range(57, 70)), "L": list(range(57, 70))}
+        cdr3_scheme = {"H": list(range(108, 139)), "L": list(range(108, 139))}
+    else:
+        raise Exception(
+            "scheme %s not implemented in CDR_ranges_from_scheme\n" % (str(scheme))
+        )
+    return cdr1_scheme, cdr2_scheme, cdr3_scheme
+
+
+def fix_anarci_misaligned_serine_kappa(al_seq: str, verbose: bool=False) -> Tuple[str, bool]:
+    '''
+    Realign an pre-aligned VKappa sequence where a gap is present at id position 25 (last residue of FR1).
+    This mistake is often done by ANARCI which adds the last FR1 in the CDR1 (most often a Serine).
+    In the realignment we seek for the closest no gap residue in the CDR1 and swap it with a gap.
+    If this is further away that position 28 (most often a Q), we discard the sequence.
+    '''
+
+    al_seq = [*al_seq]
+    idx_consv_serine = 25
+
+    if al_seq[idx_consv_serine] != '-':
+        if verbose: print(f'No need to realign, there is a {al_seq[idx_consv_serine]} at {idx_consv_serine}')
+        return ''.join(al_seq), True
+    
+    for k, res in enumerate(al_seq[idx_consv_serine+1:]):
+        posi = k+idx_consv_serine+1
+
+        if posi >= idx_consv_serine + 3: 
+            return ''.join(al_seq), False
+        
+        if res != '-':
+            al_seq[idx_consv_serine] = res
+            al_seq[posi] = '-'
+            return ''.join(al_seq), True
+
+
 def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, add_Nterm_missing='q',try_to_realign_misalignedCys=True, add_C_term_missing='SS',isVHH=False,cons_index_cutoff=0.9 ,consensus_and_consindex_tuple_for_clean=None, warn=True, debug=False, nb_N_gaps=None, check_duplicates=True, verbose=True) :
     '''
     function that checks if an input anarci alignment is consistent and remove sequences with incomplete termini
@@ -1933,6 +1994,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
     fixed_missing_N_term=0
     missing_C_term=0
     fixed_missing_C_term=0
+    fixed_wrong_stem_fr1_kappa=0
     duplicates=0 
     key_indeces=None # in this way we calcualte key_indices only once rather than every time
     if key_indeces is None : 
@@ -1953,6 +2015,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                   
 
                 continue
+        
         # check Cysteines
         if len(cons_cys_HD):
             if any(numpy.array(al[k])[cys]!='C') :
@@ -1975,6 +2038,20 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                         sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
                     if del_cyst_misalign: del al_clean[k]
                     continue
+
+        # [VKAPPA] Check for last FR1 misalignement with CDR1
+        if al.chain_type=='K':
+            if al_clean[k][25] == '-':
+                fixed_al_seq, success = fix_anarci_misaligned_serine_kappa(al_clean[k], verbose=True)
+                if success:
+                    al_clean[k] = [*fixed_al_seq]
+                    fixed_wrong_stem_fr1_kappa+=1
+                else:
+                    if warn: 
+                        sys.stderr.write('Attention %s as misalignement at the end of FR1 (posi 25), could do realign it. Sequqence is discarded.')
+                    del al_clean[k]
+
+
         # check N terminus
         if add_Nterm_missing is not None :
             n=0 
@@ -2001,9 +2078,6 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                 del al_clean[k]
                 missing_N_term=+1
                 continue
-    
-            
-
 
         # check C terminus
         if add_C_term_missing and al.chain_type in ['H']:
@@ -2048,7 +2122,9 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
         sys.stdout.write(" missing_C_term=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones)\n" % (missing_C_term,100.*missing_C_term/len(al),fixed_missing_C_term, 100.*fixed_missing_C_term/missing_C_term ))
     if duplicates > 0 and warn :
         sys.stdout.write(" duplicates=%d (%.1lf%% of total))\n" % (duplicates,100.*duplicates/len(al)))
-
+    if fixed_wrong_stem_fr1_kappa > 0 and warn :
+        sys.stdout.write("(VKappa only) fixed_wrong_stem_fr1_kappa=%d (%.1lf%% of total)\n" % (fixed_wrong_stem_fr1_kappa,100.*fixed_wrong_stem_fr1_kappa/len(al)))
+    
     return al_clean
 
 
@@ -5226,4 +5302,152 @@ def run_paragraph_on_Fv_pdbfiles(pdbf_list, H_list, L_list ,threshold=0.734,outf
     output.Print(outfile)
     os.system('rm Tmp_pdb_H_L.csv')
     return output,paratope_residues_pdbrespos,paratope_residues_IMGT
+
+
+
+def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line=True,summary_line_score_cutoff=0. , chemical_liabilities=chemical_liabilities, cdr_liabilities=cdr_liabilities):
+    '''
+    cdr_index_range can be a dict whose keys are various cdr names ("CDRH3",...) and values are list with  range e.g. [12, 30] in sequence indices included.
+       or it can be just a list with one range.
+       if you use it to process a cdr you could give cdr_index_range='all' 
+    return found_liabilities,found_CDR_liabilities,summary_line,overall_liability_score if return_summary_line=True
+    return found_liabilities,found_CDR_liabilities   both are csv_dict.Data classes
+    can merge by
+    found_liabilities.vstack(found_CDR_liabilities)
+    and filter most relevnat by
+    liabilities= found_liabilities.group_by_condition('liability score',lambda x : x>=1)
+    
+    summary_line example: (number are index in sequence)
+    '31DT:isomerization;55NG:deamidation;62DS:isomerization;73DT:isomerization;77NT:deamidation;84NS:deamidation;90DT:isomerization;90n1C:disulphide-dimerisation;90n2G:poor-specificity;134NH:deamidation;134NxS:N-glycosylation;'
+    '''
+    HD=['location (sequence index)','sequence motif', 'liability', 'specific location','location type',  'liability score' , 'incremental liability score', 'reference']
+    found_liabilities=csv_dict.Data()
+    found_liabilities.hd=csv_dict.list_to_dictionary(HD)
+    n=0
+    for j, aa in enumerate(sequence) :
+        if j>1 : 
+            k1=sequence[j-2]+'x'+aa
+            if k1 in chemical_liabilities : 
+                found_liabilities[n]=[j-2, k1]+chemical_liabilities[k1]
+                n+=1
+            k1=sequence[j-2:j+1]
+            if k1 in chemical_liabilities : 
+                found_liabilities[n]=[j-1, k1]+chemical_liabilities[k1]
+                n+=1
+        if j>0 :
+            k1=sequence[j-1:j+1]
+            if k1 in chemical_liabilities : 
+                found_liabilities[n]=[j-1, k1]+chemical_liabilities[k1]
+                n+=1
+    found_CDR_liabilities=csv_dict.Data() # keep same n as keys so can readily vstack
+    if cdr_index_range is not None :
+        found_CDR_liabilities.hd=csv_dict.list_to_dictionary(HD)
+        if cdr_index_range=='all' : cdr_index_range= {'any': [0, len(sequence)]}
+        elif not hasattr(cdr_index_range, 'keys') : cdr_index_range={'CDR': cdr_index_range }
+        for cdk in cdr_index_range :
+            cdr = sequence[ cdr_index_range[cdk][0] : cdr_index_range[cdk][-1]+1 ] # include end 
+            spec_loc=False # check if specific CDR names are given, in which case add only CDR-relevant liabilities
+            if '1' in cdk or '2' in cdk or '3' in cdk : spec_loc=True
+            for k in cdr_liabilities :
+                if spec_loc and not (('H' in cdk or 'L' in cdk) and cdr_liabilities[k][1][3:].upper()==cdk[3:].upper()) and not (('H' not in cdk and 'L' not in cdk and ('1' in cdk or '2' in cdk or '3' in cdk)) and cdr_liabilities[k][1][4:].upper()==cdk[3:].upper() ) : 
+                    continue
+                f= cdr.find(k)
+                if f>0  :
+                    found_CDR_liabilities[n]=[ cdr_index_range[cdk][0]+f, k ] + cdr_liabilities[k]
+                    found_CDR_liabilities[n][found_CDR_liabilities.hd['location type']]=cdk
+                    n+=1
+                if k[0]=='n' :
+                    N=cdr.count(k[2:])
+                    if N >= int(k[1]) : 
+                        found_CDR_liabilities[n]=[ cdr_index_range[cdk][0] , ('n%d'%(N))+k[2:] ] + cdr_liabilities[k] # set to start of range
+                        found_CDR_liabilities[n][found_CDR_liabilities.hd['location type']]=cdk
+                        found_CDR_liabilities[n][found_CDR_liabilities.hd['incremental liability score']]*=(N-int(k[1]) +1) # increment score according to number of liabilities found in this CDR
+                        n+=1
+    if return_summary_line :
+        summary_line=''
+        overall_liability_score=0
+        aux=(found_liabilities+found_CDR_liabilities).sort('location (sequence index)')
+        if summary_line_score_cutoff > 0 : aux=aux.group_by_condition('incremental liability score',lambda x : x>= summary_line_score_cutoff)
+        for n in aux :
+            overall_liability_score += aux[n][aux.hd['incremental liability score']]
+            summary_line+=  str(aux[n][aux.hd['location (sequence index)']])+aux[n][aux.hd['sequence motif']]+':'+aux[n][aux.hd['liability']]+';'
+        return found_liabilities,found_CDR_liabilities,summary_line,overall_liability_score
+    return found_liabilities,found_CDR_liabilities
+
+
+
+def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=distance_blosum_normalised, alphabet_dict=blosum_alph, RegionOfInterest_indices=None,only_first_N_sequences=False, return_number_of_mutations=False, quiet=False ):
+    '''
+    this function calculate a distance matrix in a way rather optimised for speed
+     returned only as flattend triangle of symmetrix matrix, if needed one can use squareform
+            (from scipy.spatial.distance import squareform) to make it square
+    if only_first_N_sequences is given it will return a non-square matrix of shape
+        (only_first_N_sequences,len(aligned_seqs))
+    matrix_for_distance: the calculation is based on the inter-residue distances given in matrix_for_distance 
+    note that the expectation is that diagonal elements are 0 (0 distance among identical residues).
+    alphabet_dict is like {'A':0,'C':1,...} with the indices of each amino acid in the given matrix_for_distance
+    RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations 
+     (this is useful to calculate the distance excluding specific regions, e.g. CDR3 of antibodies that are anyway highly diverse)
+    return distance_similarity
+    return_number_of_mutations return a 'distance' that is the total number of mutations
+        return distance_similarity,distance_n_mutations
+    '''
+    sta=time.time()
+    mat_inds=[] # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+    if RegionOfInterest_indices is not None : 
+        RegionOfInterest_indices=numpy.array(RegionOfInterest_indices)
+        for r in aligned_seqs :
+            mat_inds+=[ [ alphabet_dict[aa.upper()] for aa in numpy.array(list(r))[RegionOfInterest_indices] ] ] # NOTE .upper() for q and other possible guesses
+    else :
+        for r in aligned_seqs :
+            mat_inds+=[ [ alphabet_dict[aa.upper()] for aa in r ] ] # NOTE .upper() for q and other possible guesses
+    N=len(mat_inds)
+    distance_similarity = numpy.empty((N*(N-1))//2) # allocate your memory
+    n=0
+    if return_number_of_mutations :
+        distance_n_mutations= numpy.empty((N*(N-1))//2)
+        number_of_mutations=numpy.ones(matrix_for_distance.shape)
+        numpy.fill_diagonal(number_of_mutations,0)
+        if 'X' in alphabet_dict : 
+            number_of_mutations[alphabet_dict['X'],alphabet_dict['X']]=1
+        for j in range(len(mat_inds)-1) :
+            distance_similarity[ n:n+N-1-j] = (matrix_for_distance[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1) # mat.shape[1] is the length of the aligned sequences
+            distance_n_mutations[ n:n+N-1-j] = (number_of_mutations[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1)
+            if only_first_N_sequences and j+1 >= only_first_N_sequences :
+                distance_similarity=distance_similarity[:n+N-1-j]
+                distance_n_mutations=distance_n_mutations[:n+N-1-j]
+                Md=numpy.zeros((only_first_N_sequences,N))
+                Mn=numpy.zeros((only_first_N_sequences,N))
+                ns=0
+                for js in range(only_first_N_sequences) :
+                    Md[js][js+1:]=  distance_similarity[ns:ns+N-1-js]
+                    Mn[js][js+1:]=  distance_n_mutations[ns:ns+N-1-js]
+                    ns+= N-1-js
+                Md[:,:only_first_N_sequences]+=Md[:,:only_first_N_sequences].T
+                Mn[:,:only_first_N_sequences]+=Mn[:,:only_first_N_sequences].T
+                distance_similarity=Md
+                distance_n_mutations=Mn
+                break
+            n+=N-1-j
+        if not quiet :
+            print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
+        return distance_similarity,distance_n_mutations
+    else :
+        for j in range(len(mat_inds)-1) :
+            distance_similarity[ n:n+N-1-j] = (matrix_for_distance[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1) # mat.shape[1] is the length of the aligned sequences
+            if only_first_N_sequences and j+1 >= only_first_N_sequences :
+                distance_similarity=distance_similarity[:n+N-1-j]
+                Md=numpy.zeros((only_first_N_sequences,N))
+                ns=0
+                for js in range(only_first_N_sequences) :
+                    Md[js][js+1:]=  distance_similarity[ns:ns+N-1-js]
+                    ns+= N-1-js
+                Md[:,:only_first_N_sequences]+=Md[:,:only_first_N_sequences].T
+                distance_similarity=Md
+                break
+            n+=N-1-j
+        if not quiet :
+            print("distance matrix computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta)))  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
+        return distance_similarity
+
 
