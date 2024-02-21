@@ -100,7 +100,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
 
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
-        aho_pdb_file, ch_id_vh, ch_id_vl = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
+        aho_pdb_file, ch_id_vh, ch_id_vl, flag = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
 
     # Renumber PDB file into AHo numbering, not very robust yet 
     else: 
@@ -160,7 +160,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
 
             # Model WT/HUM structures
             if pdb_file is not None : 
-                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
+                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
             else:
                 pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
 
