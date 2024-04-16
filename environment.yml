@@ -22,7 +22,7 @@ dependencies:
     - paretoset
     - pytorch-lightning >= 2.0.7
     - PyYAML
-    - torch == 1.13.1
+    - torch == 2.2.2
     - python-parallel
     - scipy
     - seaborn
