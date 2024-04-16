@@ -7,7 +7,7 @@
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.scoring_functions import abnativ_scoring, cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
 from ..model.alignment.structs import Gly_X_Gly_sasa_standard_radiiMax, Term_resMax
-from ..model.alignment.mybio import ThreeToOne
+from ..model.alignment.mybio import ThreeToOne, renumber_Fv_pdb_file
 from ..model.onehotencoder import alphabet
 
 from .dms_utils import compute_dms_map
@@ -27,14 +27,76 @@ import matplotlib.pyplot as plt
 import os
 import pandas as pd
 
+import Bio
 from Bio.PDB import PDBParser
 from Bio.PDB.SASA import ShrakeRupley
 
 from ImmuneBuilder import NanoBodyBuilder2, ABodyBuilder2
 
+from topmodel.check import chirality, clashes, amide_bond
+from topmodel.util.utils import ChiralCenters, AmideBonds, Clashes, CoupleIrregularity
+
+def check_predicted_structure(fp_pdb: str) -> Tuple[bool, list, list]:
+    '''
+    Use the TopModel method to check structual liabilties in a generated model:
+        - WdV clashes
+        - Wrong dihedral angles
+        - D-Stereoimetry
+    
+    If a structure has either a WdV clash or a D-residue it will be flagged as unreliable. 
+
+    Parameters
+    ----------
+        - fp_pdb : str
+            Filepath to the structure
+
+    Returns
+    -------
+        - is_reliable : bool
+            True if reliable, False if a WdV clash or a D-residue
+        - list of clashes
+        - list of D-residues
+    
+    '''
+
+    struct = PDBParser().get_structure('WT_framework', fp_pdb)[0]
+    
+    ### WdV Clashes ###
+    found_clashes = clashes.get_clashes(struct)
+    wdv_clashes = found_clashes[Clashes.VDW] 
+    
+    # Remove disulfide bonds from clashes
+    no_cc_wdv_clashes = list()
+    for clash in wdv_clashes:
+        if isinstance(clash, CoupleIrregularity):
+            res_a_name = clash.res_a.code
+            a_numb = clash.res_a.number
+            res_b_name = clash.res_b.code
+            b_numb = clash.res_b.number
+            if res_a_name=='C' and res_b_name=='C':
+                continue
+        no_cc_wdv_clashes.append(clash)
+
+    ### Wrong dihedral angles (amide bond) ###
+    found_amides = amide_bond.get_amide_stereo(struct)
+    cis =  found_amides[AmideBonds.CIS]
+    cis_pro = found_amides[AmideBonds.CIS_PROLINE]
+    non_plan = found_amides[AmideBonds.NON_PLANAR]
+
+    ### D-Chiralities ###
+    found_chiralities = chirality.get_chirality(struct)
+    chiral_d = found_chiralities[ChiralCenters.D]
+
+    if len(no_cc_wdv_clashes)>0 or len(chiral_d)>0:
+        is_reliable = False
+    else:
+        is_reliable = True
+
+    return is_reliable, no_cc_wdv_clashes, chiral_d
 
 
-def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo') -> Tuple[str,str] :
+def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
+                        model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str,str, bool, list, list, float]:
     '''Predict the structure of a nanobody sequence using the NanobodyBuilder2 software.
 
     Parameters
@@ -45,26 +107,54 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo') -
         - o_dir: str
         - scheme: 
             Alignement numbering used to annotate the residues in the prediction
+        - model_ids: list of int
+            The id of the model to use with ImmuneBuilder
+        - max_check_iter: int
+            The maximun number of iterations to generate a structure that does not 
+            show any major liabilities (WdV clashes or D-stereoisomers)
 
     Returns
     -------
         - filepath to the predicted nanobody structure .pdb
         - chain id 
+        - struct_quality_flag
+        - list of no_cc_wdv_clashes
+        - list of chiral_d
+        - and error estimate profile from ImmuneBuilder
     '''
 
-    predictor = NanoBodyBuilder2(numbering_scheme=scheme)
+    
 
     seq_dict = {'H': seq}
 
-    # NanoBodyBuilder2 structure prediction
-    nanobody = predictor.predict(seq_dict)
-    aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_nanobuilder.pdb')
-    nanobody.save(aho_pdb_file)
-    ch_id='H'
+    struct_quality_flag = False
+    count_check = 0
 
-    return aho_pdb_file, ch_id
+    while struct_quality_flag is False and count_check<max_check_iter:
+        predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
+        
+        # NanoBodyBuilder2 structure prediction
+        nanobody = predictor.predict(seq_dict)
+        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_nanobuilder.pdb')
+        nanobody.save(aho_pdb_file)
+        ch_id='H'
 
-def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, scheme: str='AHo') -> Tuple[str,str] :
+        index_best_model = nanobody.error_estimates.mean(-1).argmin()
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
+
+        # Check quality of the model with TopModel
+        struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
+        count_check += 1
+
+    if struct_quality_flag == False and count_check==max_check_iter:
+        print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
+        print(f'----> VdW clashes: {no_cc_wdv_clashes}')
+        print(f'----> D-stereo: {chiral_d}')
+
+    return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+
+def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
+                         scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str, str, str, bool, list, list, float]:
     '''Predict the structure of a paired VH/VL antibody using the ABodyBuilder2 software
 
     Parameters
@@ -77,26 +167,55 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, sc
         - o_dir: str
         - scheme: 
             Alignement numbering used to annotate the residues in the prediction
+        - model_ids: list of int
+            The id of the model to use with ImmuneBuilder
+        - max_check_iter: int
+            The maximun number of iterations to generate a structure that does not 
+            show any major liabilities (WdV clashes or D-stereoisomers)
 
     Returns
     -------
         - filepath to the predicted nanobody structure .pdb
         - id of heavy chain
         - id of light chain
+        - struct_quality_flag
+        - list of no_cc_wdv_clashes
+        - list of chiral_d
+        - and error estimate profile from ImmuneBuilder
     '''
 
-    predictor = ABodyBuilder2(numbering_scheme=scheme)
+    
 
     seq_dict = {'H': vh_seq, 'L': vl_seq}
 
-    # NanoBodyBuilder2 structure prediction
-    nanobody = predictor.predict(seq_dict)
-    aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_abodybuilder.pdb')
-    nanobody.save(aho_pdb_file)
-    ch_id_vh='H'
-    ch_id_vl='L'
+    struct_quality_flag = False
+    count_check = 0
 
-    return aho_pdb_file, ch_id_vh, ch_id_vl
+    while struct_quality_flag is False and count_check<max_check_iter:
+
+        # NanoBodyBuilder2 structure prediction
+        predictor = ABodyBuilder2(model_ids=model_ids,numbering_scheme=scheme)
+
+        nanobody = predictor.predict(seq_dict)
+        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_abodybuilder.pdb')
+        nanobody.save(aho_pdb_file)
+        ch_id_vh='H'
+        ch_id_vl='L'
+
+        index_best_model = nanobody.error_estimates.mean(-1).argmin()
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
+
+        # Check quality of the model with TopModel
+        struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
+        count_check += 1
+
+    if struct_quality_flag == False and count_check==max_check_iter:
+        print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
+        print(f'----> VdW clashes: {no_cc_wdv_clashes}')
+        print(f'----> D-stereo: {chiral_d}')
+
+    return aho_pdb_file, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+
 
 def print_chimera_mutations_code(wt_seq: str, hum_seq: str, pdb_file: str, ch_id: str, 
                                  output_dir: str, name_seq: str) -> Tuple[list,list]:
@@ -275,6 +394,10 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
     elif nat_to_hum == 'VLambda':
         with open(os.path.join(pssms_dir, 'VLambda_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VLambda_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
+    elif nat_to_hum == 'VHH':
+        with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VHH_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
 
     if is_VHH: 
         with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
@@ -960,7 +1083,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             if is_VHH:
                 predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir)
             print_chimera_mutations_code(wt_seq, hum_seq, pdb_file, ch_id, pdb_dir, name_seq + str(k))
-            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(k), seq_ref, name_seq_ref, fig_fp_save)
+            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save)
 
     sns.set_theme()
     sns.set(font_scale = 1)
@@ -1028,7 +1151,8 @@ def full_sequence_from_mut_option(mut_option, wt_seq, inds_of_mutations ) :
 ## PLOTTING ## 
 
 def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: str, seq_hum: str, seq_ref: str, 
-                                       model_type: str, name_seq: str, name_seq_ref: str, is_VHH: bool) -> None:
+                                       model_type: str, name_seq: str, name_seq_ref: str, is_VHH: bool,keep_gaps:bool=False,
+                                       legend_type:str='HUM')-> None:
     '''
     Plot for given plt.axes, the AbNatiV VHH and VH profiles of the WT and humanised sequences
     along with a ref sequence if provided.
@@ -1044,21 +1168,20 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     scores_hum = df_profile_hum[f'AbNatiV {model_type} Residue Score'].tolist()
     
     # Add CDRs
-    if seq_ref is not None:
-        axs[id_subplot].axvspan(cdr1_aho_indices[0]-1,cdr1_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
-        axs[id_subplot].axvspan(cdr2_aho_indices[0]-1,cdr2_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
-        axs[id_subplot].axvspan(cdr3_aho_indices[0]-1,cdr3_aho_indices[-1]-1, alpha=0.06, color='forestgreen')
-    else:
-        ng_cdr1, ng_cdr2, ng_cdr3 = get_cdr_aho_indices_ng(seq_wt)
-        axs[id_subplot].axvspan(ng_cdr1[0]-1,ng_cdr1[-1]-1, alpha=0.06, color='forestgreen')
-        axs[id_subplot].axvspan(ng_cdr2[0]-1,ng_cdr2[-1]-1, alpha=0.06, color='forestgreen')
-        axs[id_subplot].axvspan(ng_cdr3[0]-1,ng_cdr3[-1]-1, alpha=0.06, color='forestgreen')
-
+    if not keep_gaps:
+        cdr1, cdr2, cdr3 = get_cdr_aho_indices_ng(seq_wt)
+    
         seq_wt = seq_wt.replace('-','')
         seq_hum = seq_hum.replace('-','')
 
         scores_wt = df_profile_wt[df_profile_wt['aa'] != '-'][f'AbNatiV {model_type} Residue Score'].tolist()
         scores_hum = df_profile_hum[df_profile_hum['aa'] != '-'][f'AbNatiV {model_type} Residue Score'].tolist()
+    else: 
+        cdr1, cdr2, cdr3 = cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices
+    
+    axs[id_subplot].axvspan(cdr1[0]-1,cdr1[-1]-1, alpha=0.06, color='forestgreen')
+    axs[id_subplot].axvspan(cdr2[0]-1,cdr2[-1]-1, alpha=0.06, color='forestgreen')
+    axs[id_subplot].axvspan(cdr3[0]-1,cdr3[-1]-1, alpha=0.06, color='forestgreen')
 
 
     wt_nativ = round(df_mean_wt[f'AbNatiV {model_type} Score'][0],3)
@@ -1076,7 +1199,10 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
 
 
     axs[id_subplot].plot(scores_wt, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ} AbNatiV')
-    axs[id_subplot].plot(scores_hum, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'Humanised (HUM): {hum_nativ} AbNatiV')
+    name_legend = 'Humanised'
+    if legend_type=='GFT':
+        name_legend='Grafted'
+    axs[id_subplot].plot(scores_hum, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ} AbNatiV')
     
     
     # Bold selected residues mutated
@@ -1104,8 +1230,8 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     axs[id_subplot].xaxis.tick_top()
 
     # Add WT/HUM annotation 
-    axs[id_subplot].annotate('$\\bf{~WT~-}$', xy=(-4.65, 1.01215), xycoords='data', annotation_clip=False, fontsize=18) 
-    axs[id_subplot].annotate('$\\bf{HUM~-}$', xy=(-5.2, 1.0075), xycoords='data', annotation_clip=False, fontsize=18) 
+    axs[id_subplot].annotate('$\\bf{(WT)}$', xy=(-4.65, 1.01215), xycoords='data', annotation_clip=False, fontsize=18) 
+    axs[id_subplot].annotate('$\\bf{(' + legend_type + ')}$', xy=(-5.2, 1.0075), xycoords='data', annotation_clip=False, fontsize=18) 
 
     if model_type == 'VHH':
         subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
@@ -1122,7 +1248,8 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
                            title_fontsize=28, fontsize=25, framealpha=0.5)
 
 def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum: str, is_VHH: bool, name_seq: str, 
-                                            seq_ref: str, name_seq_ref: str, folder_save: str) -> None:
+                                            seq_ref: str, name_seq_ref: str, folder_save: str, keep_gaps:bool=False,
+                                            legend_type:str ='HUM') -> None:
     '''
     Plot the AbNatiV VHH and VH profiles of the WT and humanised sequences
     along with a ref sequence if provided.
@@ -1143,8 +1270,14 @@ def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum
         - name_seq_ref: str
         - folder_save: str
             Directory where to save the figures
+        - keep_gaps: bool
+            If True will plot with gaps
+        - legend_type: str
+            'HUM' or 'GRAFT' 
             
     '''
+    
+
     sns.set(font_scale = 2.2)
     sns.set_style('white', {'axes.spines.right':False, 'axes.spines.top': True, 'axes.spines.bottom': False,
                                     'xtick.bottom': False,'xtick.top': True, 'ytick.left': True, 'xtick.labeltop':True})
@@ -1152,16 +1285,17 @@ def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum
     nb_plots=1
     if is_VHH: nb_plots=2
     if seq_ref is not None : fig, axs = plt.subplots(nb_plots, figsize=(40,8*nb_plots))
-    else : 
-        length = 40*len(seq_wt.replace('-',''))/149
+    else :
+        l = len(seq_wt.replace('-',''))
+        length = 40*l/149
         fig, axs = plt.subplots(nb_plots, figsize=(length, 8*nb_plots))
 
     # Plot VH
     if not is_VHH:
-        score_and_subplot_profile_with_ref([axs], 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH)
+        score_and_subplot_profile_with_ref([axs], 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
     else:
-        score_and_subplot_profile_with_ref(axs, 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH)
-        score_and_subplot_profile_with_ref(axs, 1, seq_wt, seq_hum, seq_ref, 'VHH', name_seq, name_seq_ref, is_VHH)
+        score_and_subplot_profile_with_ref(axs, 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
+        score_and_subplot_profile_with_ref(axs, 1, seq_wt, seq_hum, seq_ref, 'VHH', name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
 
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_hum_profiles_{name_seq}.png'), dpi=250, bbox_inches='tight')
