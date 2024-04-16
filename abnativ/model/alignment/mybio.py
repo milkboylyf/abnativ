@@ -23,7 +23,7 @@ from typing import Tuple
 from . import misc, csv_dict, plotter, structs
 from .aho_consensus import VH_consensus_no_gaps, VH_conservation_index, VL_consensus_no_gaps, VL_conservation_index, VKappa_consensus_no_gaps
 from .aho_consensus import VKappa_conservation_index, VLambda_consensus_no_gaps, VLambda_conservation_index, VHH_consensus_no_gaps, VHH_conservation_index
-from .blossum import blosum_alph, distance_blosum_normalised
+from .blossum import blosum_alph, distance_blosum_normalised, distance_blosum_normalised_gap_to_zero
 from .liabilities import chemical_liabilities, cdr_liabilities
 
 from traceback import print_exc

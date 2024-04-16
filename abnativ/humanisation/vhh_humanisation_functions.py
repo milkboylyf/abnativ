@@ -83,7 +83,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
 
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
-        aho_pdb_file, ch_id, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
+        aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
 
     # Renumber PDB file into AHo numbering, not very robust yet 
     else: 
@@ -124,7 +124,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
 
             # Model WT/HUM structures
             if pdb_file is not None : 
-                pred_pdb_file, pred_ch_id, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir)
+                pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir)
             else:
                 pred_pdb_file, pred_ch_id = aho_pdb_file, ch_id
             predict_struct_vhh(seq_hum, id_hum, pdb_dir)

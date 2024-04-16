@@ -17,7 +17,7 @@ from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_
 
 
 def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
-                               ch_id_vl: str=None, allowed_user_positions:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
+                               ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
                              threshold_rasa_score:float=0.15, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
       to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
@@ -100,7 +100,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
 
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
-        aho_pdb_file, ch_id_vh, ch_id_vl, flag = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
+        aho_pdb_file, ch_id_vh, ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
 
     # Renumber PDB file into AHo numbering, not very robust yet 
     else: 
@@ -121,7 +121,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
                 f.write(f'>{id_vh_wt}\n')
                 f.write(al_vh_wt_seq.replace('-','') + '\n')
 
-                vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions,
+                vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
                                                 threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
                                                 
                 
@@ -136,7 +136,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
                 f.write(f'>{id_vl_wt}\n')
                 f.write(al_vl_wt_seq.replace('-','') + '\n')
                 
-                vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions,
+                vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
                                                 threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
                 
                 id_vl_hum = name_seq + '_abnativ_light_hum'
@@ -160,7 +160,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
 
             # Model WT/HUM structures
             if pdb_file is not None : 
-                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
+                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
             else:
                 pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
 
@@ -178,11 +178,11 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         else:
             # Run Brute force optimisation
             if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-            humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions,
+            humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
                                       threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
             
             if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-            humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions,
+            humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
                                       threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
 
     finally: 

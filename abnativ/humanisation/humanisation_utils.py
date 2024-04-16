@@ -95,7 +95,8 @@ def check_predicted_structure(fp_pdb: str) -> Tuple[bool, list, list]:
     return is_reliable, no_cc_wdv_clashes, chiral_d
 
 
-def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str,str] :
+def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
+                        model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str,str, bool, list, list, float]:
     '''Predict the structure of a nanobody sequence using the NanobodyBuilder2 software.
 
     Parameters
@@ -117,9 +118,12 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo', m
         - filepath to the predicted nanobody structure .pdb
         - chain id 
         - struct_quality_flag
+        - list of no_cc_wdv_clashes
+        - list of chiral_d
+        - and error estimate profile from ImmuneBuilder
     '''
 
-    predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
+    
 
     seq_dict = {'H': seq}
 
@@ -127,11 +131,16 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo', m
     count_check = 0
 
     while struct_quality_flag is False and count_check<max_check_iter:
+        predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
+        
         # NanoBodyBuilder2 structure prediction
         nanobody = predictor.predict(seq_dict)
         aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_nanobuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id='H'
+
+        index_best_model = nanobody.error_estimates.mean(-1).argmin()
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
 
         # Check quality of the model with TopModel
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
@@ -142,9 +151,10 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo', m
         print(f'----> VdW clashes: {no_cc_wdv_clashes}')
         print(f'----> D-stereo: {chiral_d}')
 
-    return aho_pdb_file, ch_id, struct_quality_flag
+    return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
-def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str,str] :
+def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
+                         scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str, str, str, bool, list, list, float]:
     '''Predict the structure of a paired VH/VL antibody using the ABodyBuilder2 software
 
     Parameters
@@ -169,9 +179,12 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, sc
         - id of heavy chain
         - id of light chain
         - struct_quality_flag
+        - list of no_cc_wdv_clashes
+        - list of chiral_d
+        - and error estimate profile from ImmuneBuilder
     '''
 
-    predictor = ABodyBuilder2(model_ids=model_ids,numbering_scheme=scheme)
+    
 
     seq_dict = {'H': vh_seq, 'L': vl_seq}
 
@@ -181,11 +194,16 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, sc
     while struct_quality_flag is False and count_check<max_check_iter:
 
         # NanoBodyBuilder2 structure prediction
+        predictor = ABodyBuilder2(model_ids=model_ids,numbering_scheme=scheme)
+
         nanobody = predictor.predict(seq_dict)
         aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_abodybuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id_vh='H'
         ch_id_vl='L'
+
+        index_best_model = nanobody.error_estimates.mean(-1).argmin()
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
 
         # Check quality of the model with TopModel
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
@@ -196,7 +214,7 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, sc
         print(f'----> VdW clashes: {no_cc_wdv_clashes}')
         print(f'----> D-stereo: {chiral_d}')
 
-    return aho_pdb_file, ch_id_vh, ch_id_vl, struct_quality_flag
+    return aho_pdb_file, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
 def print_chimera_mutations_code(wt_seq: str, hum_seq: str, pdb_file: str, ch_id: str, 
@@ -1065,7 +1083,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             if is_VHH:
                 predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir)
             print_chimera_mutations_code(wt_seq, hum_seq, pdb_file, ch_id, pdb_dir, name_seq + str(k))
-            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(k), seq_ref, name_seq_ref, fig_fp_save)
+            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save)
 
     sns.set_theme()
     sns.set(font_scale = 1)
