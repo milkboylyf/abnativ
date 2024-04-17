@@ -6,6 +6,7 @@ build/
 .DS_Store
 venv/
 requirements.txt
+dist/
 
 datasets/vkappa
 datasets/vh

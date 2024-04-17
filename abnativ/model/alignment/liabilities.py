@@ -1,4 +1,8 @@
-# (c) 2023 Sormannilab
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
+
+
 import numpy
 
 chemical_liabilities = {
@@ -30,12 +34,12 @@ cdr_liabilities = {
 'RS' : [ 'poor-specificity',     'CDR','CDR', 1 ,  0.9, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
 'WS' : [ 'poor-specificity',     'CDR','CDR', 1 ,  0.8, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
 'YG' : [ 'poor-specificity',     'CDR','CDR', 0.5 ,  0.5, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
-# Enrichment in CDR H3 causes sometimes but rarely non-specificty. Glycine contributes to flexibility of H3 loop, which may allow greater olasticity and broader antigen recognition 
+# Enrichment in CDR H3 causes sometimes but rarely non-specificty. Glycine contributes to flexibility of H3 loop, which may allow greater olasticity and broader antigen recognition
 'n3G' : [ 'poor-specificity',   'CDRH3','CDR', 0.5 ,  0.3, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'], # n2 means 2 or more
-'n2V' : [ 'poor-specificity',   'CDRH3','CDR', 0.5 ,  0.2, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'], 
+'n2V' : [ 'poor-specificity',   'CDRH3','CDR', 0.5 ,  0.2, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
 'n1W' : [ 'poor-specificity',   'CDRH3','CDR', 1 ,  0.6, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
 'n1C' : [ 'disulphide-dimerisation','CDR','CDR',1,  1  , 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
-'n1M' : [ 'oxydation','CDR','CDR',1,  1  , ''], 
+'n1M' : [ 'oxydation','CDR','CDR',1,  1  , ''],
 'n2R' : [ 'poor-specificity',   'CDRH3','CDR', 0.5 ,  0.3, 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries'],
 # The best indicators of antibody specificity in terms of CDR amino acid composition are reduced levels of arginine and lysine. Lysines are very rare in CDRs, but could potentially be a glycation site and reduced activity
 'n2K' : [ 'poor-specificity/glycation','CDR','CDR',0.5,1  , 'Kelly et al., 2018 Reduction of Nonspecificity Motifs in Synthetic Antibody Libraries']

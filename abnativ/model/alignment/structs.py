@@ -1,5 +1,6 @@
-# (c) 2023 Sormannilab
-
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
 
 import copy
 import os
@@ -466,7 +467,7 @@ Debug=False
 if Debug : print sys.argv
 input_pdb=sys.argv[1]#recall that the command is chimera --nogui this_script.py [files...]
 if len(sys.argv)>2 : outfilename=sys.argv[2] # output figure name
-else : outfilename=input_pdb # will OVERWRITE!! 
+else : outfilename=input_pdb # will OVERWRITE!!
 
 
 STANDARD_AA = ['ALA', 'ARG', 'ASN', 'ASP', 'CYS', 'GLN', 'GLU', 'GLY', 'HIS', 'ILE', 'LEU', 'LYS', 'MET','PHE', 'PRO', 'SER', 'THR', 'TRP', 'TYR', 'VAL']
@@ -475,7 +476,7 @@ ThreeToOne = {'CYS':'C', 'ASP':'D', 'SER':'S', 'ASN':'N', 'GLN':'Q', 'LYS':'K', 
 def get_seqres_from_pdb(pdb_file,change_modres_name=True,modres_in_lower_case=False):
     old_chain=None
     seqres={}
-    mod_residues={}    # dict of dict, first key is chain id and second key is residue id (SSSEQI) (aka resnumber) and content is modres name - residue name 
+    mod_residues={}    # dict of dict, first key is chain id and second key is residue id (SSSEQI) (aka resnumber) and content is modres name - residue name
                     # e.g. missing_residues['A'][21]='DBB-THR' (so that [:3] is modres name and [-3:] is resname)
     modres={}       # a dictionary that contains the modified resname found as key and the original resname as value (e.g. {MSE:MET})
     seqadv_res={}
@@ -483,13 +484,13 @@ def get_seqres_from_pdb(pdb_file,change_modres_name=True,modres_in_lower_case=Fa
     for line in open(pdb_file) :
         if line[:6]=='SEQRES' :
             chain=line[11]
-            if chain==' ' : 
+            if chain==' ' :
                 print ' **W** get_seqres_from_pdb() SEQRES problem, no chain id file %s ' % (pdb_file)
                 seqres_problems=True
             if chain != old_chain : seqres[chain]=line[19:].split()    #save begginning of new chain
             else : seqres[chain] += line[19:].split()
             old_chain=chain
-        elif line[:6]=='MODRES' :           
+        elif line[:6]=='MODRES' :
             if line[24:27]!='   ' : #if they know what should be there instead!
                 resid, _ =convert_to_number(line[18:23].strip())
                 if line[16] not in mod_residues : mod_residues[line[16]]={}
@@ -505,7 +506,7 @@ def get_seqres_from_pdb(pdb_file,change_modres_name=True,modres_in_lower_case=Fa
                 seqadv_res[line[16]][resid]=tmp[2]+'-'+line[39:42] # this includes also engineered mutations. However then residues are renamed only if not standard
                 if line[12:15] not in modres and line[39:42]!='   ':
                     if line[12:15] not in ThreeToOne: # it is not a standard residue
-                        modres[line[12:15]]=line[39:42] # this should also include engineered mutations when tmp[-1]=='ENGINEERED' (but if mutation is standard it does not go here)                
+                        modres[line[12:15]]=line[39:42] # this should also include engineered mutations when tmp[-1]=='ENGINEERED' (but if mutation is standard it does not go here)
     # convert the SEQRES to one letter string and change the name of eventual modres
     if not seqres_problems and seqres!={} :
         for ch in seqres :
@@ -534,7 +535,7 @@ def seqres_to_line_list(seqres):
         if type(seqres[ch]) is str : seqlist=[ OneToThree[a] for a in seqres[ch] ]# assume single letter notation
         else : seqlist=seqres[ch] # assumes three letter notation
         while i< len(seqlist) :
-            line_list+=[ 'SEQRES%4d %s %4d  %s' %(j,ch,i+1,' '.join(seqlist[i:i+13])) ] 
+            line_list+=[ 'SEQRES%4d %s %4d  %s' %(j,ch,i+1,' '.join(seqlist[i:i+13])) ]
             i+=13;j+=1
     return line_list
 
@@ -543,7 +544,7 @@ opened = chimera.openModels.open(input_pdb) # opened is a list of opened model
 existing_chains=[ mod.chain for mod in chimera.openModels.list(modelTypes=[chimera.Molecule])[0].sequences() ]
 # opened[0].pdbHeaders['SEQRES'] # this is a list of all the seqres lines. but because of modres etc we open the file twice and we use our funciton to get a cleaned version of seqres
 title=opened[0].pdbHeaders['TITLE']
-chimera.runCommand('combine # close true log false') # run command that combines all models. 
+chimera.runCommand('combine # close true log false') # run command that combines all models.
 #print dir(chimera.openModels.list(modelTypes=[chimera.Molecule])[0])
 #chimera.openModels.list(modelTypes=[chimera.Molecule])[0].addPDBHeader('YooO','seqxx' ) # add a line to the pdb header, not sure what the k (first string is for)
 new_chains=[ mod.chain for mod in chimera.openModels.list(modelTypes=[chimera.Molecule])[0].sequences() ]
@@ -569,13 +570,13 @@ if Debug : print sys.argv
 input_pdb=sys.argv[1]#recall that the command is chimera --nogui this_script.py [files...]
 color_py_file= sys.argv[2]
 color_key='' # examples are r or a meaning ribbon or atoms (all atoms but not the ribbon)
-if len(sys.argv)>3 : 
+if len(sys.argv)>3 :
     outfilename=sys.argv[3] # output figure name
     if outfilename[-3:]!='.py' : outfilename+='.py'
 else : outfilename=input_pdb[:-4]+'_chimera_color_figure.py'
-if len(sys.argv)>4 : 
+if len(sys.argv)>4 :
     color_key=','+sys.argv[4][-1] # last letter matters (-r or -a can be given)
-    if color_key not in ['a','r'] : 
+    if color_key not in ['a','r'] :
         sys.stderr.write("Warn chimera_color_figure_script --> color_key %s not recognized. setting to empty string\\n" % (color_key))
         color_key=''
 from color_dict import color_dict # a file with .py must be printed with a dict in it that its named (as a variable) color_dict. Keys must be residue_pdb_id.chain_id
@@ -585,15 +586,15 @@ for k in color_dict :
     if type(k) is not str : nk=':'+str(k)
     elif k[0]!=':' : nk=':'+k
     else : nk=k
-    if type(color_dict[k]) is not str : 
-        if hasattr(color_dict[k],'__len__') : nv=','.join(map(str,color_dict[k])) 
+    if type(color_dict[k]) is not str :
+        if hasattr(color_dict[k],'__len__') : nv=','.join(map(str,color_dict[k]))
         else : nv=str(color_dict[k])
     else : nv=color_dict[k]
-    if k in ['rest','global'] : 
+    if k in ['rest','global'] :
         global_color_command='color '+nv+color_key
     else : str_color_command_list+=[ 'color '+nv+color_key+' '+nk ]
 opened = chimera.openModels.open(input_pdb) # opened is a list of opened model
-if Debug : 
+if Debug :
     print 'opened: ',input_pdb
     print 'global_color_command:',global_color_command
 if global_color_command!='' : chimera.runCommand(global_color_command) # color all of one color, so that missing ones are left like this
@@ -632,9 +633,9 @@ for j,argv in enumerate(sys.argv[2:]) :
         if Debug: print 'print_contact_file: '+contact_filename
 
 chimera.runCommand('findhbond'+selection+' makePseudobonds False namingStyle simple saveFile '+outfilename) # namingStyle simple - residue name, residue specifier, and atom name (for example, HIS 16.A ND1)
-if print_contact_file : 
+if print_contact_file :
     if selection!='' : chimera.runCommand('findclash selection test self overlapCutoff -0.4 hbondAllowance 0.0 interSubmodel False makePseudobonds False namingStyle simple saveFile '+contact_filename)
-    else : chimera.runCommand('findclash # test self overlapCutoff -0.4 hbondAllowance 0.0 interSubmodel False makePseudobonds False namingStyle simple saveFile '+contact_filename) # default to all model. 
+    else : chimera.runCommand('findclash # test self overlapCutoff -0.4 hbondAllowance 0.0 interSubmodel False makePseudobonds False namingStyle simple saveFile '+contact_filename) # default to all model.
 sys.stdout.flush()
 sys.stderr.flush()
 """
@@ -912,8 +913,8 @@ class Polymer(Struct):
         force_number=False,
     ):
         """
-        extract the profile corresponding to the property variable_name_str from the .seq of polymer[ch_id] after alinging the latter with sequence 
-        (useful if using full sequence in pdb with missing residues or similar situations) 
+        extract the profile corresponding to the property variable_name_str from the .seq of polymer[ch_id] after alinging the latter with sequence
+        (useful if using full sequence in pdb with missing residues or similar situations)
         if mismatch_residue_value is False it uses the value found in corresponding seq residue even though it differs from the residue in sequence
         it returns profile
         """
@@ -1236,7 +1237,7 @@ class Model(OrderedDict):
         """
         # extract the profile corresponding to the property variable_name_str from the .seq of polymer[ch_id].
         # it returns profile corresponding to all chains joined together in the order they are saved in the OrderedDict
-        as everything is sorted it will correspond to the overall_id to the residues 
+        as everything is sorted it will correspond to the overall_id to the residues
         if default_for_non_ok_residues is None then nothing is added and the profile is only of ok
         print_retrieve_warnings useful to suppress error prints when embedded in try: (otherwise exception is raised anyway)
         """
@@ -1331,7 +1332,7 @@ def convert_to_number(
 ):
     """
     this function check if a string is an int or a float and it returns a tuple in the form
-    converted_string,bool. Bool is True if the sting has been converted, False if the  string is still in string 
+    converted_string,bool. Bool is True if the sting has been converted, False if the  string is still in string
      format.
     the function is quite slow
     """
@@ -1355,8 +1356,8 @@ def convert_to_number(
 
 def remove_solvent(structure, key_to_remove="W", remove_everything_but_standard=False):
     """
-    # given a pdb structure it removes all solvent residues/atom. 
-    # if remove_everything_but_standard it removes everything that has res_id[0] different from ' ' 
+    # given a pdb structure it removes all solvent residues/atom.
+    # if remove_everything_but_standard it removes everything that has res_id[0] different from ' '
     (empty space in biopython denotes ATOM entry in pdb)
     """
     # remove heteroatoms
@@ -1594,8 +1595,8 @@ def get_seqres_from_pdb(pdb_file, change_modres_name=True, modres_in_lower_case=
 
 def atom_type(atom_name):
     """
-    from the pdb atom name it returns the atom 
-     type. 
+    from the pdb atom name it returns the atom
+     type.
     The latter is one of ['C','N','O','H','S','?']
     """
     if atom_name[0] == "C":
@@ -1658,19 +1659,19 @@ def pdb_to_polymer(
     quiet=False,
 ):
     """
-    this function reads a pdb_file and 
+    this function reads a pdb_file and
     return polymer,structure,overall_map
-     that are a polymer dictionary, a biopython structure and a list of Residues 
-      which maps the overall_id (0 to total number of residues in file) to the Residues() 
-    if crosslink==True than a pointer to the biopython chain class (in structure[0]) is saved in each polymer and 
-    another pointer to the biopython residue class is saved in each Residue() 
-    Chain ids are the keys the values are Polymer() structs containing .seq which is a list of Residue() structs 
-    if pdb_file_name is already a Bio.PDB.Structure.Structure then the the structure is converted to polymer with no 
+     that are a polymer dictionary, a biopython structure and a list of Residues
+      which maps the overall_id (0 to total number of residues in file) to the Residues()
+    if crosslink==True than a pointer to the biopython chain class (in structure[0]) is saved in each polymer and
+    another pointer to the biopython residue class is saved in each Residue()
+    Chain ids are the keys the values are Polymer() structs containing .seq which is a list of Residue() structs
+    if pdb_file_name is already a Bio.PDB.Structure.Structure then the the structure is converted to polymer with no
     need of reading a file
     add_seqres adds for each chain the corresponding SEQRES sequence (in .seqres variable) with amino acids without atomic coordinates in lower case.
      it also adds a variable atom_seq_indices that corresponds to the indices within the seqres varaible of those residues found in the ATOM sequence (thus with at least some atomic coordinates).
      seqres_to_seq is only used when add_seqres, and if True adds the missing residues (those in seqres but not in ATOM seq) as non-ok residues to the .seq class.
-    add_seqres can also be a string (a single sequence) or a dict with chain ids and various sequences as input to use a custom seqres. Giving it this way will match possible gaps 
+    add_seqres can also be a string (a single sequence) or a dict with chain ids and various sequences as input to use a custom seqres. Giving it this way will match possible gaps
      with an alignment with the ATOM sequence in the pdb file at places where violations in the peptide bond distance are found.
     """
     if type(pdb_file_name) is str:
@@ -1991,7 +1992,7 @@ class FragmentSelector_from_polymer(Bio.PDB.Select):
 
 def polymer_to_pdb(polymer, structure, pdbfilename="", model_id=None):
     """
-    #save a structure to a pdb file by selecting corresponding residues found in polymer. 
+    #save a structure to a pdb file by selecting corresponding residues found in polymer.
     uses the biopython structure to print
     If one wishes to save part of the structure model_id can be given (but will probably fail unless it corresponds to the one used to make polymer)
     """
@@ -2557,12 +2558,12 @@ def add_sasa_to_polymer(
     polymer, structure, add_to_atom_within_structure=True, accurate=True,calculate_solvent_exposure=True):
     """
     uses freesasa to add the SASA of residues (and atoms if add_to_atom_within_structure) to a biopython structure.
-    However freesasa is not ideally integrated with biopython so the procedure relies on a loop on all atoms hoping that 
-    their order in the freesasa result is exactly the same as in the biopython structure. 
+    However freesasa is not ideally integrated with biopython so the procedure relies on a loop on all atoms hoping that
+    their order in the freesasa result is exactly the same as in the biopython structure.
       Note that the pymol-like surface selection available in freesasa did not work for biopython structure in the tested version:
          File "freesasa.pyx", line 931, in freesasa.selectArea
         AttributeError: 'Structure' object has no attribute '_get_address'
-    SASA from freesasa of individual residues obtained with this function correlate well (R>0.98) with those from former calculation with few slight outliers.  
+    SASA from freesasa of individual residues obtained with this function correlate well (R>0.98) with those from former calculation with few slight outliers.
     """
     if accurate:
         result, sasa_classes = freesasa.calcBioPDB(
@@ -2689,8 +2690,8 @@ def res_sasa_dict_from_structure(structure, accurate=True):
 
 def sasa_list_from_structure(structure, accurate=True):
     """
-    uses freesasa  
-    return sasa_list,done_residues  
+    uses freesasa
+    return sasa_list,done_residues
     sasa_list is a numpy.array with the sasa of each residue as they appear from the biopython structure in the order of structure.get_atoms()
     done_residues is a list of the same order with (chain_id,residue_id)
     accurate=False makes it ~ 2.5x faster
@@ -3114,7 +3115,7 @@ def get_contact_dict(
     """
     get a overall_id-based dictionary of residues in contact
       keep in mind that the distance between a CA and the further away H atom in a TRP can be more than 9 A when you set the threshold.
-    This coarse-grained function can be used to speed up subsequent more fine calculations of atom distances. 
+    This coarse-grained function can be used to speed up subsequent more fine calculations of atom distances.
     it returns contact_dict a dict whose keys are overall_ids and values a list of residue overall_ids that are in contact with it.
       it does not contain self-contacts
     if add_contact_list_to_residues adds to each res in .seq a variable named
@@ -3443,7 +3444,7 @@ def chimera_hbond(
     path_to_chimera_bin="",
 ):
     """
-    runs chimera nogui to get results of function findhbonds within chiemra 
+    runs chimera nogui to get results of function findhbonds within chiemra
       if get_also_contacts it runs also findclashes but using the cutoff parameters to find atoms in contact (which includes clashes). Contacts are established using the VDW radii
     out_path determines the folder where the Hbond chimera file (and if asked the contacts file) is printed
     return HB_filename, Contacts_filename

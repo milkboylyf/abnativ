@@ -1,4 +1,7 @@
-# (c) 2023 Sormannilab
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
+
 
 
 import sys, inspect, os
@@ -5252,11 +5255,11 @@ def bar(
         xlabels_rotation=xlabels_rotation,
     )
     """
-    if xlabels is not None and  xlabels!=False : 
-        ax.set_xticks(barpos[::x_major_tick_every]) 
+    if xlabels is not None and  xlabels!=False :
+        ax.set_xticks(barpos[::x_major_tick_every])
         xticks_set=barpos[::x_major_tick_every]
         xlabels=xlabels[::x_major_tick_every]# when x_major_tick_every is None it does nothing
-    else : 
+    else :
         if x_major_tick_every is not None : ju=x_major_tick_every
         else : ju=int(numpy.sqrt(len(entries))+1)
         xticks_set=barpos[start_xticks_at_index::ju]
@@ -5873,7 +5876,7 @@ def cloudplot(
     **kwargs
 ):
     """
-    superseded by swarmplot 
+    superseded by swarmplot
     entries are like boxplot - list of lists
     can also give (but probably only if doing one cloud at the moment): labels=None, point_labels=None, labels_offset=None, flag_labels_color=(1,1,1,0.8) \
     """
@@ -8167,7 +8170,7 @@ def histogram2d(
         # the below is a workaround for bugs in some renderers which might results in white bars within colors
         #cbar.solids.set_edgecolor("face")
         if cbar_label is not None : cbar.ax.set_ylabel(cbar_label,fontsize=text_sizes['xlabel'],rotation=cbar_label_rotation)
-        if cbar_major_ntick is not None : 
+        if cbar_major_ntick is not None :
             cmin,cmax= cbar.get_clim()
             tmp_min=Round_To_n(cmin,0)
             if abs(tmp_min)<10 : tmp_min=0
@@ -10275,7 +10278,7 @@ def print_fit_results(
             #parameters_name=parameters_name[:] # re allocate memory so hopefully won't add to input
             pg,pl = [],[]
             for j,p in enumerate(parameters_name) :
-                if j not in local_params_indices : 
+                if j not in local_params_indices :
                     pg+=[p]
                 else :
                     pl+=[ str(p) ]

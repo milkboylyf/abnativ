@@ -1,0 +1,23 @@
+{
+  "licenser.license": "Custom",
+  "licenser.projectName": "AbNativ",
+  "licenser.author": "Aubin Ramon",
+  "licenser.useSingleLineStyle": false,
+  "licenser.customHeaderFile": "",
+  "licenser.customHeader": "Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0",
+  "licenser.excludeFileExtensions": [
+    "json",
+    "ckpt",
+    "h5",
+    "pdb",
+    "csv",
+    "txt",
+    "md",
+    "log",
+    "yaml",
+    "yml",
+    "xml",
+    "html",
+    "in"
+  ]
+}
