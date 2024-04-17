@@ -7,22 +7,7 @@
   #     when: never
 
 stages:
-  - build
   - release
-
-build:wheel:
-  <<: *default
-  stage: build
-  image: python:3.8
-  before_script:
-    - pip install poetry
-  script:
-    - poetry build
-  artifacts:
-    untracked: false
-    when: on_success
-    paths:
-      - dist/*.whl
 
 release:wheel:
   <<: *default
