@@ -4,6 +4,7 @@
 
 import argparse
 import sys
+from . import download
 from . import scoring
 from . import training
 from . import vhh_humanisation
@@ -13,7 +14,8 @@ USAGE = """
 
 %(prog)s <command> [options]
 
-AbNatiV provides two commands:
+AbNatiV provides three commands:
+    - init: initialise the AbNatiV package (must be run before any other command at least once to download the default AbNatiV models)
     - train: train AbNatiV on a new input dataset of antibody sequences
     - score: use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
     - hum_vhh: humanise a VHH sequence by combining AbNatiV VH and VHH assessments (dual-control strategy)
@@ -45,6 +47,12 @@ def main():
     )
 
     subparser = parser.add_subparsers()
+
+    # INIT
+    init_parser = subparser.add_parser("init", description="Initialise the AbNatiV package (must be run before any other command at least once to download the default AbNatiV models)",
+                                        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
+    init_parser.set_defaults(func=lambda _: download.init())
 
     # TRAINING
     train_parser = subparser.add_parser("train",
