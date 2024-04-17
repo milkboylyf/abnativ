@@ -1,4 +1,7 @@
-# (c) 2023 Sormannilab
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
+
 
 
 import warnings
@@ -13,31 +16,31 @@ from Bio.PDB.StructureBuilder import StructureBuilder
 
 
 class PDBParser_mod(object):
-    """ 
-    Parse a PDB file and return a Structure object. 
+    """
+    Parse a PDB file and return a Structure object.
     """
 
     def __init__(
         self, PERMISSIVE=True, get_header=False, structure_builder=None, QUIET=False
     ):
-        """ 
-        The PDB parser call a number of standard methods in an aggregated 
-        StructureBuilder object. Normally this object is instanciated by the 
-        PDBParser object itself, but if the user provides his/her own 
-        StructureBuilder object, the latter is used instead. 
- 
-        Arguments: 
- 
-        o PERMISSIVE - Evaluated as a Boolean. If false, exceptions in 
-        constructing the SMCRA data structure are fatal. If true (DEFAULT), 
-        the exceptions are caught, but some residues or atoms will be missing. 
-        THESE EXCEPTIONS ARE DUE TO PROBLEMS IN THE PDB FILE!. 
- 
-        o structure_builder - an optional user implemented StructureBuilder class. 
- 
-        o QUIET - Evaluated as a Boolean. If true, warnings issued in constructing 
-        the SMCRA data will be suppressed. If false (DEFAULT), they will be shown. 
-        These warnings might be indicative of problems in the PDB file! 
+        """
+        The PDB parser call a number of standard methods in an aggregated
+        StructureBuilder object. Normally this object is instanciated by the
+        PDBParser object itself, but if the user provides his/her own
+        StructureBuilder object, the latter is used instead.
+
+        Arguments:
+
+        o PERMISSIVE - Evaluated as a Boolean. If false, exceptions in
+        constructing the SMCRA data structure are fatal. If true (DEFAULT),
+        the exceptions are caught, but some residues or atoms will be missing.
+        THESE EXCEPTIONS ARE DUE TO PROBLEMS IN THE PDB FILE!.
+
+        o structure_builder - an optional user implemented StructureBuilder class.
+
+        o QUIET - Evaluated as a Boolean. If true, warnings issued in constructing
+        the SMCRA data will be suppressed. If false (DEFAULT), they will be shown.
+        These warnings might be indicative of problems in the PDB file!
         """
         if structure_builder is not None:
             self.structure_builder = structure_builder
@@ -52,11 +55,11 @@ class PDBParser_mod(object):
     # Public methods
 
     def get_structure(self, struct_id, filename, long_factors=False):
-        """Return the structure. 
- 
-        Arguments: 
-        o struct_id - string, the id that will be used for the structure 
-        o filename - name of the PDB filename OR an open filehandle 
+        """Return the structure.
+
+        Arguments:
+        o struct_id - string, the id that will be used for the structure
+        o filename - name of the PDB filename OR an open filehandle
         """
         if self.QUIET:
             warning_list = warnings.filters[:]
@@ -340,10 +343,10 @@ class PDBParser_mod(object):
         return []
 
     def _handle_PDB_exception(self, message, line_counter):
-        """ 
-        This method catches an exception that occurs in the StructureBuilder 
-        object (if PERMISSIVE), or raises it again, this time adding the 
-        PDB line number to the error message. 
+        """
+        This method catches an exception that occurs in the StructureBuilder
+        object (if PERMISSIVE), or raises it again, this time adding the
+        PDB line number to the error message.
         """
         message = "%s at line %i." % (message, line_counter)
         if self.PERMISSIVE:

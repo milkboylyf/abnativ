@@ -1,4 +1,6 @@
-# (c) 2023 Sormannilab=
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
 
 import copy
 import csv
@@ -301,7 +303,7 @@ class Data(OrderedDict):
     def column_operation(self, column_index, function, add_as_column_key=None):
         """
         returns the results of the call of function on input column
-        if more than one input column is given all columns specified are used as input 
+        if more than one input column is given all columns specified are used as input
          to the function in the form function(*args)
         if add_as_column_key is not None and not False than a new column with the results
          is added to the class
@@ -460,7 +462,7 @@ class Data(OrderedDict):
         sorts the data class vertically by moving the columns around (generally useful for pretty-prints)
         Unlike the list sort function this function does not sort the data, it returns a sorted copy
         to sort according to the header in alphabetical order do data=data.sort_column()
-         or you can give key=lambda x : some_function(x) where x should be keys of the header 
+         or you can give key=lambda x : some_function(x) where x should be keys of the header
          to sort it accoring to the returned values
         or you can give row_key as input to sort the whole class according to one specific row of data
         """
@@ -501,7 +503,7 @@ class Data(OrderedDict):
         verbose=True,
     ):
         """
-        the column is added before index_of_insertion (if None is added at the end, 
+        the column is added before index_of_insertion (if None is added at the end,
          if index_of_insertion is a string in header then it is added after that column)
         it can be a list of the same length or a dictionary with (some of the) same keys
         """
@@ -1167,8 +1169,8 @@ class Data(OrderedDict):
         add_str_before_all_names="",
     ):
         """
-        if a column (seq_column_index) contain biological sequences it prints them to fasta 
-        if ids_column_index is None it will use index of entry 
+        if a column (seq_column_index) contain biological sequences it prints them to fasta
+        if ids_column_index is None it will use index of entry
         return seqRecords
         """
         seq_column_index = self._column_name_to_index(
@@ -1227,7 +1229,7 @@ class Data(OrderedDict):
         add_to_rank=0,
     ):
         """
-        # add a column with the corresponding entry bin after the column 
+        # add a column with the corresponding entry bin after the column
         # selected by column_index
         if bin_column_name is None : bin_column_name='bin_'+str(column_index)
         reverse is effectively doing a binned ranking. (so it assigns bin 0 to highest)
@@ -1291,7 +1293,7 @@ class Data(OrderedDict):
         # if strict_clustering is False then the separation is in connected units,
         #   that is the condition is only applied to consecutive elements in the sorted list.
         #   this could be desirable if the elements_to_cluster are not not particularly connected, so that it is more effectively separated only where it matters
-        # strickt_separate = False equal to say that we tolerate False positive more than False negative, 
+        # strickt_separate = False equal to say that we tolerate False positive more than False negative,
         #  (e.g. elements that are in the cluster but shouldn't be there are less of a problem than elements that are not but should be).
         """
         if column_indices is None:
@@ -1479,7 +1481,7 @@ class Data(OrderedDict):
         **kwargs
     ):
         """
-        from a column containing a category value (or numeric values to which condition is then applied if given, e.g. condition=lambda x : x>0 ) 
+        from a column containing a category value (or numeric values to which condition is then applied if given, e.g. condition=lambda x : x>0 )
          it counts the entries corresponding to each unique identifiers
          and returns a dictionary with the count
         """
@@ -1832,15 +1834,15 @@ class Data(OrderedDict):
             elif type(column_index) is str : xlabel=column_index
             elif type(column_index) is int :
                 if self.hd!={} and self.hd is not None :
-                    for k in self.hd : 
+                    for k in self.hd :
                         if self.hd[k]==column_index : xlabel=k
-                else : xlabel=None 
+                else : xlabel=None
         if fast :
             if column_index is None : entries=self.keys()
             else : entries=self.column(column_index)
             entries=numpy.array(entries).astype(float)
         else :
-            if column_index is None : 
+            if column_index is None :
                 entries=self.keys()
                 entries=numpy.array(entries).astype(float,copy=False)
             else :
@@ -2301,15 +2303,15 @@ class Data(OrderedDict):
             if column_indexX is None : xlabel=self.key_column_hd_name
             elif type(column_indexX) is str : xlabel=column_indexX
             elif type(column_indexX) is int :
-                for k in self.hd : 
-                    if self.hd[k]==column_indexX : xlabel=k 
+                for k in self.hd :
+                    if self.hd[k]==column_indexX : xlabel=k
         if ylabel==True :
             if column_indexY is None : ylabel=self.column_indexY
             elif type(column_indexY) is str : ylabel=column_indexY
             elif type(column_indexY) is int :
-                for k in self.hd : 
-                    if self.hd[k]==column_indexY : ylabel=k 
-        
+                for k in self.hd :
+                    if self.hd[k]==column_indexY : ylabel=k
+
         entries,discarded=self.filter_null([column_indexX,column_indexY],fast_float=True)
         if len(discarded)!=0 : sys.stderr.write('Warning discarding %d entries that had Null values\n' % (len(discarded)))
         if column_indexX is not None and column_indexY is not None : x,y=entries[:2]
@@ -3097,7 +3099,7 @@ class Data(OrderedDict):
         """
         return a stats class with entries that are the values (converted to float) contained in column column_index
         and ids that are the keys
-        if use_weights_from_column weights are extracted from this column 
+        if use_weights_from_column weights are extracted from this column
         """
         if type(column_index) is str:
             if stats_name is None:
@@ -3164,7 +3166,7 @@ class Data(OrderedDict):
         #if you have a dictionary header to read through the file (i.e. a dictionary that has the column name as a title and the coulm number as an entry: see csvToDictionary) you can give it in header and you can give to the column_number(s) the entry of the header in string format
         # if the dictionary has multiple entries per key (that is the same key corresponds to multiple raws in the original file) than it will be a list of lists. One can set return_list_of_lists_position to True in order to have a list with the original position in the dictionary returned as well.
         # column_index can also be a list of ids to extract, if you want to do a slice give range(slice_start,slice_end)
-        # if you give a group_by key or index 
+        # if you give a group_by key or index
         #  it returns groups,groups_key,cases
         #  if return_stats_for_groups
         #  it returns groups,groups_key,cases,stats_list (where stats list contains Stats classes for every group in the other two lists
@@ -3472,14 +3474,14 @@ def csvToDictionary(
     merge_longer=False,
 ):
     """
-    this function reads a file in the csv format and transfer its content to a dictionary which is returned 
-    (as a dictionary of lists or of lists of lists if allow_more_entries_per_key=True), 
-    if header is not None a tuple (dictionary, header) is returned where header is the first line of the file. 
-    The header can have type list or dict, in the last case the keys are the column names and the content is the column number 
-    (note that the key_column is skipped). The keys for the dictionary are the entries found in the column key_column (default the first one) 
-    in the file. It is also possible to set allow_more_entries_per_key to True. 
+    this function reads a file in the csv format and transfer its content to a dictionary which is returned
+    (as a dictionary of lists or of lists of lists if allow_more_entries_per_key=True),
+    if header is not None a tuple (dictionary, header) is returned where header is the first line of the file.
+    The header can have type list or dict, in the last case the keys are the column names and the content is the column number
+    (note that the key_column is skipped). The keys for the dictionary are the entries found in the column key_column (default the first one)
+    in the file. It is also possible to set allow_more_entries_per_key to True.
     In the latter case if the same key appears more than once in the specified column than the corresponding entries becomes a list of lists
-      where every list is a line of the file corresponding to that key (in the order they appear in the file). Note that 
+      where every list is a line of the file corresponding to that key (in the order they appear in the file). Note that
     if allow_more_entries_per_key is left to False then if the key appears more than once only the entry corresponding to the last appearance is stored.
     get_only_column_id if given has to be a list, if e.g. get_only_column_id=[2,3] only columns 2 and 3 are saved in the dictionary
     equate_to_same_length is useful as sometimes you have entries with lower length if they miss info at the end.
@@ -3941,8 +3943,8 @@ def csvPrintDictionary(
     convert_float_list_to_str=False,
 ):
     """
-    # function that print a dictionary in a csv file, the dictionary can be of many different types. 
-    # Its entry can be variables,lists,tuples, list of lists and list of tuples. In the latter two case each list/tuple is printed on a different line. 
+    # function that print a dictionary in a csv file, the dictionary can be of many different types.
+    # Its entry can be variables,lists,tuples, list of lists and list of tuples. In the latter two case each list/tuple is printed on a different line.
     # (each entry is always printed on a diffent line. One can choose the column where the key is written and the csv delimiter). HEADER has to be a list
     """
     if type(filename) is str:
@@ -4363,7 +4365,7 @@ def revert_dictionary(old_dictionary, use_Data=False):
 
 def list_to_dictionary(a_list):
     """
-    it reads a list and return a dictionary where the keys are the list element and 
+    it reads a list and return a dictionary where the keys are the list element and
     the values are the positions of those elements in the list
     useful if I have an header in list format and I want to get it in dictionary format
     """
@@ -4417,8 +4419,8 @@ def make_dictionary_sorter(
 def Round_To_n(x, n, only_decimals=False):
     """
     rounds to n significant digits
-    Note that 0 would leave 1 significant digit, 
-    if not only_decimals then 
+    Note that 0 would leave 1 significant digit,
+    if not only_decimals then
        n=0 ==> 1111 --> 1000
        n=1 ==> 1.005324314 --> 1.0
     if only_decimals then
@@ -4516,7 +4518,7 @@ def read_block_tsv(
     # reads a block tsv (it separates staff with .split() rahter then with the csv module
     # keys will be key=l[:lc].split()[0] with lc=len(data_catalog_keyword)
     # it returns data, additional_special_keyword
-    #   data is a dict of dict, first key determined by data_catalog_keyword and 
+    #   data is a dict of dict, first key determined by data_catalog_keyword and
     #   second by key_column and additional_special_keyword
     # maybe it can read a multi line database
     """
@@ -4684,7 +4686,7 @@ def tableseq_style(overall_width_percent=100,first_colum_width_percent=10) :
     background-color: #ddd; /*#ffa;*/
 }
 
-#tableseqs td:hover::after { 
+#tableseqs td:hover::after {
     background-color: #ddd;
     position: absolute;
     height: 10000px;
@@ -4816,7 +4818,7 @@ def html_document(
     elemnt_kwargs is a list of dictionaries and are the kwargs of the corresponding functions
       html_image  html_paragraph or to_html_table
     elements can be dictionaries (keys such as 'title' or 'html') to add specific bits
-    
+
     element_list could be text for a paragraph, or src of image (i.e. a string corresponding to an existing file), or Data classes (to insert tables) or can be dictionaries, where keys are 'title' for a new section or html for pure html text
     """
     if elemnt_kwargs is None:

@@ -1,4 +1,7 @@
-# (c) 2023 Sormannilab
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
+
 import numpy
 
 
@@ -661,7 +664,6 @@ blosum_alph = {
     "*": 23,
     "-": 23,
 }  # indices for blosum_normalised and distance_blosum_normalised
-
 
 
 distance_blosum_normalised_gap_to_zero = numpy.array(

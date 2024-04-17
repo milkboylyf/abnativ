@@ -1,0 +1,99 @@
+#!/bin/bash
+# Copyright 2024 oliver
+#
+# MIT License
+#
+
+set -e
+
+function info {
+    echo -e "\033[0;32m$1\033[0m"
+}
+
+function warn {
+    echo -e "\033[0;33m$1\033[0m"
+}
+
+# Conda stuff
+eval "$(conda shell.bash hook)"
+conda activate base
+
+# Check if abnativ environment exists
+if conda env list | grep -q abnativ; then
+    warn "abnativ environment already exists"
+    warn "Would you like to remove it and reinstall? [y/N]"
+    read -r response
+    if [[ $response =~ ^([yY][eE][sS]|[yY])$ ]]; then
+        conda env remove -n abnativ
+    else
+        info "Exiting"
+        exit 0
+    fi
+fi
+
+HMMER_BIN_PATH=""
+
+# Check if HMMER is already installed
+if command -v hmmbuild &> /dev/null; then
+    HMMER_BIN_PATH=$(command -v hmmbuild)
+fi
+
+# Check if x86 or arm64
+ARCH=$(uname -m)
+OS=$(uname -s)
+BREW_INSTALLED=`command -v brew`
+
+# Check if mamaba is installed
+if command -v mamba &> /dev/null; then
+    info "Using mamba for faster environment creation"
+    CONDA_BIN="mamba"
+    # Install mamba hooks
+    mamba init &> /dev/null
+else
+    CONDA_BIN="conda"
+fi
+
+if [[ $(uname -m) == "x86_64" ]]; then
+    info "Installing abnativ environment for x86_64"
+    $CONDA_BIN env create -f environment-x86_64.yml
+    $CONDA_BIN activate abnativ
+    info "Installing PIP packages (via Poetry)"
+    poetry install
+else
+    info "Installing abnativ environment for arm64 (assuming Apple Silicon)"
+    $CONDA_BIN env create -f environment-noarch.yml
+    if [[ -z $HMMER_BIN_PATH ]]; then
+        if [[ $BREW_INSTALLED ]]; then
+            info "Installing HMMER via Homebrew"
+            brew install hmmer
+        else
+            warn "Homebrew not installed. Please install homebrew and run the script again"
+            exit 1
+        fi
+    else
+        info "HMMER already installed at $HMMER_BIN_PATH"
+    fi
+
+    info "Activating environment"
+    conda activate abnativ
+
+    info "Installing PIP packages (via Poetry)"
+    poetry install
+
+    mkdir -p $HOME/.abnativ
+    cd $HOME/.abnativ
+
+    # Manually install ANARCI
+    info "Installing ANARCI (from github)"
+    git clone https://github.com/oxpig/ANARCI.git
+    cd ANARCI
+    python setup.py install 2> /dev/null
+fi
+
+info "Installing topmodel from github"
+pip install git+https://github.com/liedllab/topmodel.git
+
+
+info "To run abnativ, activate the environment with:"
+info "$ conda activate abnativ"
+info "$ abnativ"
