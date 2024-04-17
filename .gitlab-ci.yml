@@ -1,16 +1,19 @@
-.circe: &circe
+.default: &default
   tags:
     - circe
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+      when: never
 
 stages:
   - build
+  - release
 
 build:wheel:
-  <<: *circe
+  <<: *default
   stage: build
   image: python:3.8
-  only:
-    - main
   before_script:
     - pip install poetry
   script:
@@ -21,14 +24,19 @@ build:wheel:
     paths:
       - dist/*.whl
 
-build:release:
-  <<: *circe
-  stage: build
+release:wheel:
+  <<: *default
+  stage: release
   image: python:3.8
-  only:
-    - main
   needs:
     - job: build:wheel
       artifacts: true
+  when: manual
   variables:
-    VERSION_NUMER: $(grep version pyproject.toml | awk -F'=' '{print $2}' | tr -d ' "')
+    VERSION_NUMBER: $(grep version pyproject.toml | awk -F'=' '{print $2}' | tr -d ' "')
+  before_script:
+    - pip install poetry
+    - poetry config repositories.gitlab https://gitlab.developers.cam.ac.uk/api/v4/projects/$CI_PROJECT_ID/packages/pypi
+    - poetry config pypi-token.gitlab $CI_JOB_TOKEN
+  script:
+    - poetry publish --build --repository gitlab
