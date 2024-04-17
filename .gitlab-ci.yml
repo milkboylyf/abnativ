@@ -13,9 +13,6 @@ release:wheel:
   <<: *default
   stage: release
   image: python:3.8
-  needs:
-    - job: build:wheel
-      artifacts: true
   when: manual
   variables:
     VERSION_NUMBER: $(grep version pyproject.toml | awk -F'=' '{print $2}' | tr -d ' "')
