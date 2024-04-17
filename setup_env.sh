@@ -84,15 +84,21 @@ else
     cd $HOME/.abnativ
 
     # Manually install ANARCI
-    info "Installing ANARCI (from github)"
-    git clone https://github.com/oxpig/ANARCI.git
+    if [[ -d "$HOME/.abnativ/ANARCI" ]]; then
+        warn "ANARCI already located at $HOME/.abnativ/ANARCI"
+        cd ANARCI
+        info "Updating ANARCI (from github)"
+        git pull
+        cd ..
+    else
+        info "Installing ANARCI (from github)"
+        git clone https://github.com/oxpig/ANARCI.git
+    fi
+
     cd ANARCI
-    python setup.py install 2> /dev/null
+    info "Installing ANARCI (this may take a while)"
+    python setup.py install > /dev/null
 fi
-
-info "Installing topmodel from github"
-pip install git+https://github.com/liedllab/topmodel.git
-
 
 info "To run abnativ, activate the environment with:"
 info "$ conda activate abnativ"

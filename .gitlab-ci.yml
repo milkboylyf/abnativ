@@ -1,0 +1,34 @@
+.circe: &circe
+  tags:
+    - circe
+
+stages:
+  - build
+
+build:wheel:
+  <<: *circe
+  stage: build
+  image: python:3.8
+  only:
+    - main
+  before_script:
+    - pip install poetry
+  script:
+    - poetry build
+  artifacts:
+    untracked: false
+    when: on_success
+    paths:
+      - dist/*.whl
+
+build:release:
+  <<: *circe
+  stage: build
+  image: python:3.8
+  only:
+    - main
+  needs:
+    - job: build:wheel
+      artifacts: true
+  variables:
+    VERSION_NUMER: $(grep version pyproject.toml | awk -F'=' '{print $2}' | tr -d ' "')
