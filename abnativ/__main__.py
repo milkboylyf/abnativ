@@ -4,7 +4,7 @@
 
 import argparse
 import sys
-from . import download
+from . import update
 from . import scoring
 from . import training
 from . import vhh_humanisation
@@ -15,7 +15,7 @@ USAGE = """
 %(prog)s <command> [options]
 
 AbNatiV provides three commands:
-    - init: initialise the AbNatiV package (must be run before any other command at least once to download the default AbNatiV models)
+    - update: updates the default AbNatiV models to the latest version or specifies a tag to checkout
     - train: train AbNatiV on a new input dataset of antibody sequences
     - score: use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
     - hum_vhh: humanise a VHH sequence by combining AbNatiV VH and VHH assessments (dual-control strategy)
@@ -49,10 +49,12 @@ def main():
     subparser = parser.add_subparsers()
 
     # INIT
-    init_parser = subparser.add_parser("init", description="Initialise the AbNatiV package (must be run before any other command at least once to download the default AbNatiV models)",
+    update_parser = subparser.add_parser("update", description="Updates the default AbNatiV models to the latest version or specifies a tag to checkout",
                                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    init_parser.set_defaults(func=lambda _: download.init())
+    update_parser.add_argument('-t', '--tag', help='Tag to checkout in the AbNatiV models repository', type=str, default=None)
+
+    update_parser.set_defaults(func=lambda args: update.init(args))
 
     # TRAINING
     train_parser = subparser.add_parser("train",
@@ -198,6 +200,7 @@ def main():
 
     args = parser.parse_args()
     args.func(args)
+
 
 if __name__ == "__main__":
     main()

@@ -9,7 +9,7 @@ from .utils import is_protein
 from .onehotencoder import data_loader_masking_bert_onehot_fasta, alphabet
 from .alignment.align_and_clean import anarci_alignments_of_Fv_sequences
 from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
-from ..download import PRETRAINED_MODELS_DIR
+from ..update import PRETRAINED_MODELS_DIR
 
 from pkg_resources import resource_filename
 
