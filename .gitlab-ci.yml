@@ -54,6 +54,7 @@ release:wheel:
   image: python:3.8
   needs:
     - job: release:wheel_dry_run
+    - job: build:wheel
       artifacts: true
   before_script:
     - pip install poetry
