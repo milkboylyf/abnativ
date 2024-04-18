@@ -34,11 +34,10 @@ release:wheel_dry_run:
   <<: *default
   stage: release
   image: python:3.8
-  needs:
-    - job: build:wheel
-      artifacts: true
+  when: manual
   before_script:
     - pip install poetry
+    - poetry build
     - poetry config repositories.gitlab https://gitlab.developers.cam.ac.uk/api/v4/projects/$CI_PROJECT_ID/packages/pypi
   script:
     - poetry publish --repository gitlab --username gitlab-ci-token --password $CI_JOB_TOKEN --dry-run
@@ -53,7 +52,6 @@ release:wheel:
   stage: release
   image: python:3.8
   needs:
-    - job: release:wheel_dry_run
     - job: build:wheel
       artifacts: true
   before_script:
