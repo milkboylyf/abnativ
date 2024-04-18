@@ -38,6 +38,7 @@ release:wheel_dry_run:
     - job: build:wheel
       artifacts: true
   before_script:
+    - pip install poetry
     - poetry config repositories.gitlab https://gitlab.developers.cam.ac.uk/api/v4/projects/$CI_PROJECT_ID/packages/pypi
   script:
     - poetry publish --repository gitlab --username gitlab-ci-token --password $CI_JOB_TOKEN --dry-run
@@ -55,6 +56,7 @@ release:wheel:
     - job: release:wheel_dry_run
       artifacts: true
   before_script:
+    - pip install poetry
     - poetry config repositories.gitlab https://gitlab.developers.cam.ac.uk/api/v4/projects/$CI_PROJECT_ID/packages/pypi
   script:
     - poetry publish --repository gitlab --username gitlab-ci-token --password $CI_JOB_TOKEN
