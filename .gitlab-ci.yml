@@ -19,6 +19,5 @@ release:wheel:
   before_script:
     - pip install poetry
     - poetry config repositories.gitlab https://gitlab.developers.cam.ac.uk/api/v4/projects/$CI_PROJECT_ID/packages/pypi
-    - poetry config pypi-token.gitlab $CI_JOB_TOKEN
   script:
-    - poetry publish --build --repository gitlab
+    - poetry publish --build --repository gitlab --username gitlab-ci-token --password $CI_JOB_TOKEN
