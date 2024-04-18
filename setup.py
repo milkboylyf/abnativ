@@ -21,7 +21,7 @@ with open(os.path.join(here, 'environment.yml'), encoding='utf-8') as f:
 
 setup(
     name='abnativ',
-    version='0.2.0',    
+    version='0.2.0',
     description='AbNatiV: a VQ-VAE-based assessment of the nativeness of antibodies.',
     licence='MIT licence',
     author='Aubin Ramon',
@@ -34,6 +34,6 @@ setup(
         ]
     },
     include_package_data=True,
-    package_data={'': ["trained_models/*.ckpt", "pssms/*.npy"]},
+    package_data={'': ["pssms/*.npy"]},
     install_requires=install_requires
 )
