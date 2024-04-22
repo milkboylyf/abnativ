@@ -35,13 +35,45 @@ and a residue-level nativeness profile for a given input sequence.
 
 ## Setup AbNatiV
 
-### Installation from PyPI
 
+### Installation from PyPI (manual)
+Ensure that you have the correct dependancies already installed before installing from the PyPI repository. For `x86_64` is pretty straight forward since all the packages are on `conda`, however, for `arm64`/`Apple Silicon (M1/2/3)` it requires a few extra steps since the packages are not on conda.
+
+
+The following non-PyPI packages are required:
+
+* `pdbfixer` - availible from `conda-forge`
+* `ANARCI` - availible from `conda-forge/x86_64` 
+
+**x86_64**
 ```bash
-
+# Ensure that conda dependancies are installed
+conda install -c conda-forge pdbfixer
+conda install -c bioconda anarci
 ```
 
-### Automatic conda environment creation (recommended for contributors)
+**Apple Silicon**
+
+Hmmer and ANARCI need to be installed manually. The easiest way to do this is to use `brew` for `hmmer` and manually installing from github for `ANACRI`. It is also possible to manually install `hmmer` from source if needed. If `hmmer` is already installed, ensure that the `hmmer` binary directory is in `PATH` so that the build tools can find it.
+
+```bash
+brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
+
+conda install -c conda-forge pdbfixer
+conda install -c conda-forge biopython">=1.79.0,<1.80.0" -y
+git clone https://github.com/oxpig/ANARCI.git
+cd ANARCI
+python setup.py install
+```
+
+**Install AbNatiV**
+```
+# Install from our GitLab PyPI repository
+pip install abnativ --index-url https://gitlab.developers.cam.ac.uk/api/v4/projects/6948/packages/pypi/simple
+```
+
+
+### Automatic conda environment creation (recommended)
 
 The following will create a new conda environment will all of the required packages installed. This option is best for use when AbNatiV is going to be used in a standalone fashion.
 
