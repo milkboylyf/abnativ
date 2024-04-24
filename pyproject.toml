@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "abnativ"
-version = "1.1.0"
+version = "1.1.1"
 description = "AbNatiV: a VQ-VAE-based assessment of the nativeness of antibodies."
 authors = ["Aubin Ramon"]
 license = "CC BY-NC-SA 4.0"
