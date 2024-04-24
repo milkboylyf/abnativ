@@ -11,6 +11,7 @@ exclude = [
 include = [
     "abnativ/humanisation/pssms"
 ]
+repository = "https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ"
 
 [tool.poetry.dependencies]
 pytorch-lightning = "^2.0"
