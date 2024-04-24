@@ -358,6 +358,8 @@ The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow d
 
 - The installation of OpenMM might create troubles with your device. If you have an `import error` with `lib glibxx_3.4.30`, you could solve it with `export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH`.
 
+If you experience any issues please add an issue to the [Gitlab](https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ)
+
 ## Contact
 
 Please contact ar2033@cam.ac.uk to report issues of for any questions.
