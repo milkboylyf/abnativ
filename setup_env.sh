@@ -95,9 +95,10 @@ else
         git clone https://github.com/oxpig/ANARCI.git
     fi
 
-    cd ANARCI
+    cd "$HOME/.abnativ/ANARCI"
     info "Installing ANARCI (this may take a while)"
     python setup.py install > /dev/null
+    cd -
 fi
 
 info "To run abnativ, activate the environment with:"
