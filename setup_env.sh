@@ -89,7 +89,7 @@ else
         cd "$HOME/.abnativ/ANARCI"
         info "Updating ANARCI (from github)"
         git pull
-        cd ..
+        cd -
     else
         info "Installing ANARCI (from github)"
         git clone https://github.com/oxpig/ANARCI.git
