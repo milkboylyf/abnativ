@@ -86,7 +86,7 @@ else
     # Manually install ANARCI
     if [[ -d "$HOME/.abnativ/ANARCI" ]]; then
         warn "ANARCI already located at $HOME/.abnativ/ANARCI"
-        cd ANARCI
+        cd "$HOME/.abnativ/ANARCI"
         info "Updating ANARCI (from github)"
         git pull
         cd ..
