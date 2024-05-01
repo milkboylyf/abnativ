@@ -20,6 +20,8 @@ import multiprocessing
 
 from typing import Tuple
 
+from scipy.spatial.distance import squareform
+
 from . import misc, csv_dict, plotter, structs
 from .aho_consensus import VH_consensus_no_gaps, VH_conservation_index, VL_consensus_no_gaps, VL_conservation_index, VKappa_consensus_no_gaps
 from .aho_consensus import VKappa_conservation_index, VLambda_consensus_no_gaps, VLambda_conservation_index, VHH_consensus_no_gaps, VHH_conservation_index
@@ -5393,7 +5395,9 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
         return distance_similarity,distance_n_mutations
     '''
     sta=time.time()
-    mat_inds=[] # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+
+    # First covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
+    mat_inds=[]
     if RegionOfInterest_indices is not None : 
         RegionOfInterest_indices=numpy.array(RegionOfInterest_indices)
         for r in aligned_seqs :
@@ -5401,53 +5405,73 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     else :
         for r in aligned_seqs :
             mat_inds+=[ [ alphabet_dict[aa.upper()] for aa in r ] ] # NOTE .upper() for q and other possible guesses
-    N=len(mat_inds)
-    distance_similarity = numpy.empty((N*(N-1))//2) # allocate your memory
-    n=0
+    
+    N = len(mat_inds)
+
+    # Allocate minimum required memory
+    if only_first_N_sequences and only_first_N_sequences < N:
+        max_pairs = only_first_N_sequences * N #All N-first-pairs
+    else:
+        max_pairs = N * (N - 1) // 2 #Flatenned upper triangle
+    
+    distance_similarity = numpy.zeros(max_pairs) 
+    
     if return_number_of_mutations :
-        distance_n_mutations= numpy.empty((N*(N-1))//2)
+        distance_n_mutations= numpy.zeros(max_pairs)
         number_of_mutations=numpy.ones(matrix_for_distance.shape)
         numpy.fill_diagonal(number_of_mutations,0)
         if 'X' in alphabet_dict : 
             number_of_mutations[alphabet_dict['X'],alphabet_dict['X']]=1
-        for j in range(len(mat_inds)-1) :
-            distance_similarity[ n:n+N-1-j] = (matrix_for_distance[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1) # mat.shape[1] is the length of the aligned sequences
-            distance_n_mutations[ n:n+N-1-j] = (number_of_mutations[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1)
-            if only_first_N_sequences and j+1 >= only_first_N_sequences :
-                distance_similarity=distance_similarity[:n+N-1-j]
-                distance_n_mutations=distance_n_mutations[:n+N-1-j]
-                Md=numpy.zeros((only_first_N_sequences,N))
-                Mn=numpy.zeros((only_first_N_sequences,N))
-                ns=0
-                for js in range(only_first_N_sequences) :
-                    Md[js][js+1:]=  distance_similarity[ns:ns+N-1-js]
-                    Mn[js][js+1:]=  distance_n_mutations[ns:ns+N-1-js]
-                    ns+= N-1-js
-                Md[:,:only_first_N_sequences]+=Md[:,:only_first_N_sequences].T
-                Mn[:,:only_first_N_sequences]+=Mn[:,:only_first_N_sequences].T
-                distance_similarity=Md
-                distance_n_mutations=Mn
-                break
-            n+=N-1-j
-        if not quiet :
+
+    # Adjust the upper limit of the loop to handle only_first_N_sequences
+    max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
+    n=0
+
+    for j in range(max_j):
+        print('-')
+        
+        indices = slice(n, n+N-1-j)
+        print(indices)
+        print(len(distance_similarity[indices]))
+        distance_similarity[indices] = matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1) #Sum over each residue
+        
+        if return_number_of_mutations:
+            distance_n_mutations[indices] = number_of_mutations[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
+
+        n += N-1-j # Triangular search
+        
+    if only_first_N_sequences and only_first_N_sequences < N: 
+        Md = numpy.zeros((only_first_N_sequences, N))
+        if return_number_of_mutations:
+            Mn = numpy.zeros((only_first_N_sequences, N))
+
+        # Fill the full matrices for the first N sequences
+        index = 0
+        for i in range(only_first_N_sequences):
+            for k in range(i + 1, N):
+                Md[i, k] = distance_similarity[index]
+                if return_number_of_mutations:
+                    Mn[i, k] = distance_n_mutations[index]
+                index += 1
+        
+        # Transform it into full matrix
+        Md[:,:only_first_N_sequences] += Md[:,:only_first_N_sequences].T
+        if return_number_of_mutations:
+            Mn[:,:only_first_N_sequences] += Mn[:,:only_first_N_sequences].T
+
+    else:
+        Md = squareform(distance_similarity)
+        if return_number_of_mutations:
+            Mn = squareform(distance_n_mutations)
+
+    if not quiet :
             print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
-        return distance_similarity,distance_n_mutations
-    else :
-        for j in range(len(mat_inds)-1) :
-            distance_similarity[ n:n+N-1-j] = (matrix_for_distance[ mat_inds[j+1:], mat_inds[j]] ).sum(axis=1) # mat.shape[1] is the length of the aligned sequences
-            if only_first_N_sequences and j+1 >= only_first_N_sequences :
-                distance_similarity=distance_similarity[:n+N-1-j]
-                Md=numpy.zeros((only_first_N_sequences,N))
-                ns=0
-                for js in range(only_first_N_sequences) :
-                    Md[js][js+1:]=  distance_similarity[ns:ns+N-1-js]
-                    ns+= N-1-js
-                Md[:,:only_first_N_sequences]+=Md[:,:only_first_N_sequences].T
-                distance_similarity=Md
-                break
-            n+=N-1-j
-        if not quiet :
-            print("distance matrix computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta)))  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
-        return distance_similarity
+    
+    if return_number_of_mutations:
+        return Md, Mn
+    return Md
+    
+
+        
 
 

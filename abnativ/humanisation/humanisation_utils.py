@@ -140,7 +140,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         ch_id='H'
 
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
-        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
 
         # Check quality of the model with TopModel
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
@@ -203,7 +203,7 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
         ch_id_vl='L'
 
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
-        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model])
+        error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
 
         # Check quality of the model with TopModel
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
