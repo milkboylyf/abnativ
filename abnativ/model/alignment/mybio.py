@@ -5414,10 +5414,10 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     else:
         max_pairs = N * (N - 1) // 2 #Flatenned upper triangle
     
-    distance_similarity = numpy.zeros(max_pairs) 
+    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float32) 
     
     if return_number_of_mutations :
-        distance_n_mutations= numpy.zeros(max_pairs)
+        distance_n_mutations= numpy.empty(max_pairs, dtype=numpy.float32) 
         number_of_mutations=numpy.ones(matrix_for_distance.shape)
         numpy.fill_diagonal(number_of_mutations,0)
         if 'X' in alphabet_dict : 
@@ -5428,11 +5428,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     n=0
 
     for j in range(max_j):
-        print('-')
-        
         indices = slice(n, n+N-1-j)
-        print(indices)
-        print(len(distance_similarity[indices]))
         distance_similarity[indices] = matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1) #Sum over each residue
         
         if return_number_of_mutations:
