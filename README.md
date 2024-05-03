@@ -4,6 +4,10 @@
 
 </div>
 
+## License
+
+Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) (see License file) - this software is not to be used for commerical purposes.
+
 ## Reference
 
 > Original publication: https://www.nature.com/articles/s42256-023-00778-3
