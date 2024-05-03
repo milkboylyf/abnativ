@@ -6,13 +6,14 @@
 
 ## License
 
-Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) (see License file) - this software is not to be used for commerical purposes.
+Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) (see License file).
+This software is not to be used for commerical purposes.
 
 ## Reference
 
-> Original publication: https://www.nature.com/articles/s42256-023-00778-3
+> Original publication: 
+https://www.nature.com/articles/s42256-023-00778-3
 
-> bioRxiv preprint at https://www.biorxiv.org/content/10.1101/2023.04.28.538712v2
 
 ## Presentation
 
