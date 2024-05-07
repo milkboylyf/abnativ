@@ -1,7 +1,3 @@
-<div align="center">
-
-<div align="center">
-
 # AbNatiV: VQ-VAE-based assessment of antibody and nanobody nativeness for hit selection, humanisation, and engineering
 
 </div>
