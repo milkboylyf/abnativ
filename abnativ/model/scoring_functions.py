@@ -9,6 +9,7 @@ from .utils import is_protein
 from .onehotencoder import data_loader_masking_bert_onehot_fasta, alphabet
 from .alignment.align_and_clean import anarci_alignments_of_Fv_sequences
 from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
+from ..update import PRETRAINED_MODELS_DIR
 
 from pkg_resources import resource_filename
 
@@ -23,7 +24,7 @@ import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
-import sklearn 
+import sklearn
 
 
 def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save):
@@ -35,7 +36,7 @@ def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save
                                     'xtick.bottom': False,'xtick.top': True, 'ytick.left': True, 'xtick.labeltop':True})
     fig, ax = plt.subplots(figsize=(40,8))
 
-    # Plot 
+    # Plot
     ax.plot(res_scores, linewidth = 5, alpha=0.65, color='darkorange', label=name_seq)
 
     # Add CDRs
@@ -54,20 +55,20 @@ def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save
     plt.title(f'{name_seq} AbNatiV {model_type} profile', fontsize=31,pad=18)
     plt.tight_layout()
     plt.savefig(fig_fp_save, dpi=200, bbox_inches='tight')
-    
+
 
 
 def norm_by_length_no_gap(scores_pposi: list, onehot_encoding: list) -> list:
     '''
-    Sum the scores per position of a given sequence. Normalise the result by the 
+    Sum the scores per position of a given sequence. Normalise the result by the
     number of residues (no gaps).
-    
+
     Parameters
     ----------
-        - scores_pposi : list 
+        - scores_pposi : list
             Scores of the chosen positions
-        - onehot_encoding : list 
-            One-hot encoding of the chosen given positions 
+        - onehot_encoding : list
+            One-hot encoding of the chosen given positions
     '''
     length = len(onehot_encoding)
     idx = np.argmax(onehot_encoding, axis=1)
@@ -82,7 +83,7 @@ def norm_by_length_no_gap(scores_pposi: list, onehot_encoding: list) -> list:
 
 def linear_rescaling(list_scores: list, t_new: int, t_r: int) -> list:
     '''
-    Linear rescaling of the scores to translate the threshold t_r (specific to each 
+    Linear rescaling of the scores to translate the threshold t_r (specific to each
     model type as defined in Methods) to the new threshold t_new.
     '''
     rescaled = list()
@@ -100,10 +101,10 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
         - output_abnativ : dict
             Output dict of sequences evaluated by AbNatiV
             i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
-        - portion_indices : list 
+        - portion_indices : list
             Position indices to score
             e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
-        - model_type : str 
+        - model_type : str
             VH, VHH, VKappa, VLambda
 
     Returns
@@ -112,17 +113,17 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     '''
 
     humanness_scores = list()
-    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973} 
+    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973}
 
     # Convert AHo-position into list index
     portion_indices = np.array(portion_indices) - 1
 
     # Score
     for k, profile in enumerate(output_abnativ['recon_error_pposi']):
-        score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(), 
+        score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
                                       output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
         humanness_scores.append(math.exp(-score))
-    
+
     if model_type not in best_thresholds.keys(): # If scoring your own model
         rescaled_scores = humanness_scores
 
@@ -131,25 +132,25 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
 
     return list(rescaled_scores)
 
-def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mean_score_only: bool=True, 
+def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mean_score_only: bool=True,
                     do_align: bool=True, is_VHH: bool=False, is_plotting_profiles: bool=False,
                     output_dir: str='temp_abnativ_scoring', output_id: str='antibody', verbose: bool=True) -> Tuple[pd.DataFrame,pd.DataFrame]:
     '''
-    Infer on a fasta file, or directly a sequence, the AbNatiV loaded model with the 
-    selected model type. Returns a dataframe with the scored sequences. 
+    Infer on a fasta file, or directly a sequence, the AbNatiV loaded model with the
+    selected model type. Returns a dataframe with the scored sequences.
     Alignement (AHo numbering) is performed if asked. If not asked, the sequences must have been
-    beforehand aligned on the AHo scheme. 
+    beforehand aligned on the AHo scheme.
     All files saved within the function are meant to be temporary.
 
     Parameters
     ----------
         - model_type : str
             e.g., - VH, VHH, VKappa, VLambda (for default AbNatiV trained models),
-                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied) 
-        - fp_fa_or_seq : str 
+                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied)
+        - fp_fa_or_seq : str
             Filepath to the fasta file with AHo aligned sequences to evaluate or directly an aligned sequence input
                 e.g., 'seqs.fa' or 'QVE-VSS'
-        - batch_size: int 
+        - batch_size: int
         - mean_score_only: bool
             If True, provide only the mean nativeness score at the sequence level
         - do_align: bool
@@ -184,15 +185,15 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
         device_type = 'cpu'
 
     if verbose: print(f'\nCalculations on device {device_type}\n')
-    
+
     device = torch.device(device_type)
 
-    model_dir = resource_filename(__name__, "trained_models")
+    model_dir = PRETRAINED_MODELS_DIR
 
     fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
                          'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt')}
 
-    # Create folder is not existing 
+    # Create folder is not existing
     flag_existing_folder = True
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -205,7 +206,7 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             with open(fp_fa, 'w') as tmp_1fa:
                     tmp_1fa.write('>single_seq\n')
                     tmp_1fa.write(fp_fa_or_seq + '\n')
-        else: 
+        else:
             raise Exception(f'Can not find the input file {fp_fa_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
     else:
         fp_fa = fp_fa_or_seq
@@ -230,7 +231,7 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
             loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device)
             name_type = 'Custom'
-        except: 
+        except:
             print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
 
     else:
@@ -244,7 +245,7 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
     # Save ids with aligned seqs and original sequences
     list_ids, list_seqs, list_al_seqs = list(), list(), list()
     original_seqs = SeqIO.to_dict(SeqIO.parse(fp_fa, 'fasta'))
-    for record in SeqIO.parse(fp_aligned_fa, 'fasta'): 
+    for record in SeqIO.parse(fp_aligned_fa, 'fasta'):
         id = record.id
         seq = str(original_seqs[id].seq)
         list_ids.append(id)
@@ -254,7 +255,7 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             if len(al_seq)!=149:
                 raise Exception(f'Sequence {id} is too short (length={len(al_seq)}<149), make sure all sequences are aligned on the AHo numbering.')
             list_al_seqs.append(al_seq)
-        
+
     nb_of_iterations = math.ceil(len(list_ids)/batch_size)
 
     scored_data_dict_mean = defaultdict(list)
@@ -278,12 +279,12 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, model_type)
 
             scored_data_dict_mean[f'AbNatiV {name_type} Score'].extend(humanness_scores)
-            
+
             scored_data_dict_mean[f'AbNatiV CDR1-{name_type} Score'].extend(cdr1_scores)
             scored_data_dict_mean[f'AbNatiV CDR2-{name_type} Score'].extend(cdr2_scores)
             scored_data_dict_mean[f'AbNatiV CDR3-{name_type} Score'].extend(cdr3_scores)
             scored_data_dict_mean[f'AbNatiV FR-{name_type} Score'].extend(fr_scores)
-                
+
             # Residue-level scores
             if not mean_score_only:
                 for k, input in enumerate(output_abnativ['inputs']):
@@ -324,25 +325,25 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
 
 
 
-def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size: int=128, 
+def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size: int=128,
                     do_align: bool=True, is_VHH: bool=False,
                     output_dir: str='temp_abnativ_scoring', output_id: str='antibody', verbose: bool=True) -> dict:
     '''
-    Infer embedding on a fasta file, or directly a sequence, the AbNatiV loaded model with the 
-    selected model type. Returns a dataframe with the scored sequences. 
+    Infer embedding on a fasta file, or directly a sequence, the AbNatiV loaded model with the
+    selected model type. Returns a dataframe with the scored sequences.
     Alignement (AHo numbering) is performed if asked. If not asked, the sequences must have been
-    beforehand aligned on the AHo scheme. 
+    beforehand aligned on the AHo scheme.
     All files saved within the function are meant to be temporary.
 
     Parameters
     ----------
         - model_type : str
             e.g., - VH, VHH, VKappa, VLambda (for default AbNatiV trained models),
-                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied) 
-        - fp_fa_or_seq : str 
+                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied)
+        - fp_fa_or_seq : str
             Filepath to the fasta file with AHo aligned sequences to evaluate or directly an aligned sequence input
                 e.g., 'seqs.fa' or 'QVE-VSS'
-        - batch_size: int 
+        - batch_size: int
         - do_align: bool
             If True, do the alignment with the AHo numbering by ANARCI #Coming update. A column
             will be added with the aligned_seq
@@ -365,12 +366,12 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
     else:
         device_type = 'cpu'
 
-    model_dir = resource_filename(__name__, "trained_models")
+    model_dir = PRETRAINED_MODELS_DIR
 
     fr_trained_models = {'VH': f'{model_dir}/vh_model.ckpt', 'VHH': f'{model_dir}/vhh_model.ckpt',
                          'VKappa': f'{model_dir}/vkappa_model.ckpt', 'VLambda': f'{model_dir}/vlambda_model.ckpt'}
 
-    # Create folder is not existing 
+    # Create folder is not existing
     flag_existing_folder = True
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -383,7 +384,7 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
             with open(fp_fa, 'w') as tmp_1fa:
                     tmp_1fa.write('>single_seq\n')
                     tmp_1fa.write(fp_fa_or_seq + '\n')
-        else: 
+        else:
             raise Exception(f'Can not find the input file {fp_fa_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
     else:
         fp_fa = fp_fa_or_seq
@@ -408,7 +409,7 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
             if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
             loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device_type)
             name_type = 'Custom'
-        except: 
+        except:
             print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
 
     else:
@@ -422,7 +423,7 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
     # Save ids with aligned seqs and original sequences
     list_ids, list_seqs, list_al_seqs = list(), list(), list()
     original_seqs = SeqIO.to_dict(SeqIO.parse(fp_fa, 'fasta'))
-    for record in SeqIO.parse(fp_aligned_fa, 'fasta'): 
+    for record in SeqIO.parse(fp_aligned_fa, 'fasta'):
         id = record.id
         seq = str(original_seqs[id].seq)
         list_ids.append(id)
@@ -432,7 +433,7 @@ def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size
             if len(al_seq)!=149:
                 raise Exception(f'Sequence {id} is too short (length={len(al_seq)}<149), make sure all sequences are aligned on the AHo numbering.')
             list_al_seqs.append(al_seq)
-        
+
     nb_of_iterations = math.ceil(len(list_ids)/batch_size)
 
     data_dict_embs = defaultdict(list)

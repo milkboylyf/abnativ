@@ -1,5 +1,7 @@
-<div align="center">    
- 
+<div align="center">
+
+<div align="center">
+
 # AbNatiV: VQ-VAE-based assessment of antibody and nanobody nativeness for hit selection, humanisation, and engineering
 
 </div>
@@ -17,14 +19,20 @@ https://www.nature.com/articles/s42256-023-00778-3
 
 ## Presentation
 
-AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies, 
-i.e., their likelihood of belonging to the distribution 
-of immune-system derived human antibodies or camelid nanobodies, 
+AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies,
+i.e., their likelihood of belonging to the distribution
+of immune-system derived human antibodies or camelid nanobodies,
+AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies,
+i.e., their likelihood of belonging to the distribution
+of immune-system derived human antibodies or camelid nanobodies,
 which can be exploited to guide antibody engineering and humanisation.
 
-The model is a vector-quantized variational auto-encoder (VQ-VAE) that generates 
-an interpretable nativeness score 
-and a residue-level nativeness profile for a given input sequence. 
+The model is a vector-quantized variational auto-encoder (VQ-VAE) that generates
+an interpretable nativeness score
+and a residue-level nativeness profile for a given input sequence.
+The model is a vector-quantized variational auto-encoder (VQ-VAE) that generates
+an interpretable nativeness score
+and a residue-level nativeness profile for a given input sequence.
 
 * AbNatiV provides a <strong><ins>nativeness score</ins></strong> for each of its 4 default training datasets:\
    &emsp;&emsp; 1. `VH`: human immune-system derived heavy chains,\
@@ -38,27 +46,109 @@ and a residue-level nativeness profile for a given input sequence.
 
 <strong>A web server for scoring is available at https://www-cohsoftware.ch.cam.ac.uk/index.php/abnativ</strong>
 
-## Setup AbNatiV 
+## Setup AbNatiV
+## Setup AbNatiV
 
-AbNatiV is freely available and can be installed via conda, as follows:
+
+### Installation from PyPI (manual)
+Ensure that you have the correct dependancies already installed before installing from the PyPI repository. For `x86_64` is pretty straight forward since all the packages are on `conda`, however, for `arm64`/`Apple Silicon (M1/2/3)` it requires a few extra steps since the packages are not on conda.
+
+
+The following non-PyPI packages are required:
+
+* `pdbfixer` - availible from `conda-forge`
+* `ANARCI` - availible from `conda-forge/x86_64` 
+
+**x86_64**
+```bash
+# Ensure that conda dependancies are installed
+conda install -c conda-forge pdbfixer
+conda install -c bioconda anarci
+```
+
+**Apple Silicon**
+
+Hmmer and ANARCI need to be installed manually. The easiest way to do this is to use `brew` for `hmmer` and manually installing from github for `ANACRI`. It is also possible to manually install `hmmer` from source if needed. If `hmmer` is already installed, ensure that the `hmmer` binary directory is in `PATH` so that the build tools can find it.
+
+```bash
+brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
+
+conda install -c conda-forge pdbfixer
+conda install -c conda-forge biopython">=1.79.0,<1.80.0" -y
+git clone https://github.com/oxpig/ANARCI.git
+cd ANARCI
+python setup.py install
+```
+
+**Install AbNatiV**
+```
+# Install from our GitLab PyPI repository
+pip install abnativ --index-url https://gitlab.developers.cam.ac.uk/api/v4/projects/6948/packages/pypi/simple
+```
+
+
+### Automatic conda environment creation (recommended)
+
+The following will create a new conda environment will all of the required packages installed. This option is best for use when AbNatiV is going to be used in a standalone fashion.
+
+### Installation from PyPI (manual)
+Ensure that you have the correct dependancies already installed before installing from the PyPI repository. For `x86_64` is pretty straight forward since all the packages are on `conda`, however, for `arm64`/`Apple Silicon (M1/2/3)` it requires a few extra steps since the packages are not on conda.
+
+
+The following non-PyPI packages are required:
+
+* `pdbfixer` - availible from `conda-forge`
+* `ANARCI` - availible from `conda-forge/x86_64` 
+
+**x86_64**
+```bash
+# Ensure that conda dependancies are installed
+conda install -c conda-forge pdbfixer
+conda install -c bioconda anarci
+```
+
+**Apple Silicon**
+
+Hmmer and ANARCI need to be installed manually. The easiest way to do this is to use `brew` for `hmmer` and manually installing from github for `ANACRI`. It is also possible to manually install `hmmer` from source if needed. If `hmmer` is already installed, ensure that the `hmmer` binary directory is in `PATH` so that the build tools can find it.
+
+```bash
+brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
+
+conda install -c conda-forge pdbfixer
+conda install -c conda-forge biopython">=1.79.0,<1.80.0" -y
+git clone https://github.com/oxpig/ANARCI.git
+cd ANARCI
+python setup.py install
+```
+
+**Install AbNatiV**
+```
+# Install from our GitLab PyPI repository
+pip install abnativ --index-url https://gitlab.developers.cam.ac.uk/api/v4/projects/6948/packages/pypi/simple
+```
+
+
+### Automatic conda environment creation (recommended)
+
+The following will create a new conda environment will all of the required packages installed. This option is best for use when AbNatiV is going to be used in a standalone fashion.
 
 ```bash
 git clone https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ.git
 cd abnativ
-conda env create --name abnativ --file environment.yml
-conda activate abnativ
-pip install . 
+
+# This will automatically create the conda environment and install AbNatiV
+./setup_env.sh
 ```
-NOTE: on Apple Silicon (M1, M2, etc.) you need to install AbNatiV in the following way:
-```bash
-CONDA_SUBDIR=osx-64
-conda create -n abnativ python=3.8
-conda activate abnativ
-conda config --env --set subdir osx-64
-conda install pytorch==1.13.1 torchvision==0.14.1 torchaudio==0.13.1 -c pytorch
-conda env update --file environment.yml
-pip install .
+
+If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
+
+
+# This will automatically create the conda environment and install AbNatiV
+./setup_env.sh
 ```
+
+If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
+
 
 ## AbNatiV command-line interface
 
@@ -68,7 +158,8 @@ To score input antibody sequences, use the `abnativ score` command line. You can
 
 AbNatiV provides an interpretable overall nativeness score, which approaches 1 for highly native sequences and where 0.8 represents the threshold that best separates native from non-native sequences. This score is computed for the whole Fv sequence, but can also be computed for individual CDRs or framework region (closest to 1, highest nativeness).
 
-NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. If working with nanobodies, precise `-isVHH`, it considers the VHH seed for the alignment. `-align` and `-plot` will slow down the scoring. 
+NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. If working with nanobodies, precise `-isVHH`, it considers the VHH seed for the alignment. `-align` and `-plot` will slow down the scoring.
+NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. If working with nanobodies, precise `-isVHH`, it considers the VHH seed for the alignment. `-align` and `-plot` will slow down the scoring.
 
 <details>
     <summary>See <strong>abnativ score</strong> command line description</summary>
@@ -105,7 +196,8 @@ optional arguments:
 
 
 \
-Testing files are presented in `/test`, with examples of output files. 
+Testing files are presented in `/test`, with examples of output files.
+Testing files are presented in `/test`, with examples of output files.
 
 Examples of `abnativ score` usage:
 
@@ -115,7 +207,8 @@ Examples of `abnativ score` usage:
 # Profile figures are saved in test/test_vh_profiles for each sequence
 abnativ score -nat VH -i test/4_heavy_sequences.fa -odir test/test_results2 -oid test_vh -align -plot
 
-# For one single sequence 
+# For one single sequence
+# For one single sequence
 abnativ score -nat VH -i EIQLVQSGPELKQPGETVRISCKASGYTFTNYGMNWVKQAPGKGLKWMGWINTYTGEPTYAADFKRRFTFSLETSASTAYLQISNLKNDDTATYFCAKYPHYYGSSHWYFDVWGAGTTVTVSS -odir test/test_results2 -oid test_single_vh -align -plot
 ```
 
@@ -127,12 +220,14 @@ If you want to use your own trained model for scoring (see bellow `abnativ train
 abnativ score -nat my_trained_model.ckpt -i test/4_heavy_sequences.fa -odir test -oid test_vh -align
 ```
 
-Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. For instance: 
+Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. For instance:
+Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. For instance:
 
 ```bash
 from abnativ.model.scoring_functions import abnativ_scoring
 
-abnativ_scores_df = abnativ_scoring(model_type='VH', fp_fa_or_seq='test/4_heavy_sequences.fa', batch_size=128, 
+abnativ_scores_df = abnativ_scoring(model_type='VH', fp_fa_or_seq='test/4_heavy_sequences.fa', batch_size=128,
+abnativ_scores_df = abnativ_scoring(model_type='VH', fp_fa_or_seq='test/4_heavy_sequences.fa', batch_size=128,
                                     mean_score_only=False, do_align=True, is_VHH=False, output_dir='test', output_id='test_vh')
 ```
 
@@ -142,16 +237,20 @@ abnativ_scores_df = abnativ_scoring(model_type='VH', fp_fa_or_seq='test/4_heavy_
 
 To humanise a nanobody sequence with the dual-control strategy of AbNatiV, use the `abnativ hum_vhh` command line.
 
-The dual-control strategy aims to increase the AbNatiV VH-hummanness of a sequence while retaining its VHH-nativeness. All sampling parameters are fully adjustable via the command line (see description bellow). 
+The dual-control strategy aims to increase the AbNatiV VH-hummanness of a sequence while retaining its VHH-nativeness. All sampling parameters are fully adjustable via the command line (see description bellow).
+The dual-control strategy aims to increase the AbNatiV VH-hummanness of a sequence while retaining its VHH-nativeness. All sampling parameters are fully adjustable via the command line (see description bellow).
 
 Two sampling methods are available:\
 &emsp; 1. <strong>Enhanced sampling</strong> (default): iteratively explores the mutational space aiming for rapid convergence to generate a single humanised sequence,\
 &emsp; 2. <strong>Exhaustive sampling</strong> (if `-isExhaustive`): assesses all mutation combinations within the available mutational space (PSSM-allowed mutations) and selects the best sequences (Pareto Front). It returns a variant with the highest VH-humanness for each number of mutations that are beneficial to the VH-humanness (i.e., when increasing the number of mutations only increases the VH-humanness).
 
-A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper). 
+A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper).
+A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper).
 
-NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain ID `-ch`) to better assess the solvent-exposed surface of the protein. If `None`, NanoBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the NanoBuilder2 option. 
- 
+NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain ID `-ch`) to better assess the solvent-exposed surface of the protein. If `None`, NanoBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the NanoBuilder2 option.
+
+NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain ID `-ch`) to better assess the solvent-exposed surface of the protein. If `None`, NanoBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the NanoBuilder2 option.
+
 <details>
     <summary>See <strong>abnativ hum_vhh</strong> command line description</summary>
 
@@ -195,14 +294,16 @@ Examples of `abnativ hum_vhh` usage:
 
 ```bash
 # Humanise with the dual-control strategy the mNb6 WT nanobody using the Enhanced sampling (default) on solvent-exposed framework residues (default).
-# In directory test/test_humanisation is saved the folder /mNb6_enhanced with the profile, structures, and scored sequences involved in the sampling. 
+# In directory test/test_humanisation is saved the folder /mNb6_enhanced with the profile, structures, and scored sequences involved in the sampling.
+# In directory test/test_humanisation is saved the folder /mNb6_enhanced with the profile, structures, and scored sequences involved in the sampling.
 abnativ hum_vhh -i QVQLVESGGGLVQAGGSLRLSCAASGYIFGRNAMGWYRQAPGKERELVAGITRRGSITYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAVYYCAADPASPAYGDYWGQGTQVTVSS -odir mNb6_enhanced -oid mNb6
 
 # Humanise with the same nanobody with the Exhaustive sampling (-isExhaustive) on solvent-exposed framework residues (default).
 # In directory test/test_humanisation is saved the folder /mNb6_exhaustive with the profiles, structures, and selected sequences (Pareto front) involved in the sampling.
 abnativ hum_vhh -i QVQLVESGGGLVQAGGSLRLSCAASGYIFGRNAMGWYRQAPGKERELVAGITRRGSITYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAVYYCAADPASPAYGDYWGQGTQVTVSS -odir mNb6_exhaustive -oid mNb6 -isExhaustive
 
-# You can even directly humanise a fasta file of sequence by giving its filepath as input -i argument.  
+# You can even directly humanise a fasta file of sequence by giving its filepath as input -i argument.
+# You can even directly humanise a fasta file of sequence by giving its filepath as input -i argument.
 ```
 
 #### 2.2 - Humanisation of paired VH/VL Fv sequences
@@ -215,9 +316,11 @@ Two sampling methods are available:\
 &emsp; 1. <strong>Enhanced sampling</strong> (default): iteratively explores the mutational space aiming for rapid convergence to generate a single humanised sequence,\
 &emsp; 2. <strong>Exhaustive sampling</strong> (if `-isExhaustive`): assesses all mutation combinations within the available mutational space (PSSM-allowed mutations) and selects the best sequences (Pareto Front). It returns a variant with the highest VH-humanness for each number of mutations that are beneficial to the VH-humanness (i.e., when increasing the number of mutations only increases the humanness).
 
-A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper). 
+A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper).
+A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper).
 
-NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain IDs `-ch_vh` and `-ch_vl`) to better assess the solvent-exposed surface of the paired chains. If `None`, ABodyBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the ABodyBuilder2 option. 
+NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain IDs `-ch_vh` and `-ch_vl`) to better assess the solvent-exposed surface of the paired chains. If `None`, ABodyBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the ABodyBuilder2 option.
+NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain IDs `-ch_vh` and `-ch_vl`) to better assess the solvent-exposed surface of the paired chains. If `None`, ABodyBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the ABodyBuilder2 option.
 
 <details>
     <summary>See <strong>abnativ hum_vh_vl</strong> command line description</summary>
@@ -262,7 +365,8 @@ Examples of `abnativ hum_vh_vl` usage:
 
 ```bash
 # Humanise conjointly the VH and VL cahins using the Enhanced sampling (default) on solvent-exposed framework residues (default).
-# In directory test/test_humanisation is saved the folder /test_vh_vl_enhanced with the profile, structures, and scored sequences involved in the sampling. 
+# In directory test/test_humanisation is saved the folder /test_vh_vl_enhanced with the profile, structures, and scored sequences involved in the sampling.
+# In directory test/test_humanisation is saved the folder /test_vh_vl_enhanced with the profile, structures, and scored sequences involved in the sampling.
 abnativ hum_vh_vl -i_vh QVQLVQSGPELVKPGASLKLSCTASGFNIKDTYIHWVKQAPGQGLEWIGRIYPTNGYTRYDQKFQDRATITVDTSINTAYLHVTRLTSDDTAVYYCSRWGGDGFYAMDYWGQGALVTVSS -i_vl DIQMTQSPSSLSTSVGDRVTITCRASQDVNTAVAWYQQKPGKSPKLLIYSASFLQTGVPSRFTGSRSGTDFTFTISSVQAEDVAVYYCQQHYTTPPTFGGGTKVEIK -odir test_vh_vl_enhanced -oid test_vh_vl
 
 # Humanise with the same VH/VL paired with the Exhaustive sampling (-isExhaustive) on solvent-exposed framework residues (default).
@@ -272,7 +376,8 @@ abnativ hum_vh_vl -i_vh QVQLVQSGPELVKPGASLKLSCTASGFNIKDTYIHWVKQAPGQGLEWIGRIYPTNG
 
 ### 3 - Training AbNatiV
 
-To train AbNativ on a custom input dataset of antibody sequences, use the `abnativ train` command line. 
+To train AbNativ on a custom input dataset of antibody sequences, use the `abnativ train` command line.
+To train AbNativ on a custom input dataset of antibody sequences, use the `abnativ train` command line.
 
 <details>
     <summary>See <strong>abnativ train</strong> command line description</summary>
@@ -303,14 +408,17 @@ optional arguments:
 
 </details>
 
-Example of usage of `abnativ train`: 
+Example of usage of `abnativ train`:
+Example of usage of `abnativ train`:
 
 ```bash
 # Train.
-abnativ train -tr train_sequences.fa -va val_sequences.fa -hp hparams.yml -mn model_name -rn run_name -align 
+abnativ train -tr train_sequences.fa -va val_sequences.fa -hp hparams.yml -mn model_name -rn run_name -align
+abnativ train -tr train_sequences.fa -va val_sequences.fa -hp hparams.yml -mn model_name -rn run_name -align
 ```
 
-The hyperparameters need to be provided under a YAML file (see `test/hparams.yml`), such as: 
+The hyperparameters need to be provided under a YAML file (see `test/hparams.yml`), such as:
+The hyperparameters need to be provided under a YAML file (see `test/hparams.yml`), such as:
 
 ```bash
 embedding_dim_code_book: 64
@@ -324,6 +432,10 @@ The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow d
 ## Issues
 
 - The installation of OpenMM might create troubles with your device. If you have an `import error` with `lib glibxx_3.4.30`, you could solve it with `export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH`.
+
+If you experience any issues please add an issue to the [Gitlab](https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ)
+
+If you experience any issues please add an issue to the [Gitlab](https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ)
 
 ## Contact
 

@@ -1,10 +1,19 @@
-# (c) 2023 Sormannilab
+"""
+ Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
+"""
 
-
-
-# List of idx in the AHo numbering 
-cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices = range(27,43), range(57,70), range(108,139) 
-fr_aho_indices = list(range(1,27)) + list(range(43,57)) + list(range(70,108)) + list(range(139,150)) 
+# List of idx in the AHo numbering
+cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices = (
+    range(27, 43),
+    range(57, 70),
+    range(108, 139),
+)
+fr_aho_indices = (
+    list(range(1, 27))
+    + list(range(43, 57))
+    + list(range(70, 108))
+    + list(range(139, 150))
+)
 
 # Seed consensus 149-long
 VH_consensus_no_gaps = "QVQLVESSGGGLVQPGGSLRLSCAASGGFTFSSSTLSGYYMHWVRQAPGKGLEWVGYISPSAGNGGSTYYADSVKGRFTISRDNSKNTAYLQMNSLRSEDTAVYYCARDGGYYGSDGGVAYYAADFFGEYYYYYYFDYWGQGTLVTVSS"

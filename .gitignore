@@ -7,6 +7,10 @@ build/
 .DS_Store
 venv/
 requirements.txt
+dist/
+
+**/__pycache__/
+test/test_result*/
 
 datasets/vkappa
 datasets/vh
