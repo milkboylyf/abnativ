@@ -30,7 +30,7 @@ from .liabilities import chemical_liabilities, cdr_liabilities
 
 from traceback import print_exc
 
-
+from tqdm import tqdm
 
 def subset_sum(numbers, target, partial=[], partial_sum=0):
     """
@@ -1950,6 +1950,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
         sys.stdout.write("EMPTY alignment in clean_anarci_alignment() nothing to clean\n")
         return al
     consensus_al=None
+    
     if consensus_and_consindex_tuple_for_clean is not None :
         consensus_seq_for_clean, conservation_index= consensus_and_consindex_tuple_for_clean
         if len(consensus_seq_for_clean)!=len(conservation_index) :
@@ -2014,8 +2015,6 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                 del al_clean[k]
                 duplicates +=1
                 if warn: sys.stderr.write('Skipping %s as duplicate \n'%(seq))
-                  
-
                 continue
         
         # check Cysteines
@@ -2028,15 +2027,14 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                         al_clean[k]=list(re_aligned_seq)[:]
                         fixed_wrong_cys+=1
                     else :
-                        #print("THIS ONE ABOVE\n\n")
                         if warn : 
-                            sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
+                            sys.stderr.write('Attention %s has no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
                             sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
                         if del_cyst_misalign: del al_clean[k]
                         continue                    
                 else :
                     if warn : 
-                        sys.stderr.write('Attention %s as no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
+                        sys.stderr.write('Attention %s has no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
                         sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
                     if del_cyst_misalign: del al_clean[k]
                     continue
@@ -5391,8 +5389,8 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations 
      (this is useful to calculate the distance excluding specific regions, e.g. CDR3 of antibodies that are anyway highly diverse)
     return distance_similarity
+    or if return_number_of_mutations=True
     return_number_of_mutations return a 'distance' that is the total number of mutations
-        return distance_similarity,distance_n_mutations
     '''
     sta=time.time()
 
@@ -5414,11 +5412,10 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     else:
         max_pairs = N * (N - 1) // 2 #Flatenned upper triangle
     
-    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float32) 
+    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float16) 
     
     if return_number_of_mutations :
-        distance_n_mutations= numpy.empty(max_pairs, dtype=numpy.float32) 
-        number_of_mutations=numpy.ones(matrix_for_distance.shape)
+        number_of_mutations=numpy.ones(matrix_for_distance.shape, dtype=numpy.float16)
         numpy.fill_diagonal(number_of_mutations,0)
         if 'X' in alphabet_dict : 
             number_of_mutations[alphabet_dict['X'],alphabet_dict['X']]=1
@@ -5427,44 +5424,36 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
     n=0
 
-    for j in range(max_j):
+    print('\n\n->>> Compute distance')
+    for j in tqdm(range(max_j)):
         indices = slice(n, n+N-1-j)
-        distance_similarity[indices] = matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1) #Sum over each residue
-        
-        if return_number_of_mutations:
-            distance_n_mutations[indices] = number_of_mutations[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
 
+        if return_number_of_mutations:
+            distance_similarity[indices] = number_of_mutations[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
+        else: 
+            distance_similarity[indices] = matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1) #Sum over each residue
+        
         n += N-1-j # Triangular search
         
     if only_first_N_sequences and only_first_N_sequences < N: 
         Md = numpy.zeros((only_first_N_sequences, N))
-        if return_number_of_mutations:
-            Mn = numpy.zeros((only_first_N_sequences, N))
-
         # Fill the full matrices for the first N sequences
         index = 0
         for i in range(only_first_N_sequences):
             for k in range(i + 1, N):
                 Md[i, k] = distance_similarity[index]
-                if return_number_of_mutations:
-                    Mn[i, k] = distance_n_mutations[index]
                 index += 1
         
         # Transform it into full matrix
         Md[:,:only_first_N_sequences] += Md[:,:only_first_N_sequences].T
-        if return_number_of_mutations:
-            Mn[:,:only_first_N_sequences] += Mn[:,:only_first_N_sequences].T
 
     else:
+        print('->Doing distance squareform')
         Md = squareform(distance_similarity)
-        if return_number_of_mutations:
-            Mn = squareform(distance_n_mutations)
 
     if not quiet :
             print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
     
-    if return_number_of_mutations:
-        return Md, Mn
     return Md
     
 
