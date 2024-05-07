@@ -59,12 +59,6 @@ cd abnativ
 If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
 
 
-# This will automatically create the conda environment and install AbNatiV
-./setup_env.sh
-```
-
-If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
-
 ### Installation from PyPI (manual)
 Ensure that you have the correct dependancies already installed before installing from the PyPI repository. For `x86_64` is pretty straight forward since all the packages are on `conda`, however, for `arm64`/`Apple Silicon (M1/2/3)` it requires a few extra steps since the packages are not on conda.
 
