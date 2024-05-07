@@ -1,9 +1,4 @@
-"""
- Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
-"""
-"""
- Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
-"""
+# (c) 2023 Sormannilab
 
 from Bio import SeqIO
 from Bio.SeqIO import FastaIO
@@ -317,8 +312,7 @@ def pairwise_alignment(
                 alignments = aligner(sequence2, sequence1)
                 alignment = sorted(alignments)[0]
         else:
-
-
+    
             aligner = Align.PairwiseAligner()
             aligner.mode = 'global'
             aligner.substitution_matrix = matrix_or_function
@@ -473,12 +467,9 @@ def distance_between_groups_of_aligned_sequences(
     '''
     sta=time.time()
     # first covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
-    mat_inds1 = _alinged_seqs_to_mat_inds(aligned_seqs1, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict)
-    mat_inds2 = _alinged_seqs_to_mat_inds(aligned_seqs2, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict)
-
-    mat_inds1 = _alinged_seqs_to_mat_inds(aligned_seqs1, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict)
-    mat_inds2 = _alinged_seqs_to_mat_inds(aligned_seqs2, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict)
-
+    mat_inds1 = _alinged_seqs_to_mat_inds(aligned_seqs1, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict) 
+    mat_inds2 = _alinged_seqs_to_mat_inds(aligned_seqs2, RegionOfInterest_indices=RegionOfInterest_indices,alphabet_dict=alphabet_dict) 
+    
     N1 = len(mat_inds1)
     N2 = len(mat_inds2)
     distance_similarity = numpy.empty((N1,N2))  # allocate your memory
@@ -488,8 +479,7 @@ def distance_between_groups_of_aligned_sequences(
             distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(
                 axis=1
             )  # mat.shape[1] is the length of the aligned sequences, so we sum over all residue distances (will be 0 for identical residues as that is no distance)
-
-
+            
             if only_first_N_sequences and j + 1 >= only_first_N_sequences:
                 distance_similarity = distance_similarity[: j+1]
                 break
@@ -501,22 +491,18 @@ def distance_between_groups_of_aligned_sequences(
                     str(only_first_N_sequences),
                     (time.time() - sta),
                 )
-            )
-            )
+            ) 
         sys.stdout.flush()
         return distance_similarity
     else : #if return_number_of_mutations:
         # initialise the matrix for the distance of N mutations
         distance_n_mutations = numpy.empty((N1,N2))
         # get the corresponding matrix distance
-        number_of_mutations = _get_matrix_distance_number_of_mutations(alphabet_dict)
-        number_of_mutations = _get_matrix_distance_number_of_mutations(alphabet_dict)
+        number_of_mutations = _get_matrix_distance_number_of_mutations(alphabet_dict) 
         for j in range(N1):
-            distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(axis=1)
-            distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(axis=1)
+            distance_similarity[j] = (matrix_for_distance[ mat_inds1[j], mat_inds2 ]).sum(axis=1)  
             # mat.shape[1] is the length of the aligned sequences, so we sum over all residue distances (will be 0 for identical residues as that is no distance)
-
-
+           
             distance_n_mutations[j] = (number_of_mutations[mat_inds1[j], mat_inds2 ]).sum(axis=1)
             if only_first_N_sequences and j + 1 >= only_first_N_sequences:
                 distance_similarity = distance_similarity[: j+1]
@@ -530,8 +516,7 @@ def distance_between_groups_of_aligned_sequences(
                     str(only_first_N_sequences),
                     (time.time() - sta),
                 )
-            )
-            )
+            ) 
         sys.stdout.flush()
         return distance_similarity, distance_n_mutations
 
@@ -1937,16 +1922,13 @@ def fix_anarci_misaligned_serine_kappa(al_seq: str, verbose: bool=False) -> Tupl
     if al_seq[idx_consv_serine] != '-':
         if verbose: print(f'No need to realign, there is a {al_seq[idx_consv_serine]} at {idx_consv_serine}')
         return ''.join(al_seq), True
-
-
+    
     for k, res in enumerate(al_seq[idx_consv_serine+1:]):
         posi = k+idx_consv_serine+1
 
-        if posi >= idx_consv_serine + 3:
-        if posi >= idx_consv_serine + 3:
+        if posi >= idx_consv_serine + 3: 
             return ''.join(al_seq), False
-
-
+        
         if res != '-':
             al_seq[idx_consv_serine] = res
             al_seq[posi] = '-'
@@ -1963,8 +1945,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
     same for add_C_term_missing
     consensus_seq_for_clean can be a consensus sequence given to clean the alignment,
      if not given it will first use the al.chain_type to use hard-coded one (from AHo scheme)
-    '''
-    '''
+    '''     
     if len(al)==0 :
         sys.stdout.write("EMPTY alignment in clean_anarci_alignment() nothing to clean\n")
         return al
@@ -1977,8 +1958,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
         if len(consensus_seq_for_clean)==len(al.HD) :
             consensus_al=consensus_seq_for_clean
         else :
-            sys.stderr.write("\n***ERROR*** in clean_anarci_alignment provided consensus_and_consindex_tuple_for_clean with consensus of length %d but alignment has legnth of %d. IGNORING consensus_seq_for_clean and trying to go for hardcoded or compute from alignment itself\n\n" % (len(consensus_seq_for_clean),len(al.HD)))
-            sys.stderr.write("\n***ERROR*** in clean_anarci_alignment provided consensus_and_consindex_tuple_for_clean with consensus of length %d but alignment has legnth of %d. IGNORING consensus_seq_for_clean and trying to go for hardcoded or compute from alignment itself\n\n" % (len(consensus_seq_for_clean),len(al.HD)))
+            sys.stderr.write("\n***ERROR*** in clean_anarci_alignment provided consensus_and_consindex_tuple_for_clean with consensus of length %d but alignment has legnth of %d. IGNORING consensus_seq_for_clean and trying to go for hardcoded or compute from alignment itself\n\n" % (len(consensus_seq_for_clean),len(al.HD)))      
     elif al.chain_type=='H' :
         if len(VH_consensus_no_gaps)== len(al.HD) : # go for the hard-coded
             if isVHH : # not too different but a bit
@@ -1999,19 +1979,16 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
         sys.stderr.write("***WARNING*** clean_anarci_alignment() Alignment chain_type %s not recognised setting try_to_realign_misalignedCys=False\n"%(str(al.chain_type)))
         try_to_realign_misalignedCys=False
     if al.chain_type in ['L','K'] :
-        if add_C_term_missing is not None and 'S' in add_C_term_missing :
-        if add_C_term_missing is not None and 'S' in add_C_term_missing :
+        if add_C_term_missing is not None and 'S' in add_C_term_missing : 
             sys.stderr.write("***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_C_term_missing=%s\n"%(str(al.chain_type),str(add_C_term_missing)))
-        if add_Nterm_missing is not None and 'q' in add_Nterm_missing.lower() :
-        if add_Nterm_missing is not None and 'q' in add_Nterm_missing.lower() :
+        if add_Nterm_missing is not None and 'q' in add_Nterm_missing.lower() : 
             sys.stderr.write("***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_Nterm_missing=%s\n"%(str(al.chain_type),str(add_Nterm_missing)))
     if try_to_realign_misalignedCys and consensus_al is None : # determine consensus of this alignment under scrutiny
         tmp_clea = clean_anarci_alignment(al, cons_cys_HD=cons_cys_HD, add_Nterm_missing=add_Nterm_missing,try_to_realign_misalignedCys=False, add_C_term_missing=add_C_term_missing, warn=False)
         pssm, log2_pssm, conservation_index ,consensus, aa_freq, aa_freq_ignoring_gaps, gap_freqs=tmp_clea.get_pssm(plot=False)
         alph=numpy.array(['A', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y'])
         consensus_al=''.join(alph[pssm[1:,].argmax(axis=0)]) # don't consider gaps so don't use consensus from above
-
-
+    
     al_clean=al.copy(deep=False)
     cys=numpy.array([ al.HD.index(c) if c in al.HD else al.HD.index(str(c)) for c in cons_cys_HD ])
     wrong_cys=0
@@ -2021,18 +1998,15 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
     missing_C_term=0
     fixed_missing_C_term=0
     fixed_wrong_stem_fr1_kappa=0
-    duplicates=0
-    duplicates=0
+    duplicates=0 
     key_indeces=None # in this way we calcualte key_indices only once rather than every time
-    if key_indeces is None :
-    if key_indeces is None :
+    if key_indeces is None : 
         key_indeces=numpy.where(numpy.array(conservation_index) >= cons_index_cutoff)[0]
         key_indeces=numpy.unique(list(key_indeces)+list(cys)) # Returns the sorted unique elements
     nodupli_seqs = set()
     for k in al :
         al_clean[k]=al[k][:]
-        # check duplicates
-        # check duplicates
+        # check duplicates 
         seq = "".join(al_clean[k])
         if check_duplicates:
             if seq not in nodupli_seqs:
@@ -2041,12 +2015,8 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                 del al_clean[k]
                 duplicates +=1
                 if warn: sys.stderr.write('Skipping %s as duplicate \n'%(seq))
-
-
-
                 continue
-
-
+        
         # check Cysteines
         if len(cons_cys_HD):
             if any(numpy.array(al[k])[cys]!='C') :
@@ -2061,8 +2031,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                             sys.stderr.write('Attention %s has no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
                             sys.stderr.write('If the position has not been mutated on purpose, consider that the alignment is erroneous which will impact the whole AbNatiV profile.\n')
                         if del_cyst_misalign: del al_clean[k]
-                        continue
-                        continue
+                        continue                    
                 else :
                     if warn : 
                         sys.stderr.write('Attention %s has no cysteines %s at indices %s =IgG numbering %s\n'%(k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD)))
@@ -2078,25 +2047,20 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                     al_clean[k] = [*fixed_al_seq]
                     fixed_wrong_stem_fr1_kappa+=1
                 else:
-                    if warn:
-                    if warn:
+                    if warn: 
                         sys.stderr.write('Attention %s as misalignement at the end of FR1 (posi 25), could do realign it. Sequqence is discarded.')
                     del al_clean[k]
 
 
         # check N terminus
         if add_Nterm_missing is not None :
-            n=0
-            n=0
+            n=0 
             while al[k][n]=='-' and n<len(al[k]) : n+=1
-            if n>0 :
-            if n>0 :
+            if n>0 : 
                 missing_N_term+=1
                 if n<=len(add_Nterm_missing) :
-                    n1=0
-                    while al[k][n1]=='-' and n1<len(al[k]) :
-                    n1=0
-                    while al[k][n1]=='-' and n1<len(al[k]) :
+                    n1=0 
+                    while al[k][n1]=='-' and n1<len(al[k]) : 
                         al_clean[k][n1]=add_Nterm_missing[n1]
                         n1+=1
                     if warn : sys.stderr.write('Added %s at N terminus of %s to replace %d gaps\n'%(add_Nterm_missing[:n1],k,n))
@@ -2107,8 +2071,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                     continue
 
         if add_Nterm_missing is None and type(nb_N_gaps)==int:
-            n = 0
-            n = 0
+            n = 0 
             while al[k][n]=='-' and n<len(al[k]) : n+=1
             if n >nb_N_gaps:
                 if warn : sys.stderr.write('Skipping %s as too many (%d) gaps at N-terminus %s\n'%(k,n,str(al[k][:n+2])))
@@ -2118,17 +2081,13 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
 
         # check C terminus
         if add_C_term_missing and al.chain_type in ['H']:
-            n=0
-            n=0
+            n=0 
             while al[k][-1-n]=='-' and n<len(al[k]) : n+=1
-            if n>0 :
-            if n>0 :
+            if n>0 : 
                 missing_C_term+=1
                 if n<=len(add_C_term_missing) :
-                    n1=0
-                    while al[k][-1-n1]=='-' and n1<len(al[k]) :
-                    n1=0
-                    while al[k][-1-n1]=='-' and n1<len(al[k]) :
+                    n1=0 
+                    while al[k][-1-n1]=='-' and n1<len(al[k]) : 
                         al_clean[k][-1-n1]=add_C_term_missing[-1-n1]
                         n1+=1
                     if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
@@ -2138,19 +2097,14 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                     del al_clean[k]
                     continue
         if add_C_term_missing and al.chain_type in ['L','K']:
-            n=0
-            while al[k][-2-n]=='-' and n<len(al[k])-1 :
-            n=0
-            while al[k][-2-n]=='-' and n<len(al[k])-1 :
+            n=0 
+            while al[k][-2-n]=='-' and n<len(al[k])-1 : 
                 n+=1 #always have a missing C-term residue
-            if n>0 :
-            if n>0 :
+            if n>0 : 
                 missing_C_term+=1
                 if n<=len(add_C_term_missing) :
-                    n1=0
-                    while al[k][-2-n1]=='-' and n1<len(al[k])-1:
-                    n1=0
-                    while al[k][-2-n1]=='-' and n1<len(al[k])-1:
+                    n1=0 
+                    while al[k][-2-n1]=='-' and n1<len(al[k])-1: 
                         al_clean[k][-2-n1]=add_C_term_missing[-1-n1]
                         n1+=1
                     if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
@@ -2170,8 +2124,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
         sys.stdout.write(" duplicates=%d (%.1lf%% of total))\n" % (duplicates,100.*duplicates/len(al)))
     if fixed_wrong_stem_fr1_kappa > 0 and warn :
         sys.stdout.write("(VKappa only) fixed_wrong_stem_fr1_kappa=%d (%.1lf%% of total)\n" % (fixed_wrong_stem_fr1_kappa,100.*fixed_wrong_stem_fr1_kappa/len(al)))
-
-
+    
     return al_clean
 
 
@@ -2255,14 +2208,11 @@ class Anarci_alignment(OrderedDict):
                 self.conservation_index=VKappa_conservation_index
             elif self.chain_type =='L' :
                 self.consensus= VLambda_consensus_no_gaps
-                self.conservation_index=VLambda_conservation_index
-
-                self.conservation_index=VLambda_conservation_index
-
+                self.conservation_index=VLambda_conservation_index 
+    
     def shape(self):
         return (len(self), len(self.HD))
-
-
+    
     def warn(self, message, out=sys.stderr):
         """
         print warning message'
@@ -3027,8 +2977,7 @@ class Anarci_alignment(OrderedDict):
                     sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VKappa_consensus_no_gaps and VKappa_onservation_index which are human for chain_type K (kappa light)\n")
                 elif self.chain_type =='L' :
                     self.consensus= VLambda_consensus_no_gaps
-                    self.conservation_index=VLambda_conservation_index
-                    self.conservation_index=VLambda_conservation_index
+                    self.conservation_index=VLambda_conservation_index 
                     sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VLambda_consensus_no_gaps and VLambda_onservation_index which are human for chain_type L (lambda light)\n")
             if self.consensus is not None:
                 if self.conservation_index is not None and len(
@@ -3073,8 +3022,7 @@ class Anarci_alignment(OrderedDict):
         if len(self.HD) != len(self.seq_region):
             self.HD_to_seq_region()
         return added
-
-
+    
     def numpymat(self, only_k=None, remove_cdr_if_separate=True):
         """
         saves in self.mat the numpy matrix corresponding to the whole aligment (no HD)
@@ -3573,8 +3521,7 @@ class Anarci_alignment(OrderedDict):
                 key_seq=consensus
             else :
                 other_columns['Consensus']=consensus
-            print_pssm( pssm,
-            print_pssm( pssm,
+            print_pssm( pssm, 
                         pssm_file_save_k+'PWM_frequencypssm.txt',
                         sequence_numbering=None,
                         sequence_numbering_name=None,
@@ -3585,8 +3532,7 @@ class Anarci_alignment(OrderedDict):
                         other_columns=other_columns,
                         round_to=5,
                     )
-            print_pssm( log2_pssm,
-            print_pssm( log2_pssm,
+            print_pssm( log2_pssm, 
                         pssm_file_save_k+'PSSM_loglikelihoodpssm.txt',
                         sequence_numbering=None,
                         sequence_numbering_name=None,
@@ -4351,10 +4297,8 @@ def aa_frequency_by_sequence_index(
      keys of individual amino acids are residue type (as in  pssm_rows) while values are frequencies from the pssm
      if sort it sorts these OrderedDict from most abundant to less abundant residue (or gap)
     if return_retained_pssm_inds (works only wiht both query_key_seq and aligned_key_seq given)
-    return aa_frequency_by_index,retained_pssm_inds  where retained_pssm_inds is a list as long as
-     query_key_seq (that is as long as aa_frequency_by_index) containing either None for positions with no PSSM
-    return aa_frequency_by_index,retained_pssm_inds  where retained_pssm_inds is a list as long as
-     query_key_seq (that is as long as aa_frequency_by_index) containing either None for positions with no PSSM
+    return aa_frequency_by_index,retained_pssm_inds  where retained_pssm_inds is a list as long as 
+     query_key_seq (that is as long as aa_frequency_by_index) containing either None for positions with no PSSM 
      info or j where j is the index of the PSSM that correspond to that position.
      useful when there are other pssm-shaped array to process, such as antibody numbering or similar
     """
@@ -4655,8 +4599,7 @@ def print_pssm(
         key_column_hd_name=sequence_numbering_name
         if key_column_hd_name=='' :
             key_column_hd_name='Position'
-
-
+    
     if type(out_file) is str:
         out_file = open(out_file, "w")
         closeit = True
@@ -5027,8 +4970,7 @@ def ppsm_freq_to_loglikelihood(pssm, background="auto", value_for_zerofreqs=True
     background=='uniform' assign uniform frequency
     background== np.array of length of pssm (usually 21) for custom background frequencies (must be in same order as pssm)
     note that consensus sequence may differ if calculated from frequencies or log-likelihood
-    value_for_zerofreqs=True will set the log-likelihood of items with zero frequency to
-    value_for_zerofreqs=True will set the log-likelihood of items with zero frequency to
+    value_for_zerofreqs=True will set the log-likelihood of items with zero frequency to 
       2 int units below the minimum value from non-zero (e.g. if min o observed is -11.68 -> then non observed get -13)
     """
     if background is None:
@@ -5224,14 +5166,12 @@ def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
     '''
     If L=None, will only consider the Heavy chain (suitable for VHHs)
     return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,Chains_Fv_res,original_polymer
-    H and L are ids of heavy and light (only one heavy and one light currently supported
-    H and L are ids of heavy and light (only one heavy and one light currently supported
+    H and L are ids of heavy and light (only one heavy and one light currently supported 
         (can run multiple time by giving output file as input and new set of H and L))
     uses anarci
     create scheme (e.g. IMGT) numbered file printed to outfilename
     when it's None outfilename = pdb_id+scheme+'.pdb'
-    Note IMGT is a bit weird (check on structure downloaded from SabDab) for
-    Note IMGT is a bit weird (check on structure downloaded from SabDab) for
+    Note IMGT is a bit weird (check on structure downloaded from SabDab) for 
      example it has 111, 111A, 112A, 112 (in this order, see 7so5)
     '''
     if outfilename is None :
@@ -5278,14 +5218,12 @@ def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
                 ch=line[21]
                 if ch in Chains_Fv_res : # chain ID
                     respos = line[22:27].strip()
-                    try :
-                    try :
+                    try : 
                         respos = int(respos)
                         if ch not in max_respos :
                             max_respos[ch]=respos
                             delta=None
-                    except Exception :
-                    except Exception :
+                    except Exception : 
                         pass
                     if respos in pdb_respos_to_IMGT[ch] :
                         pdb_respos_to_IMGT[ch][respos]
@@ -5371,16 +5309,14 @@ def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line
     '''
     cdr_index_range can be a dict whose keys are various cdr names ("CDRH3",...) and values are list with  range e.g. [12, 30] in sequence indices included.
        or it can be just a list with one range.
-       if you use it to process a cdr you could give cdr_index_range='all'
-       if you use it to process a cdr you could give cdr_index_range='all'
+       if you use it to process a cdr you could give cdr_index_range='all' 
     return found_liabilities,found_CDR_liabilities,summary_line,overall_liability_score if return_summary_line=True
     return found_liabilities,found_CDR_liabilities   both are csv_dict.Data classes
     can merge by
     found_liabilities.vstack(found_CDR_liabilities)
     and filter most relevnat by
     liabilities= found_liabilities.group_by_condition('liability score',lambda x : x>=1)
-
-
+    
     summary_line example: (number are index in sequence)
     '31DT:isomerization;55NG:deamidation;62DS:isomerization;73DT:isomerization;77NT:deamidation;84NS:deamidation;90DT:isomerization;90n1C:disulphide-dimerisation;90n2G:poor-specificity;134NH:deamidation;134NxS:N-glycosylation;'
     '''
@@ -5389,22 +5325,18 @@ def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line
     found_liabilities.hd=csv_dict.list_to_dictionary(HD)
     n=0
     for j, aa in enumerate(sequence) :
-        if j>1 :
-        if j>1 :
+        if j>1 : 
             k1=sequence[j-2]+'x'+aa
-            if k1 in chemical_liabilities :
-            if k1 in chemical_liabilities :
+            if k1 in chemical_liabilities : 
                 found_liabilities[n]=[j-2, k1]+chemical_liabilities[k1]
                 n+=1
             k1=sequence[j-2:j+1]
-            if k1 in chemical_liabilities :
-            if k1 in chemical_liabilities :
+            if k1 in chemical_liabilities : 
                 found_liabilities[n]=[j-1, k1]+chemical_liabilities[k1]
                 n+=1
         if j>0 :
             k1=sequence[j-1:j+1]
-            if k1 in chemical_liabilities :
-            if k1 in chemical_liabilities :
+            if k1 in chemical_liabilities : 
                 found_liabilities[n]=[j-1, k1]+chemical_liabilities[k1]
                 n+=1
     found_CDR_liabilities=csv_dict.Data() # keep same n as keys so can readily vstack
@@ -5413,13 +5345,11 @@ def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line
         if cdr_index_range=='all' : cdr_index_range= {'any': [0, len(sequence)]}
         elif not hasattr(cdr_index_range, 'keys') : cdr_index_range={'CDR': cdr_index_range }
         for cdk in cdr_index_range :
-            cdr = sequence[ cdr_index_range[cdk][0] : cdr_index_range[cdk][-1]+1 ] # include end
-            cdr = sequence[ cdr_index_range[cdk][0] : cdr_index_range[cdk][-1]+1 ] # include end
+            cdr = sequence[ cdr_index_range[cdk][0] : cdr_index_range[cdk][-1]+1 ] # include end 
             spec_loc=False # check if specific CDR names are given, in which case add only CDR-relevant liabilities
             if '1' in cdk or '2' in cdk or '3' in cdk : spec_loc=True
             for k in cdr_liabilities :
-                if spec_loc and not (('H' in cdk or 'L' in cdk) and cdr_liabilities[k][1][3:].upper()==cdk[3:].upper()) and not (('H' not in cdk and 'L' not in cdk and ('1' in cdk or '2' in cdk or '3' in cdk)) and cdr_liabilities[k][1][4:].upper()==cdk[3:].upper() ) :
-                if spec_loc and not (('H' in cdk or 'L' in cdk) and cdr_liabilities[k][1][3:].upper()==cdk[3:].upper()) and not (('H' not in cdk and 'L' not in cdk and ('1' in cdk or '2' in cdk or '3' in cdk)) and cdr_liabilities[k][1][4:].upper()==cdk[3:].upper() ) :
+                if spec_loc and not (('H' in cdk or 'L' in cdk) and cdr_liabilities[k][1][3:].upper()==cdk[3:].upper()) and not (('H' not in cdk and 'L' not in cdk and ('1' in cdk or '2' in cdk or '3' in cdk)) and cdr_liabilities[k][1][4:].upper()==cdk[3:].upper() ) : 
                     continue
                 f= cdr.find(k)
                 if f>0  :
@@ -5428,8 +5358,7 @@ def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line
                     n+=1
                 if k[0]=='n' :
                     N=cdr.count(k[2:])
-                    if N >= int(k[1]) :
-                    if N >= int(k[1]) :
+                    if N >= int(k[1]) : 
                         found_CDR_liabilities[n]=[ cdr_index_range[cdk][0] , ('n%d'%(N))+k[2:] ] + cdr_liabilities[k] # set to start of range
                         found_CDR_liabilities[n][found_CDR_liabilities.hd['location type']]=cdk
                         found_CDR_liabilities[n][found_CDR_liabilities.hd['incremental liability score']]*=(N-int(k[1]) +1) # increment score according to number of liabilities found in this CDR
@@ -5454,12 +5383,10 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
             (from scipy.spatial.distance import squareform) to make it square
     if only_first_N_sequences is given it will return a non-square matrix of shape
         (only_first_N_sequences,len(aligned_seqs))
-    matrix_for_distance: the calculation is based on the inter-residue distances given in matrix_for_distance
-    matrix_for_distance: the calculation is based on the inter-residue distances given in matrix_for_distance
+    matrix_for_distance: the calculation is based on the inter-residue distances given in matrix_for_distance 
     note that the expectation is that diagonal elements are 0 (0 distance among identical residues).
     alphabet_dict is like {'A':0,'C':1,...} with the indices of each amino acid in the given matrix_for_distance
-    RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations
-    RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations
+    RegionOfInterest_indices can be given as those indices corresponding to the alignment column to be used for distance calculations 
      (this is useful to calculate the distance excluding specific regions, e.g. CDR3 of antibodies that are anyway highly diverse)
     return distance_similarity
     or if return_number_of_mutations=True
@@ -5490,8 +5417,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     if return_number_of_mutations :
         number_of_mutations=numpy.ones(matrix_for_distance.shape, dtype=numpy.float16)
         numpy.fill_diagonal(number_of_mutations,0)
-        if 'X' in alphabet_dict :
-        if 'X' in alphabet_dict :
+        if 'X' in alphabet_dict : 
             number_of_mutations[alphabet_dict['X'],alphabet_dict['X']]=1
 
     # Adjust the upper limit of the loop to handle only_first_N_sequences
