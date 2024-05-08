@@ -61,7 +61,7 @@ if [[ $(uname -m) == "x86_64" ]]; then
     export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
     poetry lock
     poetry install
-    
+
 else
     info "Installing abnativ environment for arm64 (assuming Apple Silicon)"
     BREW_INSTALLED=`command -v brew`
@@ -109,3 +109,6 @@ fi
 info "To run abnativ, activate the environment with:"
 info "$ conda activate abnativ"
 info "$ abnativ"
+
+info "Downloading the pretrained models with abnativ update"
+abnativ update 
