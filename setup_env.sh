@@ -59,7 +59,9 @@ if [[ $(uname -m) == "x86_64" ]]; then
     $CONDA_BIN activate abnativ
     info "Installing PIP packages (via Poetry)"
     export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
+    poetry lock
     poetry install
+    
 else
     info "Installing abnativ environment for arm64 (assuming Apple Silicon)"
     BREW_INSTALLED=`command -v brew`
@@ -80,6 +82,7 @@ else
     conda activate abnativ
 
     info "Installing PIP packages (via Poetry)"
+    poetry lock
     poetry install
 
     mkdir -p $HOME/.abnativ

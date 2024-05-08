@@ -34,6 +34,7 @@ numpy = "~1.24.0"
 matplotlib = "~3.7.0"
 seaborn = "^0.13.2"
 protein-topmodel = "1.0.1"
+mendeleev = "0.12.1"
 
 [tool.poetry.scripts]
 abnativ = "abnativ.__main__:main"

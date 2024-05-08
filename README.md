@@ -383,8 +383,6 @@ The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow d
 
 If you experience any issues please add an issue to the [Gitlab](https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ)
 
-If you experience any issues please add an issue to the [Gitlab](https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ)
-
 ## Contact
 
 Please contact ar2033@cam.ac.uk to report issues of for any questions.
