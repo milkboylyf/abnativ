@@ -5,6 +5,7 @@
 #
 
 set -e
+set -x
 
 function info {
     echo -e "\033[0;32m$1\033[0m"
@@ -19,7 +20,7 @@ eval "$(conda shell.bash hook)"
 conda activate base
 
 # Check if abnativ environment exists
-if conda env list | grep -q abnativ; then
+if conda env list | grep -q /abnativ$; then
     warn "abnativ environment already exists"
     warn "Would you like to remove it and reinstall? [y/N]"
     read -r response
@@ -41,7 +42,6 @@ fi
 # Check if x86 or arm64
 ARCH=$(uname -m)
 OS=$(uname -s)
-BREW_INSTALLED=`command -v brew`
 
 # Check if mamaba is installed
 if command -v mamba &> /dev/null; then
@@ -58,9 +58,11 @@ if [[ $(uname -m) == "x86_64" ]]; then
     $CONDA_BIN env create -f environment-x86_64.yml
     $CONDA_BIN activate abnativ
     info "Installing PIP packages (via Poetry)"
+    export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
     poetry install
 else
     info "Installing abnativ environment for arm64 (assuming Apple Silicon)"
+    BREW_INSTALLED=`command -v brew`
     $CONDA_BIN env create -f environment-noarch.yml
     if [[ -z $HMMER_BIN_PATH ]]; then
         if [[ $BREW_INSTALLED ]]; then

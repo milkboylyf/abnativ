@@ -25,13 +25,13 @@ def run(args: argparse.Namespace):
                                                           args.do_align, args.is_VHH, args.is_plotting_profiles, args.output_directory, args.output_id)
 
     ## DATA SAVING ##
-    #print(f'\n-> Scores being saved in {args.output_directory}\n')
+    print(f'\n-> Scores being saved in {args.output_directory}\n')
     abnativ_df_mean.to_csv(os.path.join(args.output_directory, f'{args.output_id}_abnativ_seq_scores.csv'))
     if not args.mean_score_only:
         abnativ_df_profile.to_csv(os.path.join(args.output_directory, f'{args.output_id}_abnativ_res_scores.csv'))
     if args.is_plotting_profiles:
         save_profile_fp = os.path.join(args.output_directory, f'{args.output_id}_profiles')
-        #print(f'\n-> Profile plots saved in {save_profile_fp}\n')
+        print(f'\n-> Profile plots saved in {save_profile_fp}\n')
 
 
 
