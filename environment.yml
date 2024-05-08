@@ -10,7 +10,7 @@ dependencies:
   - pdbfixer
   - pip
   - pip:
-    - biopython >= 1.79
+    - biopython >= 1.81
     - brewer2mpl
     - chroma
     - einops
