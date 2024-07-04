@@ -10,7 +10,7 @@ dependencies:
   - pdbfixer
   - pip
   - pip:
-    - biopython >= 1.81
+    - biopython == 1.81
     - brewer2mpl
     - chroma
     - einops
@@ -25,7 +25,7 @@ dependencies:
     - PyYAML
     - torch == 2.2.2
     - python-parallel
-    - scipy
+    - scipy == 1.9.3
     - seaborn
     - tqdm
 

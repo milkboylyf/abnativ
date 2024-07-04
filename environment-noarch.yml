@@ -8,3 +8,4 @@ dependencies:
   - python >= 3.8, <3.9
   - poetry == 1.8.2
   - pdbfixer
+  - scipy == 1.9.3
