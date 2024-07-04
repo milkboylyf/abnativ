@@ -5284,14 +5284,11 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     sta=time.time()
 
     # First covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
-    mat_inds=[]
     if RegionOfInterest_indices is not None : 
         RegionOfInterest_indices=numpy.array(RegionOfInterest_indices)
-        for r in aligned_seqs :
-            mat_inds+=[ [ alphabet_dict[aa.upper()] for aa in numpy.array(list(r))[RegionOfInterest_indices] ] ] # NOTE .upper() for q and other possible guesses
-    else :
-        for r in aligned_seqs :
-            mat_inds+=[ [ alphabet_dict[aa.upper()] for aa in r ] ] # NOTE .upper() for q and other possible guesses
+        mat_inds = numpy.array([[alphabet_dict[aa.upper()] for aa in numpy.array(list(seq))[RegionOfInterest_indices]] for seq in aligned_seqs])
+    else:    
+        mat_inds = numpy.array([[alphabet_dict[aa.upper()] for aa in seq] for seq in aligned_seqs])
     
     N = len(mat_inds)
 
@@ -5325,7 +5322,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
         n += N-1-j # Triangular search
         
     if only_first_N_sequences and only_first_N_sequences < N: 
-        Md = numpy.zeros((only_first_N_sequences, N))
+        Md = numpy.zeros((only_first_N_sequences, N), dtype=numpy.float16)
         # Fill the full matrices for the first N sequences
         index = 0
         for i in range(only_first_N_sequences):
@@ -5344,8 +5341,3 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
             print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
     
     return Md
-    
-
-        
-
-
