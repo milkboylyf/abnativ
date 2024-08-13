@@ -28,5 +28,6 @@ dependencies:
     - scipy == 1.9.3
     - seaborn
     - tqdm
+    - wandb
 
 
