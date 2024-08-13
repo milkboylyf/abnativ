@@ -12,7 +12,9 @@ import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
 import os
-import pandas as pd
+from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 
 
 
@@ -92,7 +94,8 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     '''
 
     #Score WT
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq, batch_size=1,mean_score_only=False, 
+    seq_records = [SeqRecord(Seq(seq), id='single_seq')]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=is_VHH, verbose=False)
     wt_vh_bnativ_profile = wt_vh_profile_abnativ_df[f'AbNatiV {nat} Residue Score'].to_list()
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
@@ -101,7 +104,8 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     fp_mut_sata = deep_mutate_to_txt(al_wt_seq, fp_folder_deep_mutations, alphabet, name_seq)
     
     #Scoring all mutations of the DMS
-    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, fp_mut_sata, batch_size=128,mean_score_only=False, 
+    seq_records =  list(SeqIO.parse(fp_mut_sata, 'fasta'))
+    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=128,mean_score_only=False, 
                                                                     do_align=False, is_VHH=is_VHH, verbose=True)
 
     #Remove DMS files

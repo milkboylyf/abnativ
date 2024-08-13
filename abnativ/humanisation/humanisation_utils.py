@@ -27,7 +27,8 @@ import matplotlib.pyplot as plt
 import os
 import pandas as pd
 
-import Bio
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 from Bio.PDB import PDBParser
 from Bio.PDB.SASA import ShrakeRupley
 
@@ -135,7 +136,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         
         # NanoBodyBuilder2 structure prediction
         nanobody = predictor.predict(seq_dict)
-        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_nanobuilder.pdb')
+        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_nanobuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id='H'
         
@@ -151,7 +152,11 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         print(f'----> VdW clashes: {no_cc_wdv_clashes}')
         print(f'----> D-stereo: {chiral_d}')
 
-    return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+    # Renumber to match our cleaning alignement
+    aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re)
+
+    return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
                          scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str, str, str, bool, list, list, float]:
@@ -192,12 +197,11 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
     count_check = 0
 
     while struct_quality_flag is False and count_check<max_check_iter:
-
         # ImmuneBuilder2 structure prediction
         predictor = ABodyBuilder2(model_ids=model_ids,numbering_scheme=scheme)
 
         antibody = predictor.predict(seq_dict)
-        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_aho_abodybuilder.pdb')
+        aho_pdb_file = os.path.join(o_dir, f'{name_seq}_abodybuilder.pdb')
         antibody.save(aho_pdb_file)
         ch_id_vh='H'
         ch_id_vl='L'
@@ -214,7 +218,11 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
         print(f'----> VdW clashes: {no_cc_wdv_clashes}')
         print(f'----> D-stereo: {chiral_d}')
 
-    return aho_pdb_file, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+    # Renumber to match our own cleaning alignment
+    aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re)
+
+    return aho_pdb_file_re, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
 def print_chimera_mutations_code(wt_seq: str, hum_seq: str, pdb_file: str, ch_id: str, 
@@ -310,7 +318,8 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
     selected_aho_positions = list()
 
     # Compute AbNatiV profile 
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq, batch_size=1,mean_score_only=False, 
+    seq_records = [SeqRecord(Seq(seq), id='single_seq')]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=is_VHH, verbose=False)
 
     ng_df_vh_profile = wt_vh_profile_abnativ_df.loc[wt_vh_profile_abnativ_df['aa']!='-'] 
@@ -318,7 +327,6 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
     # Compute RASA 
     p = PDBParser(QUIET=1)
     sr = ShrakeRupley()
-
     struct = p.get_structure(wt_vh_profile_abnativ_df['seq_id'][0], fp_pdb_file)
     sr.compute(struct, level="R")
 
@@ -567,14 +575,16 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 
     '''
     # VH assessment
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, wt_seq, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+    seq_records = [SeqRecord(Seq(wt_seq), id=name_seq)]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
     wt_vh_score = wt_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][0]
     saved_original_wt_vh_score = wt_vh_score
 
     # VHH assessement
     if is_VHH:
-        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', al_wt_seq, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
+        seq_records = [SeqRecord(Seq(al_wt_seq), id=name_seq)]
+        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
         wt_vhh_score = wt_vhh_seq_abnativ_df['AbNatiV VHH Score'][0]
         saved_original_wt_vhh_score =  wt_vhh_score
 
@@ -623,7 +633,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 
             if is_posi_mutated: 
                 nb_mut_accepted+=1
-                wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, al_wt_seq, batch_size=1, mean_score_only=False, do_align=False, verbose=False)
+                seq_records = [SeqRecord(Seq(al_wt_seq), id=name_seq)]
+                wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=1, mean_score_only=False, do_align=False, verbose=False)
                 
                 # Re-assess the laibles posiiotns with a low humanness score, in case a new position has now a low humanness
                 to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
@@ -725,13 +736,14 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
         mut_seq = ''.join(mut_seq)
 
         #Score mutant
-        mut_vh_seq_abnativ_df, mut_vh_profile_abnativ_df = abnativ_scoring(nat_to_mut, mut_seq, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
+        seq_records = [SeqRecord(Seq(mut_seq), id='single_seq')]
+        mut_vh_seq_abnativ_df, mut_vh_profile_abnativ_df = abnativ_scoring(nat_to_mut, seq_records, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
         mut_vh_score = mut_vh_seq_abnativ_df[f'AbNatiV {nat_to_mut} Score'][0]
         ΔVH = mut_vh_score - wt_vh_score
         if verbose: print(f'\n{res_wt} (WT) at posi {posi} tries {mut}, gives ΔVH: {ΔVH}')
 
         if is_VHH:
-            mut_vhh_seq_abnativ_df, mut_vhh_profile_abnativ_df = abnativ_scoring('VHH', mut_seq, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
+            mut_vhh_seq_abnativ_df, mut_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
             mut_vhh_score = mut_vhh_seq_abnativ_df['AbNatiV VHH Score'][0]
             ΔVHH = mut_vhh_score - wt_vhh_score
             if verbose: print(f'\nand gives ΔVHH" {ΔVHH}')
@@ -836,11 +848,12 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=True)
 
     # Score WT
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, wt_seq, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+    seq_records = [SeqRecord(Seq(wt_seq), id=name_seq)]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
     if is_VHH:
-        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', wt_seq, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
     else:
         wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = None, None
     
@@ -865,28 +878,22 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     generator = xuniqueCombinationsPOSITIONALstr(options_at_inds) # the only drawback of the generator approach is that it does not tell you directly how many mutations away from wt each generated sequence is 
     all_seqs = [full_sequence_from_mut_option(muts, al_wt_seq, inds_that_may_have_mutaitons) for muts in generator]
 
-    fp_all_mut = os.path.join(output_dir, f'{name_seq}_all_mut_brute.fa')
-    with open(fp_all_mut, 'w') as f:
-        for k, seq in enumerate(all_seqs):
-            seq = seq[0]
-            f.write(f'>{k}_brute_mut\n')
-            f.write(seq+'\n')
+    seq_records = list()
+    for k, seq in enumerate(all_seqs):
+        seq_records.append(SeqRecord(Seq(seq[0]), id=f'>{k}_brute_mut'))
 
-    try:
-        brute_vh_seq_abnativ_df, brute_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, fp_all_mut, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
+    brute_vh_seq_abnativ_df, brute_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
 
-        if is_VHH:
-            brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = abnativ_scoring('VHH', fp_all_mut, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
-        else: 
-            brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = None, None
+    if is_VHH:
+        brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
+    else: 
+        brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = None, None
 
-        #Pareto select and plot all mutants
-        exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
-                                perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id,
-                                    seq_ref, name_seq_ref,verbose)
+    #Pareto select and plot all mutants
+    exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
+                            perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id,
+                                seq_ref, name_seq_ref,verbose)
         
-    finally:
-        os.remove(fp_all_mut)
     return 
 
 def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position:dict, al_wt_seq:str, nat_to_hum:str, is_VHH:bool,
@@ -1033,7 +1040,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
         if is_VHH: 
             ΔVHH = round(brute_vhh_seq_abnativ_df['AbNatiV VHH Score'][k] - wt_vhh_score,5)
 
-        count_mut = sum(1 for a, b in zip(wt_seq, brute_vh_seq_abnativ_df['input_seq'][k]) if a != b)
+        count_mut = sum(1 for a, b in zip(wt_seq, brute_vh_seq_abnativ_df['aligned_seq'][k]) if a != b)
 
         if is_VHH and id!=brute_vhh_seq_abnativ_df['seq_id'][k]:
                 raise Exception('ID VH not the same than ID VHH')
@@ -1047,13 +1054,13 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
                     allowed_hum_seqs['Diff-VH'].extend([ΔVH])
                     allowed_hum_seqs['Diff-VHH'].extend([ΔVHH])
                     allowed_hum_seqs['count_mut'].extend([count_mut])
-                    allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['input_seq'][k]])
+                    allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['aligned_seq'][k]])
             else: 
                 allowed_hum_seqs['seq_id'].extend([id])
                 allowed_hum_seqs[f'{nat_to_hum}'].extend([brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k]])
                 allowed_hum_seqs[f'Diff-{nat_to_hum}'].extend([ΔVH])
                 allowed_hum_seqs['count_mut'].extend([count_mut])
-                allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['input_seq'][k]])
+                allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['aligned_seq'][k]])
 
     df_allowed_hum_seqs = pd.DataFrame.from_dict(allowed_hum_seqs)
 
@@ -1157,9 +1164,10 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     Plot for given plt.axes, the AbNatiV VHH and VH profiles of the WT and humanised sequences
     along with a ref sequence if provided.
     '''
-    
-    df_mean_wt, df_profile_wt = abnativ_scoring(model_type, seq_wt, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
-    df_mean_hum, df_profile_hum = abnativ_scoring(model_type, seq_hum, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+    seq_records = [SeqRecord(Seq(seq_wt), id='seq_wt')]
+    df_mean_wt, df_profile_wt = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+    seq_records = [SeqRecord(Seq(seq_hum), id='seq_hum')]
+    df_mean_hum, df_profile_hum = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
 
     seq_wt = ''.join(df_profile_wt['aa'].tolist())
     seq_hum = ''.join(df_profile_hum['aa'].tolist())
@@ -1189,7 +1197,8 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     
     # Add Ref sequence if required 
     if seq_ref is not None:
-        df_mean_ref, df_profile_ref = abnativ_scoring(model_type, seq_ref, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        seq_records = [SeqRecord(Seq(seq_ref), id='seq_ref')]
+        df_mean_ref, df_profile_ref = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
         seq_ref = ''.join(df_profile_ref['aa'].tolist())
         scores_ref = df_profile_ref[f'AbNatiV {model_type} Residue Score'].tolist()
 

@@ -31,6 +31,8 @@ from .aho_consensus import VH_consensus_no_gaps, VH_conservation_index, VL_conse
 from .aho_consensus import VKappa_conservation_index, VLambda_consensus_no_gaps, VLambda_conservation_index, VHH_consensus_no_gaps, VHH_conservation_index
 from .blossum import blosum_alph, distance_blosum_normalised, distance_blosum_normalised_gap_to_zero
 from .liabilities import chemical_liabilities, cdr_liabilities
+from .structs import pdb_to_polymer
+from .myparallel import pool_on_chunks
 
 from traceback import print_exc
 
@@ -1937,18 +1939,389 @@ def fix_anarci_misaligned_serine_kappa(al_seq: str, verbose: bool=False) -> Tupl
             al_seq[idx_consv_serine] = res
             al_seq[posi] = '-'
             return ''.join(al_seq), True
-
-
-def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, add_Nterm_missing='q',try_to_realign_misalignedCys=True, add_C_term_missing='SS',isVHH=False,cons_index_cutoff=0.9 ,consensus_and_consindex_tuple_for_clean=None, warn=True, debug=False, nb_N_gaps=None, check_duplicates=True, verbose=True) :
-    '''
+        
+def clean_anarci_alignment(
+    al,
+    cons_cys_HD=[23, 106],
+    add_Nterm_missing="q",
+    add_C_term_missing="SS",
+    del_cyst_misalign=True,
+    tolerate_missing_termini_residues=1,
+    isVHH=False,
+    try_to_realign_misalignedCys=True,
+    check_AHo_CDR_gaps=False,
+    check_duplicates=True,
+    cons_index_cutoff=0.9,
+    consensus_and_consindex_tuple_for_clean=None,
+    warn=True,
+    return_failed_ids=False,
+    debug=False
+):
+    """
     function that checks if an input anarci alignment is consistent and remove sequences with incomplete termini
-     or misaligned key Cys residues. (delete those only if del_cyst_misalign=True)
+     or misaligned key Cys residues.
+    set tolerate_missing_termini_residues to None to not check at all for missing residues at termini (keep all)
+     and to zero to remove all sequences with one or more missing residues at their termini.
+     Some may be fixed by add_Nterm_missing and add_C_term_missing if given
     in AHo numbering at least, VL and VH have both Cys at numbers 23 and 106
      However, for VL one should change the default add_Nterm_missing and add_C_term_missing
     set add_Nterm_missing to None to skip the check of the N terminus
     same for add_C_term_missing
     consensus_seq_for_clean can be a consensus sequence given to clean the alignment,
      if not given it will first use the al.chain_type to use hard-coded one (from AHo scheme)
+    consensus_and_consindex_tuple_for_clean if None it will read the chain_type of the input al 
+       and use hard-coded ones. (If isVHH will use VHH one) the non VHH are human sequences so may 
+       not be optimal for other organisms. These also expect same length header (typically froms seeded alignment)
+    if these checks fail it will calculated consensus and conservation_index from input alignment
+    """
+    if len(al) == 0:
+        sys.stdout.write("EMPTY alignment in clean_anarci_alignment() nothing to clean\n")
+        return al
+    consensus_al = None
+    if consensus_and_consindex_tuple_for_clean is not None:
+        (
+            consensus_seq_for_clean,
+            conservation_index,
+        ) = consensus_and_consindex_tuple_for_clean
+        if len(consensus_seq_for_clean) != len(conservation_index):
+            sys.stderr.write(
+                "\n***ERROR*** in clean_anarci_alignment provided consensus_and_consindex_tuple_for_clean but len(consensus)=%d while len(cons_index)=%d\n"
+                % (len(consensus_seq_for_clean), len(conservation_index))
+            )
+        if len(consensus_seq_for_clean) == len(al.HD):
+            consensus_al = consensus_seq_for_clean
+        else:
+            sys.stderr.write(
+                "\n***ERROR*** in clean_anarci_alignment provided consensus_and_consindex_tuple_for_clean with consensus of length %d but alignment has legnth of %d. IGNORING consensus_seq_for_clean and trying to go for hardcoded or compute from alignment itself\n\n"
+                % (len(consensus_seq_for_clean), len(al.HD))
+            )
+    elif al.chain_type == "H":
+        if len(VH_consensus_no_gaps) == len(al.HD):  # go for the hard-coded
+            if isVHH:  # not too different but a bit
+                consensus_al = VHH_consensus_no_gaps
+                conservation_index = VHH_conservation_index
+            else:
+                consensus_al = VH_consensus_no_gaps
+                conservation_index = VH_conservation_index
+    elif al.chain_type == "K":
+        if len(VKappa_consensus_no_gaps) == len(al.HD):  # go for the hard-coded
+            consensus_al = VKappa_consensus_no_gaps
+            conservation_index = VKappa_conservation_index
+    elif al.chain_type == "L":
+        print(
+            "\nCHECK CAREFULLY: using clean_anarci_alignment with LAMBDA light chains. If your alignments contain a mix of Kappa and Lamda this may introduce artifcat!!\n"
+        )
+        if len(VLambda_consensus_no_gaps) == len(al.HD):  # go for the hard-coded
+            consensus_al = VLambda_consensus_no_gaps
+            conservation_index = VLambda_conservation_index
+    elif al.chain_type in ["L", "K"]:  # OLD will never get in here
+        if len(VL_consensus_no_gaps) == len(al.HD):  # go for the hard-coded
+            consensus_al = VL_consensus_no_gaps
+            conservation_index = VL_conservation_index
+    if al.chain_type in ["L", "K"]:
+        if add_C_term_missing is not None and "S" in add_C_term_missing:
+            sys.stderr.write(
+                "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_C_term_missing=%s\n"
+                % (str(al.chain_type), str(add_C_term_missing))
+            )
+        if add_Nterm_missing is not None and "q" in add_Nterm_missing.lower():
+            sys.stderr.write(
+                "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_Nterm_missing=%s\n"
+                % (str(al.chain_type), str(add_Nterm_missing))
+            )
+    elif al.chain_type != "H" and try_to_realign_misalignedCys:
+        sys.stderr.write(
+            "***WARNING*** clean_anarci_alignment() Alignment chain_type %s not recognised setting try_to_realign_misalignedCys=False\n"
+            % (str(al.chain_type))
+        )
+        try_to_realign_misalignedCys = False
+    if (try_to_realign_misalignedCys and consensus_al is None):  # determine consensus of this alignment under scrutiny
+        tmp_clea = clean_anarci_alignment(
+            al,
+            cons_cys_HD=cons_cys_HD,
+            add_Nterm_missing=add_Nterm_missing,
+            try_to_realign_misalignedCys=False,
+            add_C_term_missing=add_C_term_missing,
+            warn=False,
+        )
+        (
+            pssm,
+            log2_pssm,
+            conservation_index,
+            consensus,
+            aa_freq,
+            aa_freq_ignoring_gaps,
+            gap_freqs,
+        ) = tmp_clea.get_pssm(plot=False)
+        alph = numpy.array(["A","C","D","E","F","G","H","I","K","L","M","N","P","Q","R","S","T","V","W","Y"])
+        consensus_al = "".join(alph[pssm[1:,].argmax(axis=0)])  # don't consider gaps so don't use consensus from above
+    if check_AHo_CDR_gaps and al.scheme.lower().strip() != 'aho' : 
+        sys.stderr.write("**WARNING** in clean_anarci_alignment() check_AHo_CDR_gaps=True, but al.scheme is not AHo (it is '%s') so setting check_AHo_CDR_gaps=False\n"%(str(al.scheme)))
+        check_AHo_CDR_gaps=False
+    al_clean = al.copy(deep=False)
+    cys = numpy.array([al.HD.index(c) if c in al.HD else al.HD.index(str(c)) for c in cons_cys_HD])
+    wrong_cys = 0
+    fixed_wrong_cys = 0
+    wrong_CDRAHo_gaps=0
+    fixed_CDRAHo_gaps=0
+    missing_N_term = 0
+    fixed_missing_N_term = 0
+    removed_missing_N_term = 0
+    missing_C_term = 0
+    fixed_missing_C_term = 0
+    failed_at_fixing = []
+    removed_missing_C_term = 0
+    duplicates = 0
+    key_indeces =  None  # in this way we calcualte key_indices only once rather than every time
+    if key_indeces is None:
+        key_indeces = numpy.where(numpy.array(conservation_index) >= cons_index_cutoff)[0]
+        key_indeces = numpy.unique(list(key_indeces) + list(cys))  # Returns the sorted unique elements
+    nodupli_seqs = set()
+    for k in al :
+        al_clean[k] = al[k][:]
+        # check duplicates
+        if check_duplicates :
+            seq = "".join(al_clean[k])
+            if seq not in nodupli_seqs :
+                nodupli_seqs.add(seq)
+            else:
+                del al_clean[k]
+                duplicates += 1
+                sys.stderr.write(" Skipping %s as duplicate \n" % (k))
+                continue
+        # check Cysteines
+        if any(numpy.array(al[k])[cys] != "C"):
+            wrong_cys += 1
+            if try_to_realign_misalignedCys:
+                re_aligned_seq, success = fix_anarci_misaligned_seq(
+                    al[k],
+                    consensus_al,
+                    conservation_index,
+                    seq_name=k,
+                    key_indeces=key_indeces,
+                    cons_index_cutoff=cons_index_cutoff,
+                    debug=debug,
+                )
+                if success and all(numpy.array(re_aligned_seq)[cys] == "C"):
+                    al_clean[k] = list(re_aligned_seq)[:]
+                    fixed_wrong_cys += 1
+                else:
+                    # print("THIS ONE ABOVE\n\n")
+                    if del_cyst_misalign: 
+                        if warn:
+                            sys.stderr.write("Skipping %s as no cysteines %s at indices %s =IgG numbering %s (could not fix)\n"  % (k,str(numpy.array(al[k])[cys]),str(cys),str(cons_cys_HD) ))
+                        failed_at_fixing += [k]
+                        del al_clean[k]
+                        continue
+            else:
+                if del_cyst_misalign: 
+                    if warn:
+                        sys.stderr.write("Skipping %s as no cysteines %s at indices %s =IgG numbering %s\n" % (k, str(numpy.array(al[k])[cys]), str(cys), str(cons_cys_HD)))
+                    failed_at_fixing += [k]
+                    del al_clean[k]
+                    continue
+        # check for AHo CDR1 gaps
+        if check_AHo_CDR_gaps :
+# A Bit of work in progress - fixes wrong gap but unclear whether in correct one one aa should be shifted to other side (so correct gap is right at the middle)
+# also only situation observed is for CDR1 where wrong gap is before correct gap, but I wonder if other similar issues in other CDRs may occur
+            # index 23 in AHo is after CYS, 42 is first framework after CDR1
+            cdrsta,cdrend=23,42
+            gap_expected_at_index=34 # would be 35 AHo numbering, middle of gap of CDR1, so when a CDR1 only 1 aa shorter than max should have a gap
+            gap_regions = misc.contiguous_regions(numpy.array(al_clean[k][cdrsta:cdrend])=='-')
+            if len(gap_regions) > 1 : # more than one gap opened in CDR1, likely wrong
+                wrong_CDRAHo_gaps+=1
+                if len(gap_regions) > 2 :
+                    if warn:
+                        sys.stderr.write("Skipping %s as check_AHo_CDR_gaps=True but found more than two gap regions in CDR %s\n" % (k, str(''.join(al_clean[k][cdrsta:cdrend]))))
+                    del al_clean[k]
+                    continue
+                elif len(gap_regions[0])<=len(gap_regions[1]) : # wrong gap most likely before correct one (only case observed so far)
+                    al_clean[k][cdrsta+gap_regions[1][0]:cdrsta+gap_regions[1][0]]= ['-']*(gap_regions[0][1]-gap_regions[0][0]) # move to be removed gap(s) to other gap
+                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][1]]=[] # remove wrong gap(s)
+                else : # wrong gap most likely after correct one
+                    al_clean[k][cdrsta+gap_regions[1][0]:cdrsta+gap_regions[1][1]]=[] # remove wrong gap(s)
+                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][0]]=['-']*(gap_regions[0][1]-gap_regions[0][0]) # move removed gap(s) to other gap
+                fixed_CDRAHo_gaps+=1
+            if len(gap_regions) == 1 and gap_regions[0][1] - gap_regions[0][0] == 1: #make sure that the only gap is in the middle, sometimes it can be on the left 
+                if al_clean[k][gap_expected_at_index] != '-':
+                    wrong_CDRAHo_gaps+=1
+                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][1]]=[] # remove wrong gap
+                    al_clean[k].insert(gap_expected_at_index, '-')
+                    fixed_CDRAHo_gaps+=1
+
+        # check N terminus
+        if (tolerate_missing_termini_residues is not None or add_Nterm_missing is not None):
+            n = 0
+            while al[k][n] == "-" and n < len(al[k]):
+                n += 1
+            if n > 0:
+                missing_N_term += 1
+                if add_Nterm_missing is not None and n <= len(add_Nterm_missing):
+                    n1 = 0
+                    while al[k][n1] == "-" and n1 < len(al[k]):
+                        al_clean[k][n1] = add_Nterm_missing[n1]
+                        n1 += 1
+                    if warn:
+                        sys.stderr.write(
+                            "Added %s at N terminus of %s to replace %d gaps\n"
+                            % (add_Nterm_missing[:n1], k, n)
+                        )
+                    fixed_missing_N_term += 1
+                elif (
+                    tolerate_missing_termini_residues is not None
+                    and n > tolerate_missing_termini_residues
+                ):
+                    if warn:
+                        sys.stderr.write(
+                            "Skipping %s as too many (%d) gaps at N-terminus %s\n"
+                            % (k, n, str(al[k][: n + 2]))
+                        )
+                    failed_at_fixing += [k]
+                    del al_clean[k]
+                    removed_missing_N_term += 1
+                    continue
+
+        # check C terminus
+        if add_C_term_missing and al.chain_type in ['H']:
+            n=0 
+            while al[k][-1-n]=='-' and n<len(al[k]) : n+=1
+            if n>0 : 
+                missing_C_term+=1
+                if n<=len(add_C_term_missing) :
+                    n1=0 
+                    while al[k][-1-n1]=='-' and n1<len(al[k]) : 
+                        al_clean[k][-1-n1]=add_C_term_missing[-1-n1]
+                        n1+=1
+                    if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
+                    fixed_missing_C_term+=1
+                elif (
+                    tolerate_missing_termini_residues is not None
+                    and n > tolerate_missing_termini_residues
+                ):
+                    if warn:
+                        sys.stderr.write(
+                            "Skipping %s as too many (%d) gaps at C-terminus %s\n"
+                            % (k, n, str(al[k][-n - 2 :]))
+                        )
+                    failed_at_fixing += [k]
+                    del al_clean[k]
+                    removed_missing_C_term += 1
+                    continue
+                
+        if tolerate_missing_termini_residues is not None or add_C_term_missing and al.chain_type in ['L','K']:
+            n=0 
+            while al[k][-2-n]=='-' and n<len(al[k])-1 : 
+                n+=1 #always have a missing C-term residue
+            if n>0 : 
+                missing_C_term+=1
+                if n<=len(add_C_term_missing) :
+                    n1=0 
+                    while al[k][-2-n1]=='-' and n1<len(al[k])-1: 
+                        al_clean[k][-2-n1]=add_C_term_missing[-1-n1]
+                        n1+=1
+                    if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
+                    fixed_missing_C_term+=1
+                elif (
+                    tolerate_missing_termini_residues is not None
+                    and n > tolerate_missing_termini_residues
+                ):
+                    if warn:
+                        sys.stderr.write(
+                            "Skipping %s as too many (%d) gaps at C-terminus %s\n"
+                            % (k, n, str(al[k][-n - 2 :]))
+                        )
+                    failed_at_fixing += [k]
+                    del al_clean[k]
+                    removed_missing_C_term += 1
+                    continue
+
+    if warn: sys.stdout.write(
+        "\nclean_anarci_alignment:\n Processed %d sequence, of which %d saved in cleaned (%.1lf%%)\n"
+        % (len(al), len(al_clean), 100.0 * len(al_clean) / len(al))
+    )
+    if wrong_cys > 0 and warn:
+        sys.stdout.write(
+            " wrong_cys=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones)\n"
+            % (
+                wrong_cys,
+                100.0 * wrong_cys / len(al),
+                fixed_wrong_cys,
+                100.0 * fixed_wrong_cys / wrong_cys,
+            )
+        )
+    if missing_N_term > 0 and warn:
+        sys.stdout.write(
+            " missing_N_term=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones add_Nterm_missing=%s) and removed %d\n"
+            % (
+                missing_N_term,
+                100.0 * missing_N_term / len(al),
+                fixed_missing_N_term,
+                100.0 * fixed_missing_N_term / missing_N_term,
+                str(add_Nterm_missing),
+                removed_missing_N_term,
+            )
+        )
+    if missing_C_term > 0 and warn:
+        sys.stdout.write(
+            " missing_C_term=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones add_C_term_missing=%s) and removed %d\n"
+            % (
+                missing_C_term,
+                100.0 * missing_C_term / len(al),
+                fixed_missing_C_term,
+                100.0 * fixed_missing_C_term / missing_C_term,
+                str(add_C_term_missing),
+                removed_missing_C_term,
+            )
+        )
+    if wrong_CDRAHo_gaps > 0  and warn:
+        sys.stdout.write(
+            " wrong_CDRAHo_gaps=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones) and removed %d incorrect ones\n"
+            % (
+                wrong_CDRAHo_gaps,
+                100.0 * wrong_CDRAHo_gaps / len(al),
+                fixed_CDRAHo_gaps,
+                100.0 * fixed_CDRAHo_gaps / wrong_CDRAHo_gaps,
+                (wrong_CDRAHo_gaps-fixed_CDRAHo_gaps),
+            )
+        )
+    if duplicates > 0 and warn:
+        sys.stdout.write(
+            " duplicates=%d (%.1lf%% of total))\n"
+            % (duplicates, 100.0 * duplicates / len(al))
+        )
+    sys.stdout.flush()
+    if return_failed_ids :
+        return al_clean, failed_at_fixing
+    return al_clean
+
+
+def old_clean_anarci_alignment(al, 
+                           cons_cys_HD=[23,106], 
+                           del_cyst_misalign=False, 
+                           add_Nterm_missing='q',
+                           try_to_realign_misalignedCys=True, 
+                           add_C_term_missing='SS',
+                           isVHH=False,
+                           cons_index_cutoff=0.9,
+                           consensus_and_consindex_tuple_for_clean=None, 
+                           warn=True, 
+                           debug=False, 
+                           nb_N_gaps=None, 
+                           check_duplicates=True, 
+                           verbose=True) :
+    '''
+    function that checks if an input anarci alignment is consistent and remove sequences with incomplete termini
+     or misaligned key Cys residues.
+    in AHo numbering at least, VL and VH have both Cys at numbers 23 and 106
+     However, for VL one should change the default add_Nterm_missing and add_C_term_missing
+    set add_Nterm_missing to None to skip the check of the N terminus
+    same for add_C_term_missing
+    consensus_seq_for_clean can be a consensus sequence given to clean the alignment,
+     if not given it will first use the al.chain_type to use hard-coded one (from AHo scheme)
+    consensus_and_consindex_tuple_for_clean if None it will read the chain_type of the input al 
+       and use hard-coded ones. (If isVHH will use VHH one) the non VHH are human sequences so may 
+       not be optimal for other organisms. These also expect same length header (typically froms seeded alignment)
+    if these checks fail it will calculated consensus and conservation_index from input alignment
     '''     
     if len(al)==0 :
         sys.stdout.write("EMPTY alignment in clean_anarci_alignment() nothing to clean\n")
@@ -1982,6 +2355,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
     elif try_to_realign_misalignedCys :
         sys.stderr.write("***WARNING*** clean_anarci_alignment() Alignment chain_type %s not recognised setting try_to_realign_misalignedCys=False\n"%(str(al.chain_type)))
         try_to_realign_misalignedCys=False
+
     if al.chain_type in ['L','K'] :
         if add_C_term_missing is not None and 'S' in add_C_term_missing : 
             sys.stderr.write("***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_C_term_missing=%s\n"%(str(al.chain_type),str(add_C_term_missing)))
@@ -2100,6 +2474,7 @@ def clean_anarci_alignment(al, cons_cys_HD=[23,106], del_cyst_misalign=False, ad
                     if warn : sys.stderr.write('Skipping %s as too many (%d) gaps at C-terminus %s\n'%(k,n,str(al[k][-n-2:])))
                     del al_clean[k]
                     continue
+
         if add_C_term_missing and al.chain_type in ['L','K']:
             n=0 
             while al[k][-2-n]=='-' and n<len(al[k])-1 : 
@@ -2465,6 +2840,10 @@ class Anarci_alignment(OrderedDict):
             self[k][index_replaced_by_insertion:index_replaced_by_insertion] = [
                 new_aa_symbol
             ]  # put gap
+        return
+
+    def _equate_to_same_length() :
+        self = csv_dict.equate_data_to_same_length(self,header=self.HD,print_warn_for_shorter=True,merge_longer=False,insert_for_missings='-',nmax_warn=10)
         return
 
     def HD_to_seq_region(self, framework_name="fr"):
@@ -5050,83 +5429,6 @@ def get_file_path_and_extension(complete_filename):
     return (path, name, extension)
 
 
-
-def renumber_Fv_pdb_file(pdbf, H, L ,scheme='IMGT',outfilename=None) :
-    '''
-    If L=None, will only consider the Heavy chain (suitable for VHHs)
-    return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,Chains_Fv_res,original_polymer
-    H and L are ids of heavy and light (only one heavy and one light currently supported 
-        (can run multiple time by giving output file as input and new set of H and L))
-    uses anarci
-    create scheme (e.g. IMGT) numbered file printed to outfilename
-    when it's None outfilename = pdb_id+scheme+'.pdb'
-    Note IMGT is a bit weird (check on structure downloaded from SabDab) for 
-     example it has 111, 111A, 112A, 112 (in this order, see 7so5)
-    '''
-    if outfilename is None :
-        outfilename=pdb_id+scheme+'.pdb'
-    patht,pdb_id,ext=misc.get_file_path_and_extension(pdbf)
-
-    polymer,sruct, ovmap = structs.pdb_to_polymer(pdbf)
-    Chains_Fv_res = {}
-    pdb_respos_to_IMGT={}
-    IMGT_to_pdb_respos={}
-    ch=H
-    Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK, scheme=scheme, full_return=True, seqname='H', print_warns=False, auto_detect_chain_type=True)
-    chty = list(Fv_res.keys())[0] # ["H", "K", "L"]
-    Chains_Fv_res[ch]=Fv_res[chty]
-    pdb_respos_to_IMGT[ch]={}
-    IMGT_to_pdb_respos[ch]={}
-    seqind_to_schemnum,schemnum_to_seqind,seqind_regions,warnings, info_dict, eval_table = Fv_res[chty]
-    for j,res in enumerate(polymer[ch].seq) :
-        pdb_respos_to_IMGT[ch][res.pdb_id] = seqind_to_schemnum[j]
-        IMGT_to_pdb_respos[ch][seqind_to_schemnum[j]] = res.pdb_id
-    if L!=None:
-        ch=L
-        Fv_res = get_antibodyVD_numbers(polymer[ch].sequenceOK,scheme=scheme,auto_cdr_scheme=True,full_return=True,seqname='L')
-        chtyL = list(Fv_res.keys())[0]
-        Chains_Fv_res[ch]=Fv_res[chtyL]
-        pdb_respos_to_IMGT[ch]={}
-        IMGT_to_pdb_respos[ch]={}
-        seqind_to_schemnum,schemnum_to_seqind,seqind_regions,warnings, info_dict, eval_table = Fv_res[chtyL]
-        for j,res in enumerate(polymer[ch].seq) :
-            pdb_respos_to_IMGT[ch][res.pdb_id] = seqind_to_schemnum[j]
-            IMGT_to_pdb_respos[ch][seqind_to_schemnum[j]] = res.pdb_id
-    out = open(outfilename,'w')
-    remark_added=False
-    max_respos={}
-    with open(pdbf) as inp :
-        for line in inp :
-            if line.startswith("ATOM") :
-                if not remark_added :
-                    if L!=None:
-                        out.write('REMARK   6 Fv residues renumbered with %s numbering scheme [%s:%s and %s:%s]\n'%(scheme,H,chty,L,chtyL))
-                    else:
-                        out.write('REMARK   6 Fv residues renumbered with %s numbering scheme [%s:%s]\n'%(scheme,H,chty))
-                    remark_added=True
-                ch=line[21]
-                if ch in Chains_Fv_res : # chain ID
-                    respos = line[22:27].strip()
-                    try : 
-                        respos = int(respos)
-                        if ch not in max_respos :
-                            max_respos[ch]=respos
-                            delta=None
-                    except Exception : 
-                        pass
-                    if respos in pdb_respos_to_IMGT[ch] :
-                        pdb_respos_to_IMGT[ch][respos]
-                        new_respos = '%5s'%(str(pdb_respos_to_IMGT[ch][respos][0])+str(pdb_respos_to_IMGT[ch][respos][1])) # second most often ' '
-                        line = line[:22]+new_respos+line[27:]
-                        if type(respos) is int and respos > max_respos[ch] :
-                            max_respos[ch]=respos
-                    elif respos<= max_respos[ch] : # renumber after Fv to avoid duplicated positions
-                        if delta is None : delta=max_respos[ch]-respos
-                        new_respos = '%4d '%(respos+delta+1)
-            out.write(line)
-
-    return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,Chains_Fv_res,polymer
-
 def run_paragraph_on_Fv_pdbfiles(pdbf_list, H_list, L_list ,threshold=0.734,outfile='Paragraph_output.csv',imgtfolder='IMGT_pdbs'):
     '''
     to predict antibody paratope
@@ -5191,7 +5493,6 @@ def run_paragraph_on_Fv_pdbfiles(pdbf_list, H_list, L_list ,threshold=0.734,outf
     output.Print(outfile)
     os.system('rm Tmp_pdb_H_L.csv')
     return output,paratope_residues_pdbrespos,paratope_residues_IMGT
-
 
 
 def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line=True,summary_line_score_cutoff=0. , chemical_liabilities=chemical_liabilities, cdr_liabilities=cdr_liabilities):
@@ -5341,3 +5642,311 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
             print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
     
     return Md
+
+def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, nb_N_gaps: int=1,
+                                      add_Nterm_missing = None, add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=False,  verbose: bool=True,
+                                      run_parallel:int=False):
+    '''
+    Align sequences from a fasta file using the ANARCI program available from https://github.com/oxpig/ANARCI
+
+    Careful, in most light chains you need at least tolerate_missing_termini_residues=1 in the AHo numbering
+
+    Parameters
+    ----------
+        - seq_records: list
+            List of SeqRecords from the BioPython package. seq = str(record.seq) / id = record.id
+        - seed : bool
+            If True, start the numbering with a well defined seed in AHo numbering scheme to get all AHo numbers 
+            and then potentially discard unusual sequences by setting dont_change_header to True in add_sequence
+        - dont_change_heade: bool
+            If True, discard unusual sequences based on the header of the first sequence 
+        - scheme : str
+            Type of numbering scheme, cleaning only supports AHo numbering 
+        - isVHH : bool
+            If True, will specify to the heavy chains that they are VHH sequences 
+        - clean : bool
+            If True, clean sequences based on custom parameters 
+        - minimum_added : int
+            Minimum size of sequences
+        - nb_N_gaps : int
+            If not None, allow nb_N_gaps consecutive gap at the N-terminal
+        - add_Nterm_missing: int
+            If not None, add the string motif if missing at the N-terminal
+        - add_C_term_missing_VH : str
+            If not None, add the string motif if missing at the C-terminal (from posi 149 backwards) for Heavy chains
+        - add_C_term_missing_VKappa : str 
+            If not None, add the string motif if missing at the C-terminal (from posi 148 backwards) for Kappa chains
+        - add_C_term_missing_VLambda : str 
+            If not None, add the string motif if missing at the C-terminal (from posi 148 backwards) for Lambda chains
+        - check_duplicates : bool
+            If True, remove duplicates among the same chain type (only!)
+        - del_cyst_misalign : bool
+            If True, remove the misaligned cysteines sequences (should be set to False if sequence has been mutated at those cysteines positions).
+            Default is False for prediction.
+        - verbose: bool
+        - run_parallel: int or bool
+            If int, will parralelise the alignment on that int of cpus.
+            If you don't want to parallelise, enter False
+
+    Returns
+    -------
+        - VH,VK,VL : Anarci_alignment class (see mybio)
+        - failed,mischtype : list of tuples
+                failed and mischtype are list of tuples like [(j,seq_name,seq,chtype),...] 
+                mischtype are for chains that are not H, K, or L according to anarci.
+    
+    '''
+    if clean and scheme!='AHo' :
+        sys.stderr.write("**WARNING** in anarci_alignments_of_Fv_sequences clean requested with scheme=%s, but at present only supported for AHo - setting clean to False!"%(scheme))
+        clean=False
+
+    if len(seq_records)<=4 : 
+        run_parallel=False
+
+    if run_parallel :
+        ncpu=None
+        if type(run_parallel) is int : ncpu=run_parallel
+        _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences RUNNING PARALLEL\n')
+        sys.stdout.flush()
+        add_to_start_of_name=False
+        results = pool_on_chunks(anarci_alignments_of_Fv_sequences_iter, seq_records, ncpu=ncpu, dont_change_header=dont_change_header, 
+                                 scheme=scheme, isVHH=isVHH, clean=clean, minimum_added=minimum_added, nb_N_gaps=nb_N_gaps,
+                                      add_Nterm_missing=add_Nterm_missing, add_C_term_missing_VH=add_C_term_missing_VH, add_C_term_missing_VKappa=add_C_term_missing_VKappa, 
+                                      add_C_term_missing_VLambda=add_C_term_missing_VLambda, check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign,  
+                                      verbose=verbose,  run_parallel=False)
+        VH=None
+        failed,mischtype=[],[]
+        for j in sorted(results) :
+            if VH is None : 
+                VH,VK,VL, f,m = results[j]
+            else :
+                if add_to_start_of_name :
+                    addtoname=str(j)+'_'
+                else : addtoname=''
+                VH.add(results[j][0], add_to_start_of_name=addtoname )
+                VK.add(results[j][1], add_to_start_of_name=addtoname )
+                VL.add(results[j][2], add_to_start_of_name=addtoname )
+                failed += [ addtoname+str(fk) for fk in results[j][3] ]
+                mischtype += [ addtoname+str(fk) for fk in results[j][4] ]
+        _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences Run_parallel FINISHED processed %d sequences given as input\n len(alH)=%d (%.2lf %%) len(alK)=%d (%.2lf %%) len(alL)=%d (%.2lf %%) len(failed)=%d (%.2lf %%) len(mischtype)=%d (%.2lf %%) [percents may not sum to 100 if check_duplicates (%s)]\n\n' %(len(seq_records),len(VH),len(VH)*100./len(seq_records),len(VK),len(VK)*100./len(seq_records),len(VL),len(VL)*100./len(seq_records),len(failed),len(failed)*100./len(seq_records),len(mischtype),len(mischtype)*100./len(seq_records),str(check_duplicates)))
+        sys.stdout.flush()
+        return VH,VK,VL, failed,mischtype
+
+    # start run
+    VH=Anarci_alignment(seed=seed,scheme=scheme,chain_type='H',isVHH=isVHH)
+    VK=Anarci_alignment(seed=seed,scheme=scheme,chain_type='K')
+    VL=Anarci_alignment(seed=seed,scheme=scheme,chain_type='L')
+
+    failed, mischtype= list(), list()
+    try_to_fix_misalignedCys=False # True makes it much slower and at least for VHHs has no effect on failed rate
+    
+    for j, rec in enumerate(seq_records):
+        seq = str(rec.seq)
+        seq_name = rec.id
+        if verbose and j%300==0 :
+            _=sys.stdout.write(' anarci_alignments_of_Fv_sequences done %d of %d -> %.2lf %% (len(alH)=%d len(alK)=%d len(alL)=%d len(failed)=%d len(mischtype)=%d)\n' %(j,len(seq_records),100.*j/len(seq_records),len(VH),len(VK),len(VL),len(failed),len(mischtype)))
+            sys.stdout.flush()
+        Fv_res = get_antibodyVD_numbers(seq, scheme=scheme, full_return=True, seqname=seq_name, print_warns=False, auto_detect_chain_type=True)
+        if Fv_res is None : # failed
+            failed+=[(j,seq_name,seq,None)]
+            continue
+        for chtype in Fv_res :
+            seqind_to_schemnum,schemnum_to_seqind,seqind_regions,warnings, info_dict, eval_table=Fv_res[chtype]
+            if chtype=='L' :
+                ok=VL.add_processed_sequence(seq, seqind_to_schemnum, seqind_regions, seq_name, minimum_added=minimum_added, dont_change_header=dont_change_header, try_to_fix_misalignedCys=try_to_fix_misalignedCys)
+                if ok is None or ok<minimum_added : 
+                    failed+=[(j,seq_name,seq,chtype)]
+            elif chtype=='K' :
+                ok=VK.add_processed_sequence(seq, seqind_to_schemnum, seqind_regions, seq_name, minimum_added=minimum_added, dont_change_header=dont_change_header, try_to_fix_misalignedCys=try_to_fix_misalignedCys)
+                if ok is None or ok<minimum_added : 
+                    failed+=[(j,seq_name,seq,chtype)]
+            elif chtype=='H' :
+                ok=VH.add_processed_sequence(seq, seqind_to_schemnum, seqind_regions, seq_name, minimum_added=minimum_added, dont_change_header=dont_change_header, try_to_fix_misalignedCys=try_to_fix_misalignedCys)
+                if ok is None or ok<minimum_added : 
+                    failed+=[(j,seq_name,seq,chtype)]
+            else :
+                mischtype+=[(j,seq_name,seq,chtype)]
+    if verbose :
+        _=sys.stdout.write(' anarci_alignments_of_Fv_sequences FINISHED %d of %d -> %.2lf %% (len(alH)=%d len(alK)=%d len(alL)=%d len(failed)=%d len(mischtype)=%d)\n' %(j+1,len(seq_records),100.*(j+1)/len(seq_records),len(VH),len(VK),len(VL),len(failed),len(mischtype)))
+        sys.stdout.flush()
+    if clean :
+        if len(VK)> 0 :
+            if verbose: print("\n- Cleaning Kappa -")
+            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+        if len(VL)> 0 :
+            if verbose: print("\n- Cleaning Lambda -")
+            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+        if len(VH)> 0 :
+            if verbose: print("\n- Cleaning Heavy -")
+            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+    return VH,VK,VL,failed,mischtype
+
+
+def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, nb_N_gaps: int=1,
+                                      add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=False,  verbose: bool=True,
+                                       run_parallel:int=False) :
+    '''
+    Align sequences from a fasta file using the ANARCI program available from https://github.com/oxpig/ANARCI
+
+    Careful, in most light chains you need at least tolerate_missing_termini_residues=1 in the AHo numbering
+
+    Parameters
+    ----------
+        - fp_fasta : str
+            Filepath to the fasta file with the sequences to align or a single string sequence 
+                e.g., 'seqs.fa' or 'QVQE...VSS'
+        - seed : bool
+            If True, start the numbering with a well defined seed in AHo numbering scheme to get all AHo numbers 
+            and then potentially discard unusual sequences by setting dont_change_header to True in add_sequence
+        - dont_change_heade: bool
+            If True, discard unusual sequences based on the header of the first sequence 
+        - scheme : str
+            Type of numbering scheme, cleaning only supports AHo numbering 
+        - isVHH : bool
+            If True, will specify to the heavy chains that they are VHH sequences 
+        - clean : bool
+            If True, clean sequences based on custom parameters 
+        - minimum_added : int
+            Minimum size of sequences
+        - nb_N_gaps : int
+            If not None, allow nb_N_gaps consecutive gap at the N-terminal
+        - add_C_term_missing_VH : str
+            If not None, add the string motif if missing at the C-terminal (from posi 149 backwards) for Heavy chains
+        - add_C_term_missing_VKappa : str 
+            If not None, add the string motif if missing at the C-terminal (from posi 148 backwards) for Kappa chains
+        - add_C_term_missing_VLambda : str 
+            If not None, add the string motif if missing at the C-terminal (from posi 148 backwards) for Lambda chains
+        - check_duplicates : bool
+            If True, remove duplicates among the same chain type (only!)
+        - del_cyst_misalign : bool
+            If True, remove the misaligned cysteines sequences (should be set to False if sequence has been mutated at those cysteines positions).
+            Default is False for prediction.
+        - verbose: bool
+        - run_parallel: int or bool
+            If int, will parralelise the alignment on that int of cpus.
+            If you don't want to parallelise, enter False
+
+    Returns
+    -------
+        - VH,VK,VL : Anarci_alignment class (see mybio)
+        - failed,mischtype : list of tuples
+                failed and mischtype are list of tuples like [(j,seq_name,seq,chtype),...] 
+                mischtype are for chains that are not H, K, or L according to anarci.
+    
+    '''
+
+    seq_records =  list(SeqIO.parse(fp_fasta, 'fasta'))
+    VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, seed=seed, dont_change_header=dont_change_header, scheme=scheme, isVHH=isVHH, 
+                                                                       clean=clean, minimum_added=minimum_added, nb_N_gaps=nb_N_gaps, add_C_term_missing_VH=add_C_term_missing_VH, 
+                                                                       add_C_term_missing_VKappa=add_C_term_missing_VKappa, add_C_term_missing_VLambda=add_C_term_missing_VLambda, 
+                                                                       check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign, verbose=verbose, run_parallel=run_parallel)
+
+    return VH,VK,VL,failed,mischtype
+
+
+def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=None) :
+    '''
+    If L=None, will only consider the Heavy chain (suitable for VHHs)
+    return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,Chains_Fv_res,original_polymer
+    H and L are ids of heavy and light (only one heavy and one light currently supported 
+        (can run multiple time by giving output file as input and new set of H and L))
+    uses anarci
+    create scheme (e.g. IMGT) numbered file printed to outfilename
+    when it's None outfilename = pdb_id+scheme+'.pdb'
+    Note IMGT is a bit weird (check on structure downloaded from SabDab) for 
+     example it has 111, 111A, 112A, 112 (in this order, see 7so5)
+    '''
+    if outfilename is None :
+        outfilename=pdb_id+scheme+'.pdb'
+    patht,pdb_id,ext=get_file_path_and_extension(pdbf)
+
+    polymer,sruct, ovmap = pdb_to_polymer(pdbf)
+    pdb_respos_to_IMGT={}
+    IMGT_to_pdb_respos={}
+
+    # Heavy 
+    vh_seq = polymer[H].sequenceOK
+    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter([vh_seq], ['vh_seq'], isVHH=is_VHH, verbose=False)
+    recs = VH.to_recs()
+    al_seq = str(recs[0].seq)
+    
+    # Transpose seq index into aho id
+    c = 0
+    seqind_to_schemnum = list()
+    for i in range(len(al_seq)):
+        nb_gaps = al_seq[:i].count('-')
+        if al_seq[i] != '-':
+            seqind_to_schemnum.append((c,(c + 1 + nb_gaps,' ')))
+            c += 1 
+    seqind_to_schemnum = OrderedDict(seqind_to_schemnum)
+
+    pdb_respos_to_IMGT[H]={}
+    IMGT_to_pdb_respos[H]={}
+
+    for j,res in enumerate(polymer[H].seq) :
+        pdb_respos_to_IMGT[H][res.pdb_id] = seqind_to_schemnum[j]
+        IMGT_to_pdb_respos[H][seqind_to_schemnum[j]] = res.pdb_id
+
+    if L!=None:
+        vl_seq = polymer[L].sequenceOK
+        seq_records =[SeqRecord(Seq(vl_seq), id='vl_seq')]
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False)
+
+        if len(VK)>0:
+            chtyL = 'K'
+            recs = VK.to_recs()
+        elif len(VL)>0:
+            chtyL = 'L'
+            recs = VL.to_recs()
+
+        al_seq = str(recs[0].seq)
+    
+        pdb_respos_to_IMGT[L]={}
+        IMGT_to_pdb_respos[L]={}
+        c = 0
+        seqind_to_schemnum = list()
+        for i in range(len(al_seq)):
+            nb_gaps = al_seq[:i].count('-')
+            if al_seq[i] != '-':
+                seqind_to_schemnum.append((c,(c + 1 + nb_gaps,' ')))
+                c += 1 
+        seqind_to_schemnum = OrderedDict(seqind_to_schemnum)
+
+        for j,res in enumerate(polymer[L].seq) :
+            pdb_respos_to_IMGT[L][res.pdb_id] = seqind_to_schemnum[j]
+            IMGT_to_pdb_respos[L][seqind_to_schemnum[j]] = res.pdb_id
+
+    out = open(outfilename,'w')
+    remark_added=False
+    max_respos={}
+    with open(pdbf) as inp :
+        for line in inp :
+            if line.startswith("ATOM") :
+                if not remark_added :
+                    if L!=None:
+                        out.write('REMARK   6 Fv residues renumbered with %s numbering scheme [%s:%s and %s:%s]\n'%(scheme,H,H,L,chtyL))
+                    else:
+                        out.write('REMARK   6 Fv residues renumbered with %s numbering scheme [%s:%s]\n'%(scheme,H,H))
+                    remark_added=True
+                ch=line[21]
+                if ch in [H,L]:
+                    respos = line[22:27].strip()
+                    try : 
+                        respos = int(respos)
+                        if ch not in max_respos :
+                            max_respos[ch]=respos
+                            delta=None
+                    except Exception : 
+                        pass
+                    if respos in pdb_respos_to_IMGT[ch] :
+                        pdb_respos_to_IMGT[ch][respos]
+                        new_respos = '%5s'%(str(pdb_respos_to_IMGT[ch][respos][0])+str(pdb_respos_to_IMGT[ch][respos][1])) # second most often ' '
+                        line = line[:22]+new_respos+line[27:]
+                        if type(respos) is int and respos > max_respos[ch] :
+                            max_respos[ch]=respos
+                    elif respos<= max_respos[ch] : # renumber after Fv to avoid duplicated positions
+                        if delta is None : delta=max_respos[ch]-respos
+                        new_respos = '%4d '%(respos+delta+1)
+            out.write(line)
+
+    return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,polymer

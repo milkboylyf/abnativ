@@ -221,16 +221,16 @@ class AbNatiV_Model(pl.LightningModule):
     vqvae_output = self(batch)
 
     loss_vqvae = torch.mean(vqvae_output['loss_pbe'])
-    self.log("train_loss_vqvae", loss_vqvae, on_step=True, prog_bar=True, logger=True)
+    self.log("train_loss_vqvae", loss_vqvae, on_step=True, on_epoch=True, prog_bar=True, logger=True)
 
     loss_vq_commit = torch.mean(vqvae_output['loss_vq_commit_pbe'])
-    self.log("train_loss_vq_commit", loss_vq_commit, on_step=True, prog_bar=True, logger=True)
+    self.log("train_loss_vq_commit", loss_vq_commit, on_step=True,on_epoch=True,prog_bar=True, logger=True)
 
     nmse_accuracy = torch.mean(vqvae_output['recon_error_pbe'])
-    self.log("train_loss_nmse_recons", nmse_accuracy, on_step=True, prog_bar=True, logger=True)
+    self.log("train_loss_nmse_recons", nmse_accuracy, on_step=True, on_epoch=True,prog_bar=True, logger=True)
 
     perplexity = vqvae_output['perplexity']
-    self.log("train_perplexity", perplexity, on_step=True, prog_bar=True, logger=True)
+    self.log("train_perplexity", perplexity, on_step=True, on_epoch=True,prog_bar=True, logger=True)
 
     return loss_vqvae
 

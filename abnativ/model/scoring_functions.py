@@ -5,16 +5,15 @@
 # ============================================================================
 
 from .abnativ import AbNatiV_Model
-from .utils import is_protein
-from .onehotencoder import data_loader_masking_bert_onehot_fasta, alphabet
-from .alignment.align_and_clean import anarci_alignments_of_Fv_sequences
+
+from .onehotencoder import data_loader_masking_bert_onehot, alphabet
+from .alignment.mybio import anarci_alignments_of_Fv_sequences_iter
 from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
 from ..update import PRETRAINED_MODELS_DIR
 
 from pkg_resources import resource_filename
 
 from typing import Tuple
-from Bio import SeqIO
 from collections import defaultdict
 from tqdm import tqdm
 import math
@@ -24,7 +23,6 @@ import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
-import sklearn
 
 
 def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save):
@@ -132,24 +130,24 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
 
     return list(rescaled_scores)
 
-def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mean_score_only: bool=True,
+
+def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mean_score_only: bool=True,
                     do_align: bool=True, is_VHH: bool=False, is_plotting_profiles: bool=False,
-                    output_dir: str='temp_abnativ_scoring', output_id: str='antibody', verbose: bool=True) -> Tuple[pd.DataFrame,pd.DataFrame]:
+                    output_dir: str='figures_abnativ_scoring', output_id: str='antibody', verbose: bool=True,
+                    run_parall_al:int=False) -> Tuple[pd.DataFrame,pd.DataFrame]:
     '''
-    Infer on a fasta file, or directly a sequence, the AbNatiV loaded model with the
+    Infer on a list of seuqences, the AbNatiV loaded model with the
     selected model type. Returns a dataframe with the scored sequences.
     Alignement (AHo numbering) is performed if asked. If not asked, the sequences must have been
     beforehand aligned on the AHo scheme.
-    All files saved within the function are meant to be temporary.
 
     Parameters
     ----------
-        - model_type : str
+        - model_type: str
             e.g., - VH, VHH, VKappa, VLambda (for default AbNatiV trained models),
                   - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied)
-        - fp_fa_or_seq : str
-            Filepath to the fasta file with AHo aligned sequences to evaluate or directly an aligned sequence input
-                e.g., 'seqs.fa' or 'QVE-VSS'
+        - seq_records: list
+            List of SeqRecords from the BioPython package. seq = str(record.seq) / id = record.id
         - batch_size: int
         - mean_score_only: bool
             If True, provide only the mean nativeness score at the sequence level
@@ -166,6 +164,9 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             Preffix of all saved files
         - verbose: bool
             If False, do not print anything except exceptions and errors
+        - run_parall_al: int or bool
+            If int, will parralelise the alignment on that int of cpus.
+            If you don't want to parallelise, enter False
 
     Returns
     -------
@@ -177,7 +178,6 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
             Else: Empty Dataframe
 
     '''
-
     # Set the device
     if torch.cuda.is_available():
         device_type = 'cuda'
@@ -193,275 +193,95 @@ def abnativ_scoring(model_type: str, fp_fa_or_seq: str, batch_size: int=128, mea
     fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
                          'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt')}
 
-    # Create folder is not existing
-    flag_existing_folder = True
-    if not os.path.exists(output_dir):
+    # Create folder if not existing
+    if not os.path.exists(output_dir) and is_plotting_profiles:
         os.makedirs(output_dir)
-        flag_existing_folder=False
-
-    # Write a temp fasta file for a single seq
-    if not os.path.isfile(fp_fa_or_seq):
-        if is_protein(fp_fa_or_seq, alphabet):
-            fp_fa = os.path.join(output_dir, f'{output_id}_temp_1seq.fa')
-            with open(fp_fa, 'w') as tmp_1fa:
-                    tmp_1fa.write('>single_seq\n')
-                    tmp_1fa.write(fp_fa_or_seq + '\n')
-        else:
-            raise Exception(f'Can not find the input file {fp_fa_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
-    else:
-        fp_fa = fp_fa_or_seq
 
     ## ALIGNMENT ##
     if do_align:
-        if verbose: print(f'\n### ANARCI alignment of {fp_fa_or_seq}###\n')
-        VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(fp_fa, isVHH=is_VHH, verbose=verbose)
-        VH.add(VK)
-        VH.add(VL)
-        if len(VH)==0:
-            raise Exception(f'All sequences have been discarded during alignement.')
-        # Saving aligned sequences in a fasta file
-        fp_aligned_fa = os.path.join(output_dir, f'{output_id}_temp_al_seqs.fa')
-        VH.Print(fp_aligned_fa, print_header_definition_files=False)
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al)
+        recs = VH.to_recs()
+        recs.extend(VK.to_recs())
+        recs.extend(VL.to_recs())
+        list_ids = [rec.id for rec in recs]
+        list_al_seqs = [str(rec.seq) for rec in recs]
     else:
-        fp_aligned_fa = fp_fa
+        list_al_seqs = list_seqs
+        for k, al_seq in enumerate(list_al_seqs):
+            if len(al_seq)!=149:
+                raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
+
+    list_seqs = [seq.replace('-','') for seq in list_al_seqs]
 
     ## MODEL LOADING ##
     if model_type not in fr_trained_models.keys():
         try:
-            if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
+            if verbose: print(f'\n### AbNatiV scoring of {output_id} from checkpoint {model_type} ###\n')
             loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device)
             name_type = 'Custom'
         except:
             print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
 
     else:
-        if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {fp_fa_or_seq} ###\n')
+        if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {output_id} ###\n')
         loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
         name_type = model_type
 
     loaded_model.eval()
-    loader = data_loader_masking_bert_onehot_fasta(fp_aligned_fa, batch_size, perc_masked_residues=0, is_masking=False)
-
-    # Save ids with aligned seqs and original sequences
-    list_ids, list_seqs, list_al_seqs = list(), list(), list()
-    original_seqs = SeqIO.to_dict(SeqIO.parse(fp_fa, 'fasta'))
-    for record in SeqIO.parse(fp_aligned_fa, 'fasta'):
-        id = record.id
-        seq = str(original_seqs[id].seq)
-        list_ids.append(id)
-        list_seqs.append(seq)
-        if do_align:
-            al_seq = str(record.seq)
-            if len(al_seq)!=149:
-                raise Exception(f'Sequence {id} is too short (length={len(al_seq)}<149), make sure all sequences are aligned on the AHo numbering.')
-            list_al_seqs.append(al_seq)
+    loader = data_loader_masking_bert_onehot(list_al_seqs, batch_size, perc_masked_residues=0, is_masking=False)
 
     nb_of_iterations = math.ceil(len(list_ids)/batch_size)
 
     scored_data_dict_mean = defaultdict(list)
-    scored_data_dict_mean.update({'seq_id': list_ids, 'input_seq': list_seqs})
-    if do_align:
-        scored_data_dict_mean.update({'aligned_seq': list_al_seqs})
+    scored_data_dict_mean.update({'seq_id': list_ids, 'input_seq': list_seqs, 'aligned_seq': list_al_seqs})
 
     scored_data_dict_profile = defaultdict(list)
 
     ## MODEL EVALUATION ##
-    try:
-        for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
-            batch = [s_data.to(device) for s_data in batch]
-            output_abnativ = loaded_model(batch)
+    for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
+        batch = [s_data.to(device) for s_data in batch]
+        output_abnativ = loaded_model(batch)
 
-            # Sequence-level scores
-            humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(149), model_type)
-            cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices, model_type)
-            cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices, model_type)
-            cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, model_type)
-            fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, model_type)
+        # Sequence-level scores
+        humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(149), model_type)
+        cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices, model_type)
+        cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices, model_type)
+        cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, model_type)
+        fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, model_type)
 
-            scored_data_dict_mean[f'AbNatiV {name_type} Score'].extend(humanness_scores)
+        scored_data_dict_mean[f'AbNatiV {name_type} Score'].extend(humanness_scores)
 
-            scored_data_dict_mean[f'AbNatiV CDR1-{name_type} Score'].extend(cdr1_scores)
-            scored_data_dict_mean[f'AbNatiV CDR2-{name_type} Score'].extend(cdr2_scores)
-            scored_data_dict_mean[f'AbNatiV CDR3-{name_type} Score'].extend(cdr3_scores)
-            scored_data_dict_mean[f'AbNatiV FR-{name_type} Score'].extend(fr_scores)
+        scored_data_dict_mean[f'AbNatiV CDR1-{name_type} Score'].extend(cdr1_scores)
+        scored_data_dict_mean[f'AbNatiV CDR2-{name_type} Score'].extend(cdr2_scores)
+        scored_data_dict_mean[f'AbNatiV CDR3-{name_type} Score'].extend(cdr3_scores)
+        scored_data_dict_mean[f'AbNatiV FR-{name_type} Score'].extend(fr_scores)
 
-            # Residue-level scores
-            if not mean_score_only:
-                for k, input in enumerate(output_abnativ['inputs']):
-                    input = input.cpu()
-                    seq_id = list_ids[count*batch_size + k]
-                    res_scores, full_seq = list(), list()
-                    for i, res in enumerate(input):
-                        scored_data_dict_profile['seq_id'].extend([seq_id])
-                        scored_data_dict_profile['AHo position'].extend([i+1])
-                        scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
-                        score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
-                        scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend([score])
-                        res_scores.append(score)
-                        full_seq.append(alphabet[np.argmax(res)])
-                        for n, alpha in enumerate(alphabet):
-                            scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
-                    if is_plotting_profiles:
-                        dir_save = os.path.join(output_dir, f'{output_id}_profiles')
-                        if not os.path.exists(dir_save):
-                            os.makedirs(dir_save)
-                        # Plotting
-                        fig_save_fp = os.path.join(dir_save, f'{seq_id}_abnativ_profile.png')
-                        plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
-    finally:
-        # Remove temporary files
-        if is_protein(fp_fa_or_seq, alphabet): #temp single seq
-            if verbose: print(f'\nAbNatiV {name_type} Score: {humanness_scores[0]}\n')
-            os.remove(fp_fa)
-        if do_align: #temp alignment
-            os.remove(fp_aligned_fa)
-        if not flag_existing_folder and not is_plotting_profiles:
-            os.rmdir(output_dir)
+        # Residue-level scores
+        if not mean_score_only:
+            for k, input in enumerate(output_abnativ['inputs']):
+                input = input.cpu()
+                seq_id = list_ids[count*batch_size + k]
+                res_scores, full_seq = list(), list()
+                for i, res in enumerate(input):
+                    scored_data_dict_profile['seq_id'].extend([seq_id])
+                    scored_data_dict_profile['AHo position'].extend([i+1])
+                    scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
+                    score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
+                    scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend([score])
+                    res_scores.append(score)
+                    full_seq.append(alphabet[np.argmax(res)])
+                    for n, alpha in enumerate(alphabet):
+                        scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
+                if is_plotting_profiles:
+                    dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+                    if not os.path.exists(dir_save):
+                        os.makedirs(dir_save)
+                    # Plotting
+                    fig_save_fp = os.path.join(dir_save, f'{seq_id}_abnativ_profile.png')
+                    plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
 
     return df_mean, df_profile
-
-
-
-def abnativ_embeddings_extraction(model_type: str, fp_fa_or_seq: str, batch_size: int=128,
-                    do_align: bool=True, is_VHH: bool=False,
-                    output_dir: str='temp_abnativ_scoring', output_id: str='antibody', verbose: bool=True) -> dict:
-    '''
-    Infer embedding on a fasta file, or directly a sequence, the AbNatiV loaded model with the
-    selected model type. Returns a dataframe with the scored sequences.
-    Alignement (AHo numbering) is performed if asked. If not asked, the sequences must have been
-    beforehand aligned on the AHo scheme.
-    All files saved within the function are meant to be temporary.
-
-    Parameters
-    ----------
-        - model_type : str
-            e.g., - VH, VHH, VKappa, VLambda (for default AbNatiV trained models),
-                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied)
-        - fp_fa_or_seq : str
-            Filepath to the fasta file with AHo aligned sequences to evaluate or directly an aligned sequence input
-                e.g., 'seqs.fa' or 'QVE-VSS'
-        - batch_size: int
-        - do_align: bool
-            If True, do the alignment with the AHo numbering by ANARCI #Coming update. A column
-            will be added with the aligned_seq
-        - is_VHH: bool
-            If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
-        - output_dir: str
-            Filepath to the folder whre all files are saved
-        - id: str
-            Preffix of all saved files
-        - verbose: bool
-            If False, do not print anything except exceptions and errors
-
-    Returns
-    -------
-        - dict with saved embs
-    '''
-    # Set the device
-    if torch.cuda.is_available():
-        device_type = 'cuda'
-    else:
-        device_type = 'cpu'
-
-    model_dir = PRETRAINED_MODELS_DIR
-
-    fr_trained_models = {'VH': f'{model_dir}/vh_model.ckpt', 'VHH': f'{model_dir}/vhh_model.ckpt',
-                         'VKappa': f'{model_dir}/vkappa_model.ckpt', 'VLambda': f'{model_dir}/vlambda_model.ckpt'}
-
-    # Create folder is not existing
-    flag_existing_folder = True
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-        flag_existing_folder=False
-
-    # Write a temp fasta file for a single seq
-    if not os.path.isfile(fp_fa_or_seq):
-        if is_protein(fp_fa_or_seq, alphabet):
-            fp_fa = os.path.join(output_dir, f'{output_id}_temp_1seq.fa')
-            with open(fp_fa, 'w') as tmp_1fa:
-                    tmp_1fa.write('>single_seq\n')
-                    tmp_1fa.write(fp_fa_or_seq + '\n')
-        else:
-            raise Exception(f'Can not find the input file {fp_fa_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
-    else:
-        fp_fa = fp_fa_or_seq
-
-    ## ALIGNMENT ##
-    if do_align:
-        if verbose: print(f'\n### ANARCI alignment of {fp_fa_or_seq}###\n')
-        VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(fp_fa, isVHH=is_VHH, verbose=verbose)
-        VH.add(VK)
-        VH.add(VL)
-        if len(VH)==0:
-            raise Exception(f'All sequences have been discarded during alignement.')
-        # Saving aligned sequences in a fasta file
-        fp_aligned_fa = os.path.join(output_dir, f'{output_id}_temp_al_seqs.fa')
-        VH.Print(fp_aligned_fa, print_header_definition_files=False)
-    else:
-        fp_aligned_fa = fp_fa
-
-    ## MODEL LOADING ##
-    if model_type not in fr_trained_models.keys():
-        try:
-            if verbose: print(f'\n### AbNatiV scoring of {fp_fa_or_seq} from checkpoint {model_type} ###\n')
-            loaded_model = AbNatiV_Model.load_from_checkpoint(model_type, map_location=device_type)
-            name_type = 'Custom'
-        except:
-            print(f'Cannnot load the checkpoint {model_type}, you might use the default models: VH, VKappa, VLambda, or VHH.')
-
-    else:
-        if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {fp_fa_or_seq} ###\n')
-        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device_type)
-        name_type = model_type
-
-    loaded_model.eval()
-    loader = data_loader_masking_bert_onehot_fasta(fp_aligned_fa, batch_size, perc_masked_residues=0, is_masking=False)
-
-    # Save ids with aligned seqs and original sequences
-    list_ids, list_seqs, list_al_seqs = list(), list(), list()
-    original_seqs = SeqIO.to_dict(SeqIO.parse(fp_fa, 'fasta'))
-    for record in SeqIO.parse(fp_aligned_fa, 'fasta'):
-        id = record.id
-        seq = str(original_seqs[id].seq)
-        list_ids.append(id)
-        list_seqs.append(seq)
-        if do_align:
-            al_seq = str(record.seq)
-            if len(al_seq)!=149:
-                raise Exception(f'Sequence {id} is too short (length={len(al_seq)}<149), make sure all sequences are aligned on the AHo numbering.')
-            list_al_seqs.append(al_seq)
-
-    nb_of_iterations = math.ceil(len(list_ids)/batch_size)
-
-    data_dict_embs = defaultdict(list)
-    data_dict_embs.update({'id': list_ids, 'input_seq': list_seqs})
-
-    ## MODEL EVALUATION ##
-    try:
-        for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
-            output_abnativ = loaded_model(batch)
-            if count==0:
-                for key in output_abnativ:
-                    if key in ['perplexity']:
-                        continue
-                    data_dict_embs[key] = list(output_abnativ[key].detach().numpy())
-            else:
-                for key in output_abnativ:
-                    if key in ['perplexity']:
-                        continue
-                    data_dict_embs[key].extend(list(output_abnativ[key].detach().numpy()))
-
-    finally:
-        # Remove temporary files
-        if is_protein(fp_fa_or_seq, alphabet): #temp single seq
-            os.remove(fp_fa)
-        if do_align: #temp alignment
-            os.remove(fp_aligned_fa)
-        if not flag_existing_folder:
-            os.rmdir(output_dir)
-
-    return data_dict_embs
 

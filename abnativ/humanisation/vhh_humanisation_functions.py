@@ -5,6 +5,8 @@
 # ============================================================================
 
 import os
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
@@ -77,75 +79,69 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', wt_seq, batch_size=1,mean_score_only=False, 
+    seq_records = [SeqRecord(Seq(wt_seq), id='single_seq')]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
         aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
-
-    # Renumber PDB file into AHo numbering, not very robust yet 
+    
     else: 
+        # Renumber PDB file into AHo numbering
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
         try: 
-            renumber_Fv_pdb_file(pdb_file, ch_id, None, scheme='AHo', outfilename=aho_pdb_file)
+            renumber_Fv_pdb_file(pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file)
         except ValueError: 
             print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
                    by writing "None" in the pdb_file option')
 
-    try:
-        # Run AbNatiV humanisation
-        if not is_brute: 
-            fp_hum_fa = os.path.join(seq_dir, f'abnativ_humanised_{name_seq}.fa')
-            with open(fp_hum_fa, 'w') as f:
-                if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## {name_seq} ##\n')
-                id_wt = name_seq + '_abnativ_wt'
-                f.write(f'>{id_wt}\n')
-                f.write(al_wt_seq.replace('-','') + '\n')
+    # Run AbNatiV humanisation
+    if not is_brute: 
+        seq_records = list()
+        if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## {name_seq} ##\n')
+        id_wt = name_seq + '_abnativ_wt'
+        seq_records.append(SeqRecord(Seq(al_wt_seq.replace('-','')), id=id_wt))
 
-                seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, 'VH', True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
-                                                threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, forbidden_mut=forbidden_mut,
-                                                a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
-            
-                id_hum = name_seq + '_abnativ_hum'
-                f.write(f'>{id_hum}\n')
-                f.write(seq_hum + '\n')
+        seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, 'VH', True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
+                                        threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, forbidden_mut=forbidden_mut,
+                                        a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+    
+        id_hum = name_seq + '_abnativ_hum'
+        seq_records.append(SeqRecord(Seq(seq_hum), id=id_hum))
 
-            # Final AbNatiV score and save
-            vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', fp_hum_fa, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-            vhh_abnativ_df_mean, vhh_abnativ_df_profile = abnativ_scoring('VHH', fp_hum_fa, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-            merge_abnativ_df = vh_abnativ_df_mean.merge(vhh_abnativ_df_mean, how='inner')
-            merge_abnativ_df.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_abnativ.csv'))
+        # Final AbNatiV score and save
+        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', seq_records,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vhh_abnativ_df_mean, vhh_abnativ_df_profile = abnativ_scoring('VHH', seq_records, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        merge_abnativ_df = vh_abnativ_df_mean.merge(vhh_abnativ_df_mean, how='inner')
+        merge_abnativ_df.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_abnativ.csv'))
 
-            # Print pap file 
-            dict_all_seqs = {id_wt:wt_seq, id_hum:seq_hum}
-            print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_{name_seq}.pap'), nchar_id=18)
+        # Print pap file 
+        dict_all_seqs = {id_wt:wt_seq, id_hum:seq_hum}
+        print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_{name_seq}.pap'), nchar_id=18)
 
-            # Model WT/HUM structures
-            if pdb_file is not None : 
-                pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir)
-            else:
-                pred_pdb_file, pred_ch_id = aho_pdb_file, ch_id
-            predict_struct_vhh(seq_hum, id_hum, pdb_dir)
-            
-            print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + '_pred_pdb')
-
-            if pdb_file is not None:
-                try:
-                    print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pdb_file, ch_id, pdb_dir, name_seq + '_real_pdb')
-                except:
-                    print('Could not print the chimera code for the real pdb. To be adressed.')
-
+        # Model WT/HUM structures
+        if pdb_file is not None : 
+            pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir)
         else:
-            # Run Brute force optimisation
-            if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## {name_seq} ##\n')
-            humanise_exhaustive_sampling(al_wt_seq.replace('-',''),'VH', True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
-                                      threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh, forbidden_mut,
-                                      seq_ref, name_seq_ref)
+            pred_pdb_file, pred_ch_id = aho_pdb_file, ch_id
 
+        predict_struct_vhh(seq_hum, id_hum, pdb_dir)
+        print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + '_pred_pdb')
 
-    finally: 
-        if pdb_file is not None: os.remove(aho_pdb_file)
+        if pdb_file is not None:
+            try:
+                print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pdb_file, ch_id, pdb_dir, name_seq + '_real_pdb')
+            except:
+                print('Could not print the chimera code for the real pdb. To be adressed.')
+
+    else:
+        # Run Brute force optimisation
+        if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## {name_seq} ##\n')
+        humanise_exhaustive_sampling(al_wt_seq.replace('-',''),'VH', True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
+                                    threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh, forbidden_mut,
+                                    seq_ref, name_seq_ref)
+
 
 

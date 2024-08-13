@@ -5,8 +5,14 @@
 # ============================================================================
 
 from .model.scoring_functions import abnativ_scoring
+from .model.onehotencoder import alphabet
 import argparse
 import os
+
+from .model.utils import is_protein
+from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 
 from .update import PRETRAINED_MODELS_DIR
 
@@ -21,8 +27,21 @@ def run(args: argparse.Namespace):
 
     ## DATA SCORING ##
     batch_size = 128
-    abnativ_df_mean, abnativ_df_profile = abnativ_scoring(args.nativeness_type, args.input_filepath_or_seq, batch_size, args.mean_score_only,
-                                                          args.do_align, args.is_VHH, args.is_plotting_profiles, args.output_directory, args.output_id)
+
+    # Load the fasta file
+    if os.path.isfile(args.input_filepath_or_seq):
+        seq_records =  list(SeqIO.parse(args.input_filepath_or_seq, 'fasta'))
+
+    # If just   
+    elif is_protein(args.input_filepath_or_seq, alphabet):
+        seq_records = [SeqRecord(Seq(args.input_filepath_or_seq), id='single_seq')]
+
+    else: raise Exception(f'Can not find the input file {args.input_filepath_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')
+
+
+    abnativ_df_mean, abnativ_df_profile = abnativ_scoring(args.nativeness_type, seq_records, batch_size, args.mean_score_only,
+                                                          args.do_align, args.is_VHH, args.is_plotting_profiles, args.output_directory, args.output_id,
+                                                          run_parall_al=args.npcu)
 
     ## DATA SAVING ##
     print(f'\n-> Scores being saved in {args.output_directory}\n')

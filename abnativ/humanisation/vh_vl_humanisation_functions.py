@@ -6,14 +6,15 @@
 
 import os
 
-from ..model.alignment.align_and_clean import anarci_alignments_of_Fv_sequences
+from ..model.alignment.mybio import anarci_alignments_of_Fv_sequences_perlist
 from ..model.onehotencoder import alphabet
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
 from ..model.scoring_functions import abnativ_scoring, fr_aho_indices
 
 from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, print_chimera_mutations_code, predict_struct_vh_vl
-
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 
 
 def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
@@ -76,11 +77,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
     # Find Fv chain type
-    fp_light_fa = os.path.join(seq_dir, f'temp_light_1seq.fa')
-    with open(fp_light_fa, 'w') as tmp_1fa:
-            tmp_1fa.write('>single_seq\n')
-            tmp_1fa.write(vl_wt_seq + '\n')
-    VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(fp_light_fa, isVHH=False, verbose=False)
+    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_perlist([vl_wt_seq], ['light_chain'], isVHH=False, verbose=False)
 
     if len(VK)>0:
         light_Fv_type = 'VKappa'
@@ -90,20 +87,22 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         raise ValueError(f'Could not compute automtically the light_Fv_type (VKappa, VLambda) of the input light sequence')
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', vh_wt_seq, batch_size=1,mean_score_only=False, 
+    seq_records = [SeqRecord(Seq(vh_wt_seq), id='single_seq_vh')]
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vh_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
-    wt_vl_seq_abnativ_df, wt_vl_profile_abnativ_df = abnativ_scoring(light_Fv_type, vl_wt_seq, batch_size=1,mean_score_only=False, 
+    seq_records = [SeqRecord(Seq(vl_wt_seq), id='single_seq_vl')]
+    wt_vl_seq_abnativ_df, wt_vl_profile_abnativ_df = abnativ_scoring(light_Fv_type, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vl_wt_seq = ''.join(wt_vl_seq_abnativ_df['aligned_seq'])
 
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
         aho_pdb_file, ch_id_vh, ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
-
-    # Renumber PDB file into AHo numbering, not very robust yet 
+    
     else: 
+        # Renumber PDB file into AHo numbering
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
         try: 
             renumber_Fv_pdb_file(pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file)
@@ -111,82 +110,72 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
             print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
                    by writing "None" in the pdb_file option')
 
-    try:
-        # Run AbNatiV humanisation
-        if not is_brute: 
-            fp_vh_hum_fa = os.path.join(seq_dir, f'abnativ_humanised_heavy_{name_seq}.fa')
-            with open(fp_vh_hum_fa, 'w') as f:
-                if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-                id_vh_wt = name_seq + '_abnativ_heavy_wt'
-                f.write(f'>{id_vh_wt}\n')
-                f.write(al_vh_wt_seq.replace('-','') + '\n')
+    # Run AbNatiV humanisation
+    if not is_brute: 
+        # HEAVY HUMANISATION
+        seq_records_vh = list()
+        if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
 
-                vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
-                                                threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
-                                                
-                
-                id_vh_hum = name_seq + '_abnativ_heavy_hum'
-                f.write(f'>{id_vh_hum}\n')
-                f.write(vh_seq_hum + '\n')
+        id_vh_wt = name_seq + '_abnativ_heavy_wt'
+        seq_records_vh.append(SeqRecord(Seq(al_vh_wt_seq.replace('-','')), id=id_vh_wt))
 
-            fp_vl_hum_fa = os.path.join(seq_dir, f'abnativ_humanised_light_{name_seq}.fa') 
-            with open(fp_vl_hum_fa, 'w') as f:
-                if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-                id_vl_wt = name_seq + '_abnativ_light_wt'
-                f.write(f'>{id_vl_wt}\n')
-                f.write(al_vl_wt_seq.replace('-','') + '\n')
-                
-                vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
-                                                threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
-                
-                id_vl_hum = name_seq + '_abnativ_light_hum'
-                f.write(f'>{id_vl_hum}\n')
-                f.write(vl_seq_hum + '\n')
-            
+        vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
+                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+                                        
+        id_vh_hum = name_seq + '_abnativ_heavy_hum'
+        seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=id_vh_hum))
 
-            # Final AbNatiV score and save
-            vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', fp_vh_hum_fa, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-            vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(light_Fv_type, fp_vl_hum_fa, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        # LIGHT HUMANISATION
+        seq_records_vl = list()
+        if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
 
-            vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ.csv'))
-            vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_light_abnativ.csv'))
+        id_vl_wt = name_seq + '_abnativ_light_wt'
+        seq_records_vl.append(SeqRecord(Seq(al_vl_wt_seq.replace('-','')), id=id_vl_wt))
+        
+        vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
+                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+        
+        id_vl_hum = name_seq + '_abnativ_light_hum'
+        seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=id_vl_hum))
 
-            # Print pap file 
-            dict_all_seqs = {id_vh_wt:al_vh_wt_seq.replace('-',''), id_vh_hum:vh_seq_hum}
-            print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_heavy_{name_seq}.pap'), nchar_id=18)
+        # Final AbNatiV score and save
+        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(light_Fv_type, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
 
-            dict_all_seqs = {id_vl_wt:al_vl_wt_seq.replace('-',''), id_vl_hum:vl_seq_hum}
-            print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_light_{name_seq}.pap'), nchar_id=18)
+        vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ.csv'))
+        vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_light_abnativ.csv'))
 
-            # Model WT/HUM structures
-            if pdb_file is not None : 
-                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
-            else:
-                pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
+        # Print pap file 
+        dict_all_seqs = {id_vh_wt:al_vh_wt_seq.replace('-',''), id_vh_hum:vh_seq_hum}
+        print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_heavy_{name_seq}.pap'), nchar_id=18)
 
-            predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir)
-            print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
-            print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
+        dict_all_seqs = {id_vl_wt:al_vl_wt_seq.replace('-',''), id_vl_hum:vl_seq_hum}
+        print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_light_{name_seq}.pap'), nchar_id=18)
 
-            if pdb_file is not None:
-                try:
-                    print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pdb_file, ch_id_vh, pdb_dir, name_seq + '_real_heavy_pdb')
-                    print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pdb_file, ch_id_vl, pdb_dir, name_seq + '_real_light_pdb')
-                except:
-                    print('Could not print the chimera code for the real pdb. To be adressed.')
-
+        # Model WT/HUM structures
+        if pdb_file is not None : 
+            pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
         else:
-            # Run Brute force optimisation
-            if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-            humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
-                                      threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
-            
-            if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-            humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
-                                      threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+            pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
 
-    finally: 
-        if pdb_file is not None: os.remove(aho_pdb_file)
-        os.remove(fp_light_fa)
+        predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir)
+        print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
+        print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
 
+        if pdb_file is not None:
+            try:
+                print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pdb_file, ch_id_vh, pdb_dir, name_seq + '_real_heavy_pdb')
+                print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pdb_file, ch_id_vl, pdb_dir, name_seq + '_real_light_pdb')
+            except:
+                print('Could not print the chimera code for the real pdb. To be adressed.')
+
+    else:
+        # Run Brute force optimisation
+        if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
+        humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+        
+        if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
+        humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
 
