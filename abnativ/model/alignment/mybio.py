@@ -5705,32 +5705,34 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
 
     if run_parallel :
         ncpu=None
-        if type(run_parallel) is int : ncpu=run_parallel
-        _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences RUNNING PARALLEL\n')
-        sys.stdout.flush()
-        add_to_start_of_name=False
-        results = pool_on_chunks(anarci_alignments_of_Fv_sequences_iter, seq_records, ncpu=ncpu, dont_change_header=dont_change_header, 
-                                 scheme=scheme, isVHH=isVHH, clean=clean, minimum_added=minimum_added, nb_N_gaps=nb_N_gaps,
-                                      add_Nterm_missing=add_Nterm_missing, add_C_term_missing_VH=add_C_term_missing_VH, add_C_term_missing_VKappa=add_C_term_missing_VKappa, 
-                                      add_C_term_missing_VLambda=add_C_term_missing_VLambda, check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign,  
-                                      verbose=verbose,  run_parallel=False)
-        VH=None
-        failed,mischtype=[],[]
-        for j in sorted(results) :
-            if VH is None : 
-                VH,VK,VL, f,m = results[j]
-            else :
-                if add_to_start_of_name :
-                    addtoname=str(j)+'_'
-                else : addtoname=''
-                VH.add(results[j][0], add_to_start_of_name=addtoname )
-                VK.add(results[j][1], add_to_start_of_name=addtoname )
-                VL.add(results[j][2], add_to_start_of_name=addtoname )
-                failed += [ addtoname+str(fk) for fk in results[j][3] ]
-                mischtype += [ addtoname+str(fk) for fk in results[j][4] ]
-        _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences Run_parallel FINISHED processed %d sequences given as input\n len(alH)=%d (%.2lf %%) len(alK)=%d (%.2lf %%) len(alL)=%d (%.2lf %%) len(failed)=%d (%.2lf %%) len(mischtype)=%d (%.2lf %%) [percents may not sum to 100 if check_duplicates (%s)]\n\n' %(len(seq_records),len(VH),len(VH)*100./len(seq_records),len(VK),len(VK)*100./len(seq_records),len(VL),len(VL)*100./len(seq_records),len(failed),len(failed)*100./len(seq_records),len(mischtype),len(mischtype)*100./len(seq_records),str(check_duplicates)))
-        sys.stdout.flush()
-        return VH,VK,VL, failed,mischtype
+        if type(run_parallel) is int : 
+            ncpu=run_parallel
+        if ncpu!=1:
+            _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences RUNNING PARALLEL\n')
+            sys.stdout.flush()
+            add_to_start_of_name=False
+            results = pool_on_chunks(anarci_alignments_of_Fv_sequences_iter, seq_records, ncpu=ncpu, dont_change_header=dont_change_header, 
+                                    scheme=scheme, isVHH=isVHH, clean=clean, minimum_added=minimum_added, nb_N_gaps=nb_N_gaps,
+                                        add_Nterm_missing=add_Nterm_missing, add_C_term_missing_VH=add_C_term_missing_VH, add_C_term_missing_VKappa=add_C_term_missing_VKappa, 
+                                        add_C_term_missing_VLambda=add_C_term_missing_VLambda, check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign,  
+                                        verbose=verbose,  run_parallel=False)
+            VH=None
+            failed,mischtype=[],[]
+            for j in sorted(results) :
+                if VH is None : 
+                    VH,VK,VL, f,m = results[j]
+                else :
+                    if add_to_start_of_name :
+                        addtoname=str(j)+'_'
+                    else : addtoname=''
+                    VH.add(results[j][0], add_to_start_of_name=addtoname )
+                    VK.add(results[j][1], add_to_start_of_name=addtoname )
+                    VL.add(results[j][2], add_to_start_of_name=addtoname )
+                    failed += [ addtoname+str(fk) for fk in results[j][3] ]
+                    mischtype += [ addtoname+str(fk) for fk in results[j][4] ]
+            _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences Run_parallel FINISHED processed %d sequences given as input\n len(alH)=%d (%.2lf %%) len(alK)=%d (%.2lf %%) len(alL)=%d (%.2lf %%) len(failed)=%d (%.2lf %%) len(mischtype)=%d (%.2lf %%) [percents may not sum to 100 if check_duplicates (%s)]\n\n' %(len(seq_records),len(VH),len(VH)*100./len(seq_records),len(VK),len(VK)*100./len(seq_records),len(VL),len(VL)*100./len(seq_records),len(failed),len(failed)*100./len(seq_records),len(mischtype),len(mischtype)*100./len(seq_records),str(check_duplicates)))
+            sys.stdout.flush()
+            return VH,VK,VL, failed,mischtype
 
     # start run
     VH=Anarci_alignment(seed=seed,scheme=scheme,chain_type='H',isVHH=isVHH)
@@ -5866,7 +5868,8 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
 
     # Heavy 
     vh_seq = polymer[H].sequenceOK
-    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter([vh_seq], ['vh_seq'], isVHH=is_VHH, verbose=False)
+    seq_records = [SeqRecord(Seq(vh_seq), id='vh_seq')]
+    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False)
     recs = VH.to_recs()
     al_seq = str(recs[0].seq)
     

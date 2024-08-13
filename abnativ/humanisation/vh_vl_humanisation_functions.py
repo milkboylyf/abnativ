@@ -6,7 +6,7 @@
 
 import os
 
-from ..model.alignment.mybio import anarci_alignments_of_Fv_sequences_perlist
+from ..model.alignment.mybio import anarci_alignments_of_Fv_sequences_iter
 from ..model.onehotencoder import alphabet
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
@@ -77,7 +77,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
     # Find Fv chain type
-    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_perlist([vl_wt_seq], ['light_chain'], isVHH=False, verbose=False)
+    seq_records = [SeqRecord(Seq(vl_wt_seq), id='light_chain')]
+    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
 
     if len(VK)>0:
         light_Fv_type = 'VKappa'

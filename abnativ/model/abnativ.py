@@ -184,6 +184,8 @@ class AbNatiV_Model(pl.LightningModule):
     self.learning_rate = hparams['learning_rate']
     self.save_hyperparameters()
 
+    self.validation_step_outputs = []
+
 
   def forward(self, data) -> dict:
     inputs = data[:][0][:][:]
@@ -236,22 +238,22 @@ class AbNatiV_Model(pl.LightningModule):
 
   def validation_step(self, batch, batch_idx) -> dict:
     model_output = self(batch)
-    return {'val_loss': torch.mean(model_output['loss_pbe']), 'model_output': model_output}
+    self.validation_step_outputs.append(model_output)
+    return 
 
-  def validation_epoch_end(self, outputs) -> dict:
+  def on_validation_epoch_end(self) -> dict:
 
-    val_losses = torch.Tensor([out['val_loss'] for out in outputs])
+    val_losses = torch.Tensor([ torch.mean(out['loss_pbe']) for out in self.validation_step_outputs])
     total_val_loss = torch.mean(val_losses)
     self.log('val_loss', total_val_loss, on_epoch=True, logger=True)
 
-    val_accuracies = torch.Tensor([torch.mean(out['model_output']['recon_error_pbe']) for out in outputs])
+    val_accuracies = torch.Tensor([torch.mean(out['recon_error_pbe']) for out in self.validation_step_outputs])
     total_val_accuracy = torch.mean(val_accuracies)
     self.log('val_nmse_accuracy', total_val_accuracy, on_epoch=True, logger=True)
 
-    val_perplexities = torch.Tensor([out['model_output']['perplexity'] for out in outputs])
+    val_perplexities = torch.Tensor([out['perplexity'] for out in self.validation_step_outputs])
     total_val_perplexity = torch.mean(val_perplexities)
     self.log('val_perplexity', total_val_perplexity, on_epoch=True, logger=True)
     
-    return {'val_loss': total_val_loss, 'val_nmse_accuracy': total_val_accuracy, 'val_perplexity': total_val_perplexity}
-
+    return
 

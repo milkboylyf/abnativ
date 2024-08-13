@@ -41,7 +41,7 @@ def run(args: argparse.Namespace):
 
     abnativ_df_mean, abnativ_df_profile = abnativ_scoring(args.nativeness_type, seq_records, batch_size, args.mean_score_only,
                                                           args.do_align, args.is_VHH, args.is_plotting_profiles, args.output_directory, args.output_id,
-                                                          run_parall_al=args.npcu)
+                                                          run_parall_al=args.ncpu)
 
     ## DATA SAVING ##
     print(f'\n-> Scores being saved in {args.output_directory}\n')

@@ -206,7 +206,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
         list_ids = [rec.id for rec in recs]
         list_al_seqs = [str(rec.seq) for rec in recs]
     else:
-        list_al_seqs = list_seqs
+        list_al_seqs = [str(rec.seq) for rec in seq_records]
+        list_ids = [rec.id for rec in seq_records]
         for k, al_seq in enumerate(list_al_seqs):
             if len(al_seq)!=149:
                 raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
@@ -277,7 +278,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
                     if not os.path.exists(dir_save):
                         os.makedirs(dir_save)
                     # Plotting
-                    fig_save_fp = os.path.join(dir_save, f'{seq_id}_abnativ_profile.png')
+                    clean_seq_id = seq_id.replace('/','_')
+                    fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
                     plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)

@@ -10,45 +10,9 @@ import math
 import random
 import pandas as pd
 from pandas.api.types import CategoricalDtype
-
-from Bio import SeqIO
 import torch
 
 alphabet = ['A', 'C', 'D', 'E', 'F', 'G','H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y', '-']
-
-def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_masked_residues: float, 
-                                          is_masking: bool) -> torch.utils.data.DataLoader:
-    ''' 
-    Generate a Torch dataloader iterator from fp_data.
-
-    Parameters
-    ----------
-    fp_data: str
-        Filepath to the fasta file with the sequences of interest.
-    batch_size: int
-    perc_masked_residues: float
-        Ratio of residues to apply the BERT masking on (between 0 and 1).
-    is_masking: bool
-
-    '''
-    iterator = IterableMaskingBertOnehotDatasetFasta(fp_data, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
-    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0, shuffle=is_masking)
-    return loader 
-
-class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
-    '''
-    BERT-style masking onehot generator for all sequences given a fasta file.
-    '''
-    def __init__(self, fp_seq='path.fa', perc_masked_residues=0.0, is_masking=False):
-        self.fp_seq = fp_seq
-        self.perc_masked_residues = perc_masked_residues
-        self.is_masking = is_masking
-
-    def __iter__(self) -> torch.utils.data.IterableDataset:
-        for record in SeqIO.parse(self.fp_seq, 'fasta'):
-            if len(str(record.seq))!=149:
-                raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
-            yield torch_masking_BERT_onehot(str(record.seq),perc_masked_residues=self.perc_masked_residues,is_masking=self.is_masking)
 
 def data_loader_masking_bert_onehot(list_seqs: list, batch_size: int, perc_masked_residues: float, 
                                           is_masking: bool) -> torch.utils.data.DataLoader:
@@ -66,9 +30,8 @@ def data_loader_masking_bert_onehot(list_seqs: list, batch_size: int, perc_maske
 
     '''
     iterator = IterableMaskingBertOnehotDataset(list_seqs, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
-    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0, shuffle=is_masking)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0)
     return loader 
-
 
 class IterableMaskingBertOnehotDataset(torch.utils.data.IterableDataset):
     '''

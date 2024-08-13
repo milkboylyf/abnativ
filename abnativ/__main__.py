@@ -73,11 +73,10 @@ def main():
     train_parser.add_argument('-mn', '--model_name', help='Name of the model to save checkpoints in', type=str,
                         default='abnativ_v2')
 
-    train_parser.add_argument('-rn', '--run_name', help='Name of the run to log in Pytorch Lightning', type=str,
-                        default='abnativ_v2')
-
     train_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before training. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
+    
+    train_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
 
     train_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment/ \
                               It is more suitable when aligning nanobody sequences', action="store_true")
@@ -108,6 +107,8 @@ def main():
 
     score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
+    
+    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
 
     score_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment. \
                               It is more suitable when aligning nanobody sequences', action="store_true")
@@ -157,7 +158,7 @@ def main():
 
     hum_vhh_parser.add_argument('-ch', '--ch_id', help='PDB chain id of the nanobody of interest. If -pdb is None, it does not matter', type=str,
                               default='H')
-
+    
     hum_vhh_parser.set_defaults(func=lambda args: vhh_humanisation.run(args))
 
     # VH_VL HUMANISATION
@@ -195,7 +196,7 @@ def main():
 
     hum_vh_vl_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
                               default='L')
-
+    
     hum_vh_vl_parser.set_defaults(func=lambda args: vh_vl_humanisation.run(args))
 
     args = parser.parse_args()
