@@ -114,32 +114,31 @@ NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo 
     <summary>See <strong>abnativ score</strong> command line description</summary>
 
 ```
-abnativ score [-h] [-nat NATIVENESS_TYPE] [-mean] [-i INPUT_FILEPATH_OR_SEQ] [-odir OUTPUT_DIRECTORY] [-oid OUTPUT_ID]
-                     [-align] [-isVHH] [-plot]
+abnativ score [-h] [-nat NATIVENESS_TYPE] [-mean] [-i INPUT_FILEPATH_OR_SEQ] [-odir OUTPUT_DIRECTORY] [-oid OUTPUT_ID] [-align] [-ncpu NCPU] [-isVHH] [-plot]
 
 Use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
 
 optional arguments:
   -h, --help            show this help message and exit
   -nat NATIVENESS_TYPE, --nativeness_type NATIVENESS_TYPE
-                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, otherwise add directly
-                        the path to your own AbNatiV trained checkpoint .ckpt (default: VH)
+                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, otherwise add directly the path to your own AbNatiV trained
+                        checkpoint .ckpt (default: VH)
   -mean, --mean_score_only
-                        Generate only a file with a score per sequence. If not, generate a second file with a nativeness score
-                        per position with a probability score for each aa at each position. (default: False)
+                        Generate only a file with a score per sequence. If not, generate a second file with a nativeness score per positin with a probability
+                        score for each aa at each position. (default: False)
   -i INPUT_FILEPATH_OR_SEQ, --input_filepath_or_seq INPUT_FILEPATH_OR_SEQ
                         Filepath to the fasta file .fa to score or directly a single string sequence (default: to_score.fa)
   -odir OUTPUT_DIRECTORY, --output_directory OUTPUT_DIRECTORY
                         Filepath of the folder where all files are saved (default: abnativ_scoring)
   -oid OUTPUT_ID, --output_id OUTPUT_ID
-                        Prefix of all the saved filenames (default: antibody_vh)
-  -align, --do_align    Do the alignment and the cleaning of the given sequences before scoring. This step can takes a lot of
-                        time if the number of sequences is huge. (default: False)
-  -isVHH, --is_VHH      Considers the VHH seed for the alignment. It is more suitable when aligning nanobody sequences
-                        (default: False)
+                        Prefix of all the saved filenames (e.g., name sequence) (default: antibody_vh)
+  -align, --do_align    Do the alignment and the cleaning of the given sequences before scoring. This step can takes a lot of time if the number of sequences is
+                        huge. (default: False)
+  -ncpu NCPU, --ncpu NCPU
+                        If ncpu>1 will parallelise the algnment process (default: 1)
+  -isVHH, --is_VHH      Considers the VHH seed for the alignment. It is more suitable when aligning nanobody sequences (default: False)
   -plot, --is_plotting_profiles
-                        Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.
-                        (default: False)
+                        Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles. (default: False)
 ```
 </details>
 
@@ -153,7 +152,7 @@ Examples of `abnativ score` usage:
 # Align and Compute the AbNatiV VH-humanness scores (sequence and residue levels) for a set of sequences in a fasta file
 # In directory test/test_scoring are saved test_vh_abnativ_seq_scores.csv and test_vh_abnativ_res_scores.csv
 # Profile figures are saved in test/test_vh_profiles for each sequence
-abnativ score -nat VH -i test/4_heavy_sequences.fa -odir test/test_results2 -oid test_vh -align -plot
+abnativ score -nat VH -i test/4_heavy_sequences.fa -odir test/test_results2 -oid test_vh -align -ncpu 4
 
 # For one single sequence
 abnativ score -nat VH -i EIQLVQSGPELKQPGETVRISCKASGYTFTNYGMNWVKQAPGKGLKWMGWINTYTGEPTYAADFKRRFTFSLETSASTAYLQISNLKNDDTATYFCAKYPHYYGSSHWYFDVWGAGTTVTVSS -odir test/test_results2 -oid test_single_vh -align -plot
@@ -164,16 +163,17 @@ If you want to use your own trained model for scoring (see bellow `abnativ train
 
 ```bash
 # Align and nativeness scoring from a custom retrained AbNatiV model
-abnativ score -nat my_trained_model.ckpt -i test/4_heavy_sequences.fa -odir test -oid test_vh -align
+abnativ score -nat my_trained_model.ckpt -i test/4_heavy_sequences.fa -odir test -oid test_vh -align -ncpu 4
 ```
 
-Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. For instance:
+Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. It takes as inputs a list of SeqRecords (seq_records, see BioPython). For instance:
 
 ```bash
 from abnativ.model.scoring_functions import abnativ_scoring
 
-abnativ_scores_df = abnativ_scoring(model_type='VH', fp_fa_or_seq='test/4_heavy_sequences.fa', batch_size=128,
-                                    mean_score_only=False, do_align=True, is_VHH=False, output_dir='test', output_id='test_vh')
+abnativ_scores_df = abnativ_scoring(model_type='VH',seq_records=seq_records, batch_size=128,
+                                    mean_score_only=False, do_align=True, is_VHH=False, output_dir='test', 
+                                    output_id='test_vh', run_parall_al=4)
 ```
 
 ### 2 - Humanisation of Fv sequences (nanobodies and paired VH/VL Fv sequences)
@@ -318,7 +318,7 @@ To train AbNativ on a custom input dataset of antibody sequences, use the `abnat
 
 ```
 abnativ train [-h] [-tr TRAIN_FILEPATH] [-va VAL_FILEPATH] [-hp HPARAMS] [-mn MODEL_NAME] [-rn RUN_NAME] [-align]
-                     [-isVHH]
+                     [-isVHH] [-ncpu NCPU]
 
 Train AbNatiV on a new input dataset of antibody sequences
 
@@ -332,10 +332,10 @@ optional arguments:
                         Filepath to the hyperparameter dictionary .yml (default: hparams.yml)
   -mn MODEL_NAME, --model_name MODEL_NAME
                         Name of the model to save checkpoints in (default: abnativ_v2)
-  -rn RUN_NAME, --run_name RUN_NAME
-                        Name of the run to log in Pytorch Lightning (default: abnativ_v2)
   -align, --do_align    Do the alignment and the cleaning of the given sequences before training. This step can takes a lot of
                         time if the number of sequences is huge. (default: False)
+  -ncpu NCPU, --ncpu NCPU
+                        If ncpu>1 will parallelise the algnment process (default: 1)
   -isVHH, --is_VHH      Considers the VHH seed for the alignment/ It is more suitable when aligning nanobody sequences
                         (default: False)
 ```
@@ -346,7 +346,7 @@ Example of usage of `abnativ train`:
 
 ```bash
 # Train.
-abnativ train -tr train_sequences.fa -va val_sequences.fa -hp hparams.yml -mn model_name -rn run_name -align
+abnativ train -tr train_sequences.fa -va val_sequences.fa -hp hparams.yml -mn model_name -align -ncpu 4
 ```
 
 The hyperparameters need to be provided under a YAML file (see `test/hparams.yml`), such as:
@@ -358,7 +358,7 @@ learning_rate: 4.0e-05
 ```
 
 Every epoch of the training will be saved in `./checkpoints/<model_name>` and the logs in `./mlruns`.
-The Lightning Pytorch logging can be monitored running `mlflow ui` (see MLflow documentation: https://mlflow.org/docs/1.0.0/tracking.html).
+The Lightning Pytorch logging is monitored with Weights and Biases (wandb) (see WandB documentation: https://wandb.ai/site).
 
 ## Issues
 
