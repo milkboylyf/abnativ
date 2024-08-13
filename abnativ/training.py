@@ -65,7 +65,6 @@ def run(args: argparse.Namespace):
 
       ## TRAINING ##
       # Logging
-      # logger = MLFlowLogger(experiment_name=args.model_name, run_name=args.run_name)
       logger =  WandbLogger(project=args.model_name, name=hparams['run_name'], log_model=False)
 
       # Checkpointing
