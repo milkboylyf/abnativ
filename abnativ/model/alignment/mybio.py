@@ -5786,7 +5786,7 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
     return VH,VK,VL,failed,mischtype
 
 
-def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = True, nb_N_gaps: int=1,
+def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = False, nb_N_gaps: int=1,
                                       add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=False,  verbose: bool=True,
                                        run_parallel:int=False) :
     '''
@@ -5843,7 +5843,7 @@ def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_cha
 
     seq_records =  list(SeqIO.parse(fp_fasta, 'fasta'))
     VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, seed=seed, dont_change_header=dont_change_header, scheme=scheme, isVHH=isVHH, 
-                                                                       clean=clean, minimum_added=minimum_added, nb_N_gaps=nb_N_gaps, add_C_term_missing_VH=add_C_term_missing_VH, 
+                                                                       clean=clean, minimum_added=minimum_added, check_AHo_CDR_gaps=check_AHo_CDR_gaps, nb_N_gaps=nb_N_gaps, add_C_term_missing_VH=add_C_term_missing_VH, 
                                                                        add_C_term_missing_VKappa=add_C_term_missing_VKappa, add_C_term_missing_VLambda=add_C_term_missing_VLambda, 
                                                                        check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign, verbose=verbose, run_parallel=run_parallel)
 
