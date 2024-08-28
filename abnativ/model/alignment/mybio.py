@@ -5710,6 +5710,7 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
         if type(run_parallel) is int : 
             ncpu=run_parallel
         if ncpu!=1:
+            if ncpu>len(seq_records): ncpu = len(seq_records)
             _=sys.stdout.write('\n anarci_alignments_of_Fv_sequences RUNNING PARALLEL\n')
             sys.stdout.flush()
             add_to_start_of_name=False
