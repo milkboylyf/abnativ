@@ -5643,7 +5643,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     
     return Md
 
-def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, nb_N_gaps: int=1,
+def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = True, nb_N_gaps: int=1,
                                       add_Nterm_missing = None, add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=False,  verbose: bool=True,
                                       run_parallel:int=False):
     '''
@@ -5668,6 +5668,8 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
             If True, clean sequences based on custom parameters 
         - minimum_added : int
             Minimum size of sequences
+        - check_AHo_CDR_gaps : bool
+            If True, will check the number of gap regions in the CDR1, and if there are two, it will join them in the middle of the CDR1. If more than 2 will discard it. 
         - nb_N_gaps : int
             If not None, allow nb_N_gaps consecutive gap at the N-terminal
         - add_Nterm_missing: int
@@ -5774,17 +5776,17 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
     if clean :
         if len(VK)> 0 :
             if verbose: print("\n- Cleaning Kappa -")
-            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
         if len(VL)> 0 :
             if verbose: print("\n- Cleaning Lambda -")
-            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
         if len(VH)> 0 :
             if verbose: print("\n- Cleaning Heavy -")
-            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=True, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
     return VH,VK,VL,failed,mischtype
 
 
-def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, nb_N_gaps: int=1,
+def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = True, nb_N_gaps: int=1,
                                       add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=False,  verbose: bool=True,
                                        run_parallel:int=False) :
     '''
@@ -5810,6 +5812,8 @@ def anarci_alignments_of_Fv_sequences(fp_fasta: str, seed: bool = True, dont_cha
             If True, clean sequences based on custom parameters 
         - minimum_added : int
             Minimum size of sequences
+        - check_AHo_CDR_gaps : bool
+            If True, will check the number of gap regions in the CDR1, and if there are two, it will join them in the middle of the CDR1. If more than 2 will discard it. 
         - nb_N_gaps : int
             If not None, allow nb_N_gaps consecutive gap at the N-terminal
         - add_C_term_missing_VH : str
