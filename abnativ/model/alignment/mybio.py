@@ -1427,7 +1427,7 @@ def aux_get_antibodyVD_numbers(
         if auto_detect_chain_type:
             return None, None, None, ["failed"], None
         return None, None, None, ["failed"]
-    res_num, map_seq = outa
+    res_num, map_seq = outa      
     chain_type = res_num_all[1]
     warnings = []
     seqind_to_schemnum = OrderedDict()
@@ -2122,32 +2122,29 @@ def clean_anarci_alignment(
                     continue
         # check for AHo CDR1 gaps
         if check_AHo_CDR_gaps :
-# A Bit of work in progress - fixes wrong gap but unclear whether in correct one one aa should be shifted to other side (so correct gap is right at the middle)
+# A Bit of work in progress - fixes wrong gap by merging the first gaps to the last one (most likely to be the region where there should all be together)
 # also only situation observed is for CDR1 where wrong gap is before correct gap, but I wonder if other similar issues in other CDRs may occur
+# If there is only one gap, we put it in the middle
             # index 23 in AHo is after CYS, 42 is first framework after CDR1
             cdrsta,cdrend=23,42
             gap_expected_at_index=34 # would be 35 AHo numbering, middle of gap of CDR1, so when a CDR1 only 1 aa shorter than max should have a gap
             gap_regions = misc.contiguous_regions(numpy.array(al_clean[k][cdrsta:cdrend])=='-')
-            if len(gap_regions) > 1 : # more than one gap opened in CDR1, likely wrong
-                wrong_CDRAHo_gaps+=1
-                if len(gap_regions) > 2 :
-                    if warn:
-                        sys.stderr.write("Skipping %s as check_AHo_CDR_gaps=True but found more than two gap regions in CDR %s\n" % (k, str(''.join(al_clean[k][cdrsta:cdrend]))))
-                    del al_clean[k]
-                    continue
-                elif len(gap_regions[0])<=len(gap_regions[1]) : # wrong gap most likely before correct one (only case observed so far)
-                    al_clean[k][cdrsta+gap_regions[1][0]:cdrsta+gap_regions[1][0]]= ['-']*(gap_regions[0][1]-gap_regions[0][0]) # move to be removed gap(s) to other gap
-                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][1]]=[] # remove wrong gap(s)
-                else : # wrong gap most likely after correct one
-                    al_clean[k][cdrsta+gap_regions[1][0]:cdrsta+gap_regions[1][1]]=[] # remove wrong gap(s)
-                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][0]]=['-']*(gap_regions[0][1]-gap_regions[0][0]) # move removed gap(s) to other gap
-                fixed_CDRAHo_gaps+=1
+
             if len(gap_regions) == 1 and gap_regions[0][1] - gap_regions[0][0] == 1: #make sure that the only gap is in the middle, sometimes it can be on the left 
                 if al_clean[k][gap_expected_at_index] != '-':
                     wrong_CDRAHo_gaps+=1
                     al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][1]]=[] # remove wrong gap
                     al_clean[k].insert(gap_expected_at_index, '-')
-                    fixed_CDRAHo_gaps+=1
+                    fixed_CDRAHo_gaps+=1 
+
+            if len(gap_regions) > 1:
+                wrong_CDRAHo_gaps+=1
+                fixed_CDRAHo_gaps+=1   
+                while len(gap_regions) > 1: # more than one gap opened in CDR1, likely wrong
+                    al_clean[k][cdrsta+gap_regions[1][0]:cdrsta+gap_regions[1][0]]= ['-']*(gap_regions[0][1]-gap_regions[0][0]) # move to be removed gap(s) to other gap
+                    al_clean[k][cdrsta+gap_regions[0][0]:cdrsta+gap_regions[0][1]]=[] # remove wrong gap(s)
+                    gap_regions = misc.contiguous_regions(numpy.array(al_clean[k][cdrsta:cdrend])=='-')
+            
 
         # check N terminus
         if (tolerate_missing_termini_residues is not None or add_Nterm_missing is not None):
@@ -2183,6 +2180,7 @@ def clean_anarci_alignment(
 
         # check C terminus
         if add_C_term_missing and al.chain_type in ['H']:
+            
             n=0 
             while al[k][-1-n]=='-' and n<len(al[k]) : n+=1
             if n>0 : 
@@ -2199,6 +2197,7 @@ def clean_anarci_alignment(
                     and n > tolerate_missing_termini_residues
                 ):
                     if warn:
+                        
                         sys.stderr.write(
                             "Skipping %s as too many (%d) gaps at C-terminus %s\n"
                             % (k, n, str(al[k][-n - 2 :]))
@@ -2505,10 +2504,6 @@ def old_clean_anarci_alignment(al,
         sys.stdout.write("(VKappa only) fixed_wrong_stem_fr1_kappa=%d (%.1lf%% of total)\n" % (fixed_wrong_stem_fr1_kappa,100.*fixed_wrong_stem_fr1_kappa/len(al)))
     
     return al_clean
-
-
-
-
 
 class Anarci_alignment(OrderedDict):
     def __init__(
@@ -3238,7 +3233,7 @@ class Anarci_alignment(OrderedDict):
                     dont_change_header
                 ):  # discards any sequences that require header dilation; useful if you specify a seed as longest header and do not want dilations such as 44B, 121C etc
                     self.warn(
-                        "discarding sequence %s as header needed change! (added %d residues but will remove!)\n"
+                        f"discarding sequence %s as header needed change! (added %d residues but will remove! {h})\n"
                         % (name, added)
                     )
                     failed+=[name] # add to failed
@@ -3262,7 +3257,7 @@ class Anarci_alignment(OrderedDict):
                     dont_change_header
                 ):  # discards any sequences that require header dilation; useful if you specify a seed as longest header and do not want dilations such as 44B, 121C etc
                     self.warn(
-                        "discarding sequence %s as header needed change! (added %d residues but will remove!)\n"
+                        f"discarding sequence %s as header needed change! (added %d residues but will remove! {h})\n"
                         % (name, added)
                     )
                     failed+=[name] # add to failed
@@ -3357,11 +3352,11 @@ class Anarci_alignment(OrderedDict):
                 elif self.chain_type =='K' :
                     self.consensus= VKappa_consensus_no_gaps
                     self.conservation_index=VKappa_conservation_index
-                    sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VKappa_consensus_no_gaps and VKappa_onservation_index which are human for chain_type K (kappa light)\n")
+                    sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VKappa_consensus_no_gaps and VKappa_conservation_index which are human for chain_type K (kappa light)\n")
                 elif self.chain_type =='L' :
                     self.consensus= VLambda_consensus_no_gaps
                     self.conservation_index=VLambda_conservation_index 
-                    sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VLambda_consensus_no_gaps and VLambda_onservation_index which are human for chain_type L (lambda light)\n")
+                    sys.stderr.write("*Potential Warning* to fix_anarci_misaligned_seq setting consensus to hard-coded VLambda_consensus_no_gaps and VLambda_conservation_index which are human for chain_type L (lambda light)\n")
             if self.consensus is not None:
                 if self.conservation_index is not None and len(
                     self.conservation_index
@@ -3405,6 +3400,7 @@ class Anarci_alignment(OrderedDict):
         if len(self.HD) != len(self.seq_region):
             self.HD_to_seq_region()
         return added
+
     
     def numpymat(self, only_k=None, remove_cdr_if_separate=True):
         """

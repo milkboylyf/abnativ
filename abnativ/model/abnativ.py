@@ -219,7 +219,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     return torch.optim.AdamW(optim_groups, lr=self.learning_rate)
 
-  def training_step(self, batch, batch_idx) -> torch.float32:
+  def training_step(self, batch, batch_idx) -> float:
     vqvae_output = self(batch)
 
     loss_vqvae = torch.mean(vqvae_output['loss_pbe'])
