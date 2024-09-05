@@ -53,7 +53,7 @@ def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_ma
 
     '''
     iterator = IterableMaskingBertOnehotDatasetFasta(fp_data, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
-    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0, shuffle=is_masking)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0)
     return loader 
 
 

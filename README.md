@@ -331,7 +331,7 @@ optional arguments:
   -hp HPARAMS, --hparams HPARAMS
                         Filepath to the hyperparameter dictionary .yml (default: hparams.yml)
   -mn MODEL_NAME, --model_name MODEL_NAME
-                        Name of the model to save checkpoints in (default: abnativ_v2)
+                        Name of the model weight and biases will load the data in (default: abnativ_v2)
   -align, --do_align    Do the alignment and the cleaning of the given sequences before training. This step can takes a lot of
                         time if the number of sequences is huge. (default: False)
   -ncpu NCPU, --ncpu NCPU
@@ -357,8 +357,8 @@ kernel: 8
 learning_rate: 4.0e-05
 ```
 
-Every epoch of the training will be saved in `./checkpoints/<model_name>` and the logs in `./mlruns`.
-The Lightning Pytorch logging is monitored with Weights and Biases (wandb) (see WandB documentation: https://wandb.ai/site).
+Every epoch of the training will be saved in `./checkpoints/<run_name>` (as specified in hparams.yml) and the logs in `./mlruns`.
+The Lightning Pytorch logging is monitored with Weights and Biases (wandb) under the <model_name> (see WandB documentation: https://wandb.ai/site).
 
 ## Issues
 
