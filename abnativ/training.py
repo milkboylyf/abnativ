@@ -5,7 +5,7 @@
 # ============================================================================
 
 from .model.abnativ import AbNatiV_Model
-from .model.onehotencoder import data_loader_masking_bert_onehot
+from .model.onehotencoder import data_loader_masking_bert_onehot_fasta
 from .model.alignment.mybio import anarci_alignments_of_Fv_sequences
 
 import random
@@ -35,32 +35,28 @@ def run(args: argparse.Namespace):
             #Train
             print(f'\n### ANARCI alignment of {args.train_filepath}###\n')
             VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.train_filepath, isVHH=args.is_VHH, del_cyst_misalign=True, run_parallel=args.ncpu)
-            recs = VH.to_recs()
-            recs.extend(VK.to_recs())
-            recs.extend(VL.to_recs())
-            list_al_seqs_train = [str(rec.seq) for rec in recs]
+            VH.add(VK)
+            VH.add(VL)
+            fp_al_train = 'temp_al_train_seqs.fa'
+            VH.Print(fp_al_train)
 
             #Val
             print(f'\n### ANARCI alignment of {args.val_filepath}###\n')
             VH,VK,VL,failed,mischtype = anarci_alignments_of_Fv_sequences(args.val_filepath, isVHH=args.is_VHH, del_cyst_misalign=True, run_parallel=args.ncpu)
-            recs = VH.to_recs()
-            recs.extend(VK.to_recs())
-            recs.extend(VL.to_recs())
-            list_al_seqs_val = [str(rec.seq) for rec in recs]
+            VH.add(VK)
+            VH.add(VL)
+            fp_al_val = 'temp_al_val_seqs.fa'
+            VH.Print(fp_al_val)
 
       else:
-            list_al_seqs_train = [str(record.seq) for record in SeqIO.parse(args.train_filepath, 'fasta')]
-            list_al_seqs_val = [str(record.seq) for record in SeqIO.parse(args.val_filepath, 'fasta')]
-
-      ## SHUFFLING ##
-      random.shuffle(list_al_seqs_train)
-      random.shuffle(list_al_seqs_val)
+            fp_al_train = args.train_filepath
+            fp_al_val = args.val_filepath
 
       ## DATA LOADING ##
-      train_loader = data_loader_masking_bert_onehot(list_al_seqs_train, hparams['batch_size'],
+      train_loader = data_loader_masking_bert_onehot_fasta(fp_al_train, hparams['batch_size'],
                         hparams['perc_masked_residues'], is_masking=True)
       
-      val_loader = data_loader_masking_bert_onehot(list_al_seqs_val, hparams['batch_size'],
+      val_loader = data_loader_masking_bert_onehot_fasta(fp_al_val, hparams['batch_size'],
                         perc_masked_residues=0, is_masking=False)
 
       ## TRAINING ##
@@ -76,6 +72,12 @@ def run(args: argparse.Namespace):
 
       # Training 
       trainer.fit(model, train_dataloaders=train_loader, val_dataloaders=val_loader)
+
+      # Remove temporary files
+      if args.do_align:
+            os.remove(fp_al_val)
+            os.remove(fp_al_val)
+
 
 
 

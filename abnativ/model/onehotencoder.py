@@ -1,6 +1,6 @@
 # (c) 2023 Sormannilab and Aubin Ramon
 #
-# AbNAtiV BERT-style masking OneHotEncoder Iterator. 
+# AbNatiV BERT-style masking OneHotEncoder Iterator. 
 #
 # ============================================================================
 
@@ -11,6 +11,8 @@ import random
 import pandas as pd
 from pandas.api.types import CategoricalDtype
 import torch
+
+from Bio import SeqIO
 
 alphabet = ['A', 'C', 'D', 'E', 'F', 'G','H', 'I', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y', '-']
 
@@ -33,6 +35,29 @@ def data_loader_masking_bert_onehot(list_seqs: list, batch_size: int, perc_maske
     loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0)
     return loader 
 
+
+def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_masked_residues: float, 
+                                          is_masking: bool) -> torch.utils.data.DataLoader:
+    ''' 
+    Generate a Torch dataloader iterator from fp_data. Useful for training without loading the whole dataset
+    Useful for training.
+
+    Parameters
+    ----------
+    fp_data: str
+        Filepath to the fasta file with the sequences of interest.
+    batch_size: int
+    perc_masked_residues: float
+        Ratio of residues to apply the BERT masking on (between 0 and 1).
+    is_masking: bool
+
+    '''
+    iterator = IterableMaskingBertOnehotDatasetFasta(fp_data, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0, shuffle=is_masking)
+    return loader 
+
+
+
 class IterableMaskingBertOnehotDataset(torch.utils.data.IterableDataset):
     '''
     BERT-style masking onehot generator for all sequences given a fasta file.
@@ -47,6 +72,25 @@ class IterableMaskingBertOnehotDataset(torch.utils.data.IterableDataset):
             if len(seq)!=149:
                 raise Exception(f'Sequence number {k} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
             yield torch_masking_BERT_onehot(seq,perc_masked_residues=self.perc_masked_residues,is_masking=self.is_masking)
+
+
+class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
+    '''
+    BERT-style masking onehot generator for all sequences given a fasta file.
+    Useful for training. 
+    '''
+    def __init__(self, fp_seq='path.fa', perc_masked_residues=0.0, is_masking=False):
+        self.fp_seq = fp_seq
+        self.perc_masked_residues = perc_masked_residues
+        self.is_masking = is_masking
+
+    def __iter__(self) -> torch.utils.data.IterableDataset:
+        for record in SeqIO.parse(self.fp_seq, 'fasta'):
+            if len(str(record.seq))!=149:
+                raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
+            yield torch_masking_BERT_onehot(str(record.seq),perc_masked_residues=self.perc_masked_residues,is_masking=self.is_masking)
+
+
         
 def torch_masking_BERT_onehot(seq: str, perc_masked_residues: float=0.0, 
                               is_masking: bool=False, alphabet: list=alphabet) -> Tuple[torch.Tensor, torch.Tensor]:
