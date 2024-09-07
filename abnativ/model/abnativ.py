@@ -6,6 +6,8 @@
 
 from typing import Tuple
 import math
+import pickle
+import numpy as np
 
 from .vq import VectorQuantize
 from .utils import find_optimal_cnn1d_padding, find_out_padding_cnn1d_transpose
@@ -182,10 +184,14 @@ class AbNatiV_Model(pl.LightningModule):
             )
 
     self.learning_rate = hparams['learning_rate']
-    self.save_hyperparameters()
-
+    self.loss = hparams['loss']
     self.validation_step_outputs = []
 
+    with open(hparams["conservation_index"], "rb") as f:
+        conservation_indices = pickle.load(f)
+        self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
+
+    self.save_hyperparameters()
 
   def forward(self, data) -> dict:
     inputs = data[:][0][:][:]
@@ -196,21 +202,53 @@ class AbNatiV_Model(pl.LightningModule):
     x_recon = self.decoder(vq_outputs['quantize_projected_out'])
 
     # Loss computing 
-    recon_error_pres_pposi = F.mse_loss(x_recon, inputs, reduction='none')
-    recon_error_pposi = torch.mean(recon_error_pres_pposi, dim=-1)
+    recon_error_pposi = self.calculate_recon_error_pposi(inputs, x_recon)
     recon_error_pbe = torch.mean(recon_error_pposi, dim=1)
-
     loss_pbe = torch.add(recon_error_pbe, vq_outputs['loss_vq_commit_pbe'])
 
     return {
         'inputs': inputs, # (batch_size, input_seq_len, alphabet_size)
         'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
-        'recon_error_pres_pposi': recon_error_pres_pposi, # (batch_size, input_seq_len, alphabet_size)
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe, # (batch_size)
         'loss_pbe': loss_pbe, # (batch_size)
         **vq_outputs
     }
+
+  def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False):
+    recon_error_pres_pposi = F.mse_loss(x_recon, inputs, reduction='none')
+    recon_error_pposi = torch.mean(recon_error_pres_pposi, dim=-1)
+    
+    if conservation_index:
+        self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)
+        recon_error_pposi *= self.conservation_indices
+    
+    return recon_error_pposi
+
+  def calculate_CE_recon_error_pposi(self, inputs, x_recon, conservation_index=False):
+    x_recon = x_recon.reshape(x_recon.shape[0], x_recon.shape[2], x_recon.shape[1])
+    inputs = inputs.reshape(inputs.shape[0], inputs.shape[2], inputs.shape[1])
+    recon_error_pposi = F.cross_entropy(x_recon, inputs, reduction='none')
+
+    if conservation_index:
+        self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)   
+        recon_error_pposi *= self.conservation_indices
+
+    return recon_error_pposi
+
+  def calculate_recon_error_pposi(self, inputs, x_recon):
+    if self.loss == 'mse':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
+    elif self.loss == 'mse_conservation_index':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True)
+    elif self.loss == 'ce':
+        recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon)
+    elif self.loss == 'ce_conservation_index':
+        recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, conservation_index=True)
+    else:
+        raise ValueError(f"Unsupported loss type: {self.loss}")
+    
+    return recon_error_pposi
 
   def configure_optimizers(self):
     optim_groups = list(self.encoder.parameters()) + \
@@ -254,6 +292,16 @@ class AbNatiV_Model(pl.LightningModule):
     val_perplexities = torch.Tensor([out['perplexity'] for out in self.validation_step_outputs])
     total_val_perplexity = torch.mean(val_perplexities)
     self.log('val_perplexity', total_val_perplexity, on_epoch=True, logger=True)
+    
+    inputs_seq = torch.cat([torch.argmax(out["inputs"], dim=-1) for out in self.validation_step_outputs], dim=0)
+    x_recon_seq = torch.cat([torch.argmax(out["x_recon"], dim=-1) for out in self.validation_step_outputs], dim=0)
+    accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
+
+    self.log('val_accuracy', accuracy, on_epoch=True, logger=True)
+    
+
+
+    self.validation_step_outputs = []
     
     return
 
