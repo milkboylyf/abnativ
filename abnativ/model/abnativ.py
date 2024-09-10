@@ -4,10 +4,18 @@
 #
 # ============================================================================
 
+import os
 from typing import Tuple
 import math
 import pickle
 import numpy as np
+import pandas as pd
+from collections import defaultdict
+import logging
+from datetime import datetime
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(message)s')
 
 from .vq import VectorQuantize
 from .utils import find_optimal_cnn1d_padding, find_out_padding_cnn1d_transpose
@@ -19,6 +27,15 @@ from torch.nn import functional as F
 import pytorch_lightning as pl
 from einops.layers.torch import Rearrange
 
+# Perform real-time analysis during each validation epoch.
+# Save the following metrics and scores:
+# 1. Validation scores in 'val_scores.csv'
+# 2. PSSM scores in 'pssm_scores.csv'
+# 3. Accuracy, Loss, reconstruction error, and perplexity in a pickle file
+# Additionally, plot the following:
+# - Receiver Operating Characteristic (ROC) curves
+# - Area Under the Curve (AUC) scores
+from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch
 
 class PositionalEncoding(nn.Module):
     def __init__(self, d_embedding, max_len):
@@ -166,6 +183,8 @@ class AbNatiV_Model(pl.LightningModule):
   def __init__(self, hparams: dict):
     super(AbNatiV_Model, self).__init__()
 
+    self.run_name = hparams["run_name"]
+
     self.encoder = Encoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
                             hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
                             hparams['alphabet_size'], dropout=hparams['drop'])
@@ -190,6 +209,10 @@ class AbNatiV_Model(pl.LightningModule):
     with open(hparams["conservation_index"], "rb") as f:
         conservation_indices = pickle.load(f)
         self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
+
+    # For real-time analysis on pssm
+    self.fp_pssm = hparams['fp_pssm']
+    self.batch_size = hparams["batch_size"]
 
     self.save_hyperparameters()
 
@@ -258,6 +281,10 @@ class AbNatiV_Model(pl.LightningModule):
     return torch.optim.AdamW(optim_groups, lr=self.learning_rate)
 
   def training_step(self, batch, batch_idx) -> float:
+    if batch_idx % 1000 == 0:
+      current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
+      logging.info(f"Training on batch {batch_idx} at {current_time}")
+    
     vqvae_output = self(batch)
 
     loss_vqvae = torch.mean(vqvae_output['loss_pbe'])
@@ -274,34 +301,163 @@ class AbNatiV_Model(pl.LightningModule):
 
     return loss_vqvae
 
-  def validation_step(self, batch, batch_idx) -> dict:
-    model_output = self(batch)
-    self.validation_step_outputs.append(model_output)
+  def on_train_epoch_start(self) -> None:
+    current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
+    logging.info(f"Training Epoch {self.current_epoch} started at {current_time}")
+    return
+
+  def on_train_epoch_end(self) -> None:
+    current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
+    logging.info(f"Training Epoch {self.current_epoch} ended at {current_time}")
     return 
 
-  def on_validation_epoch_end(self) -> dict:
+  def validation_step(self, batch, batch_idx) -> None:
+    """
+    Perform a single validation step for a given batch during the validation epoch.
 
-    val_losses = torch.Tensor([ torch.mean(out['loss_pbe']) for out in self.validation_step_outputs])
+    This method evaluates a batch of sequences using the AbNatiV model, computes various nativeness scores,
+    and appends the results to the validation step outputs.
+
+    Notes
+    -----
+    The method performs the following steps:
+    1. Initializes a dictionary to store the mean scores for the batch.
+    2. Calls `get_abnativ_scores_per_batch` to evaluate the batch and compute nativeness scores.
+    3. Constructs an output dictionary containing the current epoch, batch index, model output, and scores.
+    4. Appends the output dictionary to `self.validation_step_outputs`.
+    """
+
+    scored_data_dict_mean = defaultdict(list)
+    # Get abnativ scores for this batch
+    model_output = get_abnativ_scores_per_batch(
+      model=self, 
+      model_type="VHH", 
+      batch=batch,
+      scored_data_dict_mean=scored_data_dict_mean
+    )
+    output = {
+      "epoch": self.current_epoch,
+      "batch_num": batch_idx,
+      "model_output": model_output,
+      "scores": scored_data_dict_mean,
+    }
+    self.validation_step_outputs.append(output)
+    return 
+
+  def log_and_save_validation_metrics(self, output_dir: str) -> None:
+    # Extract outputs for the current epoch. Although validation_step_outputs should only contain scores for the current epoch, 
+    # we filter them to ensure consistency and robustness.
+    model_outputs = [
+      out["model_output"]
+      for out in self.validation_step_outputs
+      if out["epoch"] == self.current_epoch
+    ]
+
+    val_losses = torch.Tensor([torch.mean(out['loss_pbe']) for out in model_outputs])
     total_val_loss = torch.mean(val_losses)
     self.log('val_loss', total_val_loss, on_epoch=True, logger=True)
 
-    val_accuracies = torch.Tensor([torch.mean(out['recon_error_pbe']) for out in self.validation_step_outputs])
+    val_accuracies = torch.Tensor([torch.mean(out['recon_error_pbe']) for out in model_outputs])
     total_val_accuracy = torch.mean(val_accuracies)
     self.log('val_nmse_accuracy', total_val_accuracy, on_epoch=True, logger=True)
 
-    val_perplexities = torch.Tensor([out['perplexity'] for out in self.validation_step_outputs])
+    val_perplexities = torch.Tensor([out['perplexity'] for out in model_outputs])
     total_val_perplexity = torch.mean(val_perplexities)
     self.log('val_perplexity', total_val_perplexity, on_epoch=True, logger=True)
-    
-    inputs_seq = torch.cat([torch.argmax(out["inputs"], dim=-1) for out in self.validation_step_outputs], dim=0)
-    x_recon_seq = torch.cat([torch.argmax(out["x_recon"], dim=-1) for out in self.validation_step_outputs], dim=0)
+
+    inputs_seq = torch.cat([torch.argmax(out["inputs"], dim=-1) for out in model_outputs], dim=0)
+    x_recon_seq = torch.cat([torch.argmax(out["x_recon"], dim=-1) for out in model_outputs], dim=0)
     accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
-
     self.log('val_accuracy', accuracy, on_epoch=True, logger=True)
-    
 
+    # Extract the specified keys from each dictionary in model_outputs
+    keys_to_extract = ['loss_pbe', 'recon_error_pbe', 'perplexity']
+    filtered_model_outputs = [
+        {key: model_output[key] for key in keys_to_extract if key in model_output}
+        for model_output in model_outputs
+    ]
+    saved_output = {"recon accuracy": accuracy, "filtered_model_outputs": filtered_model_outputs}
+    # Save the filterd dict
+    with open(f'{output_dir}/val_model_outputs.pkl', 'wb') as f:
+        pickle.dump(saved_output, f)
+
+  def save_scores_and_process_pssm(self, output_dir: str) -> None:
+    """
+    Analyze and save validation scores, score PSSM using the current model, and generate ROC and PR plots.
+
+    This function performs the following actions:
+    1. Analyzes and saves validation scores stored in self.validation_step_outputs
+    2. Scores PSSM (Position-Specific Scoring Matrix) using the current model and saves the results.
+    3. Runs ROC (Receiver Operating Characteristic) and PR (Precision-Recall) analyses between validation scores and PSSM scores, and saves the resulting plots.
+
+    Parameters
+    ----------
+    output_dir : str
+        The path to the output directory where results and plots will be saved.
+    """
+
+    # Extract scores for the current epoch. Although validation_step_outputs should only contain scores for the current epoch, 
+    # we filter them to ensure consistency and robustness.
+    epoch_scores = [
+        out["scores"]
+        for out in self.validation_step_outputs
+        if out["epoch"] == self.current_epoch
+    ]
+
+    # Combine scores from all batches into a single dictionary for the current epoch.
+    scored_data_dict_mean = defaultdict(list)
+    for scores in epoch_scores:
+        for key in scores:
+            scored_data_dict_mean[key].extend(scores[key])
+
+    # Create a pandas DataFrame for the epoch scores and save it as 'val_scores.csv' in the specified directory.
+    df_mean_epoch = pd.DataFrame.from_dict(scored_data_dict_mean)
+    df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type="VHH",
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_pssm, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-PSSM', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+  def on_validation_epoch_end(self) -> None:
+    """
+    Handles the end of a validation epoch.
+
+    This method performs the following actions at the end of each validation epoch:
+    1. Logs the current time and epoch number.
+    2. Creates an output directory for the current epoch if it doesn't already exist.
+    3. Logs and saves validation metrics to the output directory.
+    4. Analyzes and saves validation scores stored in self.validation_step_outputs in a .pkl file.
+       The saved data includes:
+       {
+           "accuracy": <accuracy_value>,
+           "filtered_model_outputs": [
+               {'loss_pbe': <value>, 'recon_error_pbe': <value>, 'perplexity': <value>},
+               ...
+           ]
+       }
+    5. Scores PSSM (Position-Specific Scoring Matrix) using the current model and saves the results.
+    6. Runs ROC (Receiver Operating Characteristic) and PR (Precision-Recall) analyses between validation scores and PSSM scores, and saves the resulting plots.
+    7. Clears the validation step outputs to prepare for the next epoch.
+    """
+    current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
+    logging.info(f"Validation Epoch {self.current_epoch} finished at {current_time}")
+
+    output_dir = f"analysis/{self.run_name}/{self.current_epoch}"
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir, exist_ok=True)
+  
+    self.log_and_save_validation_metrics(output_dir)
+    self.save_scores_and_process_pssm(output_dir)
 
     self.validation_step_outputs = []
-    
+
     return
 
