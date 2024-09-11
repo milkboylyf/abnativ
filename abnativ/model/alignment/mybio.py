@@ -5753,6 +5753,9 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
             continue
         for chtype in Fv_res :
             seqind_to_schemnum,schemnum_to_seqind,seqind_regions,warnings, info_dict, eval_table=Fv_res[chtype]
+            if seqind_to_schemnum is None : # failed
+                failed+=[(j,seq_name,seq,None)]
+                continue
             if chtype=='L' :
                 ok=VL.add_processed_sequence(seq, seqind_to_schemnum, seqind_regions, seq_name, minimum_added=minimum_added, dont_change_header=dont_change_header, try_to_fix_misalignedCys=try_to_fix_misalignedCys)
                 if ok is None or ok<minimum_added : 
