@@ -9,6 +9,8 @@ venv/
 requirements.txt
 dist/
 
+abnativ/model/pretrained_models
+
 **/__pycache__/
 test/test_result*/
 

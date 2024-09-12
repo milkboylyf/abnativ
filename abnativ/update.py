@@ -3,7 +3,7 @@
 """
 
 import argparse
-import os
+import os,sys
 import subprocess
 
 MODELS_GIT_URL = "https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ-models.git"
@@ -13,8 +13,11 @@ MODELS_GIT_URL = "https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ-models
 def get_platform():
     return os.uname().sysname
 
-
-if get_platform() == "Linux" or get_platform() == "Darwin":
+model_path = os.path.join(os.path.split(os.path.realpath(__file__))[0], "pretrained_models")
+if os.path.exists(model_path):
+    sys.path.append(model_path)
+    PRETRAINED_MODELS_DIR = model_path
+elif get_platform() == "Linux" or get_platform() == "Darwin":
     # NOTE: Maybe use /usr/local/share/abnativ/models instead?
     PRETRAINED_MODELS_DIR = os.path.expanduser("~/.abnativ/models/pretrained_models")
 elif get_platform() == "Windows":
@@ -62,6 +65,11 @@ def init(args: argparse.Namespace):
         # Download the models
         clone_models(args.tag)
         print("Models downloaded in %s" % PRETRAINED_MODELS_DIR)
+    elif len(os.listdir(PRETRAINED_MODELS_DIR)) == 0:
+        print("Models not found in %s, downloading..." % PRETRAINED_MODELS_DIR)
+        # Download the models
+        clone_models(args.tag)
+        print("Models downloaded in %s" % PRETRAINED_MODELS_DIR)
     else:
         print("Models found in %s, checking for updates..." % PRETRAINED_MODELS_DIR)
         if args.tag:
@@ -70,3 +78,10 @@ def init(args: argparse.Namespace):
         else:
             # Update the models
             pull_models()
+
+if __name__ == "__main__":
+    class Namespace:
+        def __init__(self, **kwargs):
+            self.__dict__.update(kwargs)
+    args = Namespace(tag=None)
+    init(args)
