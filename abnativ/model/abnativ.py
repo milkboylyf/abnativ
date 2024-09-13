@@ -183,6 +183,7 @@ class AbNatiV_Model(pl.LightningModule):
   def __init__(self, hparams: dict):
     super(AbNatiV_Model, self).__init__()
 
+    # MODEL
     self.run_name = hparams["run_name"]
 
     self.encoder = Encoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
@@ -202,15 +203,20 @@ class AbNatiV_Model(pl.LightningModule):
             commitment_weight=hparams['commitment_cost']
             )
 
+    # TRAINING
     self.learning_rate = hparams['learning_rate']
+
+    # LOSS 
     self.loss = hparams['loss']
+    self.gamma = hparams['gamma']
+
+    if "conservation_index" in hparams:
+      with open(hparams["conservation_index"], "rb") as f:
+          conservation_indices = pickle.load(f)
+          self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
+
+    # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
-
-    with open(hparams["conservation_index"], "rb") as f:
-        conservation_indices = pickle.load(f)
-        self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
-
-    # For real-time analysis on pssm
     self.fp_pssm = hparams['fp_pssm']
     self.batch_size = hparams["batch_size"]
 
@@ -238,36 +244,70 @@ class AbNatiV_Model(pl.LightningModule):
         **vq_outputs
     }
 
-  def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False):
+  def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False):
     recon_error_pres_pposi = F.mse_loss(x_recon, inputs, reduction='none')
     recon_error_pposi = torch.mean(recon_error_pres_pposi, dim=-1)
     
     if conservation_index:
         self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)
-        recon_error_pposi *= self.conservation_indices
+        conservation_term = self.conservation_indices
+        
+        # Do not apply gamma with Focal
+        if focal == False:
+          conservation_term = self.conservation_indices ** self.gamma
+
+        recon_error_pposi *= conservation_term
+    
+    if focal: 
+        p_true = torch.gather(x_recon, -1, inputs.argmax(dim=-1, keepdim=True)).squeeze(-1)
+        focal_term = (1 - p_true) ** self.gamma
+        recon_error_pposi *= focal_term
     
     return recon_error_pposi
 
-  def calculate_CE_recon_error_pposi(self, inputs, x_recon, conservation_index=False):
+  def calculate_CE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False):
     x_recon = x_recon.reshape(x_recon.shape[0], x_recon.shape[2], x_recon.shape[1])
     inputs = inputs.reshape(inputs.shape[0], inputs.shape[2], inputs.shape[1])
     recon_error_pposi = F.cross_entropy(x_recon, inputs, reduction='none')
 
     if conservation_index:
-        self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)   
-        recon_error_pposi *= self.conservation_indices
+        self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)
+        conservation_term = self.conservation_indices
+
+        # Do not apply gamma with Focal
+        if focal == False:
+          conservation_term = self.conservation_indices ** self.gamma
+
+        recon_error_pposi *= conservation_term
+    
+    if focal: 
+        p_true = torch.gather(x_recon, -1, inputs.argmax(dim=-1, keepdim=True)).squeeze(-1)
+        focal_term = (1 - p_true) ** self.gamma
+        recon_error_pposi *= focal_term
 
     return recon_error_pposi
 
   def calculate_recon_error_pposi(self, inputs, x_recon):
+    # MSE
     if self.loss == 'mse':
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
-    elif self.loss == 'mse_conservation_index':
+    elif self.loss == 'conservation_mse':
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True)
+    elif self.loss == 'focal_mse':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, focal=True)
+    elif self.loss == 'fc_mse':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True, focal=True)
+
+    # CE
     elif self.loss == 'ce':
         recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon)
-    elif self.loss == 'ce_conservation_index':
+    elif self.loss == 'conservation_ce':
         recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, conservation_index=True)
+    elif self.loss == 'focal_ce':
+        recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, conservation_index=True)
+    elif self.loss == 'fc_mse':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True, focal=True)
+
     else:
         raise ValueError(f"Unsupported loss type: {self.loss}")
     
