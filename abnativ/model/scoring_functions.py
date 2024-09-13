@@ -205,6 +205,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
         recs.extend(VL.to_recs())
         list_ids = [rec.id for rec in recs]
         list_al_seqs = [str(rec.seq) for rec in recs]
+        if len(list_al_seqs) ==0:
+            raise Exception(f'The alignement process discarded all sequences, check the quality of your sequences.')
     else:
         list_al_seqs = [str(rec.seq) for rec in seq_records]
         list_ids = [rec.id for rec in seq_records]
