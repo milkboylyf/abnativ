@@ -121,24 +121,26 @@ Use a trained AbNatiV model (default or custom) to score a set of input antibody
 optional arguments:
   -h, --help            show this help message and exit
   -nat NATIVENESS_TYPE, --nativeness_type NATIVENESS_TYPE
-                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, otherwise add directly the path to your own AbNatiV trained
-                        checkpoint .ckpt (default: VH)
+                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, otherwise add directly the path to
+                        your own AbNatiV trained checkpoint .ckpt (default: VH)
   -mean, --mean_score_only
-                        Generate only a file with a score per sequence. If not, generate a second file with a nativeness score per positin with a probability
-                        score for each aa at each position. (default: False)
+                        Generate only a file with a score per sequence. If not, generate a second file with a nativeness score per
+                        positin with a probability score for each aa at each position. (default: False)
   -i INPUT_FILEPATH_OR_SEQ, --input_filepath_or_seq INPUT_FILEPATH_OR_SEQ
                         Filepath to the fasta file .fa to score or directly a single string sequence (default: to_score.fa)
   -odir OUTPUT_DIRECTORY, --output_directory OUTPUT_DIRECTORY
                         Filepath of the folder where all files are saved (default: abnativ_scoring)
   -oid OUTPUT_ID, --output_id OUTPUT_ID
                         Prefix of all the saved filenames (e.g., name sequence) (default: antibody_vh)
-  -align, --do_align    Do the alignment and the cleaning of the given sequences before scoring. This step can takes a lot of time if the number of sequences is
-                        huge. (default: False)
+  -align, --do_align    Do the alignment and the cleaning of the given sequences before scoring. This step can takes a lot of time if
+                        the number of sequences is huge. (default: False)
   -ncpu NCPU, --ncpu NCPU
                         If ncpu>1 will parallelise the algnment process (default: 1)
   -isVHH, --is_VHH      Considers the VHH seed for the alignment. It is more suitable when aligning nanobody sequences (default: False)
+  -v, --verbose         Print more details about every step. (default: False)
   -plot, --is_plotting_profiles
-                        Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles. (default: False)
+                        Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles. (default:
+                        False)
 ```
 </details>
 

@@ -41,20 +41,24 @@ def run(args: argparse.Namespace):
 
     abnativ_df_mean, abnativ_df_profile = abnativ_scoring(args.nativeness_type, seq_records, batch_size, args.mean_score_only,
                                                           args.do_align, args.is_VHH, args.is_plotting_profiles, args.output_directory, args.output_id,
-                                                          run_parall_al=args.ncpu)
-
+                                                          run_parall_al=args.ncpu, verbose=args.verbose)
+    
     if is_protein(args.input_filepath_or_seq, alphabet):
         score = list(abnativ_df_mean[f'AbNatiV {args.nativeness_type} Score'])[0]
-        print(f'\n---> {args.nativeness_type}-ness of {args.output_id} is {score}')
+        if args.nativeness_type == 'VHH': type = 'nativeness'
+        elif args.nativeness_type in ['VH', 'VKappa', 'VLambda'] : type = 'humanness'
+        else: type = 'ness'
+
+        print(f'\n---> {args.nativeness_type}-{type} of {args.output_id} is {score}')
 
     ## DATA SAVING ##
-    print(f'\n-> Scores being saved in {args.output_directory}\n')
+    if args.verbose: print(f'\n-> Scores being saved in {args.output_directory}\n')
     abnativ_df_mean.to_csv(os.path.join(args.output_directory, f'{args.output_id}_abnativ_seq_scores.csv'))
     if not args.mean_score_only:
         abnativ_df_profile.to_csv(os.path.join(args.output_directory, f'{args.output_id}_abnativ_res_scores.csv'))
     if args.is_plotting_profiles:
         save_profile_fp = os.path.join(args.output_directory, f'{args.output_id}_profiles')
-        print(f'\n-> Profile plots saved in {save_profile_fp}\n')
+        if args.verbose: print(f'\n-> Profile plots saved in {save_profile_fp}\n')
 
     
 

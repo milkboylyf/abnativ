@@ -112,6 +112,8 @@ def main():
 
     score_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment. \
                               It is more suitable when aligning nanobody sequences', action="store_true")
+    
+    score_parser.add_argument('-v', '--verbose', help='Print more details about every step.', action="store_true")
 
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
 
