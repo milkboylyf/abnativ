@@ -156,7 +156,7 @@ class Decoder(nn.Module):
     # CNN reconstruction 
     z = self.cnn_reconstruction(z) # (batch_size, input_seq_len, alphabet_size)
     z_recon = F.softmax(z, dim=-1)
-
+    print(z_recon)
     return z_recon
 
 
