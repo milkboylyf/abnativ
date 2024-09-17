@@ -209,6 +209,7 @@ class AbNatiV_Model(pl.LightningModule):
     # LOSS 
     self.loss = hparams['loss']
     self.gamma = hparams['gamma']
+    self.lambda_ = hparams['lambda']
 
     if "conservation_index" in hparams:
       with open(hparams["conservation_index"], "rb") as f:
@@ -233,7 +234,8 @@ class AbNatiV_Model(pl.LightningModule):
     # Loss computing 
     recon_error_pposi = self.calculate_recon_error_pposi(inputs, x_recon)
     recon_error_pbe = torch.mean(recon_error_pposi, dim=1)
-    loss_pbe = torch.add(recon_error_pbe, vq_outputs['loss_vq_commit_pbe'])
+    lambda_vq_output = self.lambda_ * vq_outputs['loss_vq_commit_pbe']
+    loss_pbe = torch.add(recon_error_pbe, lambda_vq_output)
 
     return {
         'inputs': inputs, # (batch_size, input_seq_len, alphabet_size)
@@ -250,12 +252,7 @@ class AbNatiV_Model(pl.LightningModule):
     
     if conservation_index:
         self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)
-        conservation_term = self.conservation_indices
-        
-        # Do not apply gamma with Focal
-        if focal == False:
-          conservation_term = self.conservation_indices ** self.gamma
-
+        conservation_term = self.conservation_indices ** self.gamma
         recon_error_pposi *= conservation_term
     
     if focal: 
@@ -272,12 +269,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     if conservation_index:
         self.conservation_indices = self.conservation_indices.to(recon_error_pposi.device)
-        conservation_term = self.conservation_indices
-
-        # Do not apply gamma with Focal
-        if focal == False:
-          conservation_term = self.conservation_indices ** self.gamma
-
+        conservation_term = self.conservation_indices ** self.gamma
         recon_error_pposi *= conservation_term
     
     if focal: 
@@ -295,8 +287,6 @@ class AbNatiV_Model(pl.LightningModule):
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True)
     elif self.loss == 'focal_mse':
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, focal=True)
-    elif self.loss == 'fc_mse':
-        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True, focal=True)
 
     # CE
     elif self.loss == 'ce':
@@ -304,9 +294,7 @@ class AbNatiV_Model(pl.LightningModule):
     elif self.loss == 'conservation_ce':
         recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, conservation_index=True)
     elif self.loss == 'focal_ce':
-        recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, conservation_index=True)
-    elif self.loss == 'fc_mse':
-        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True, focal=True)
+        recon_error_pposi = self.calculate_CE_recon_error_pposi(inputs, x_recon, focal=True)
 
     else:
         raise ValueError(f"Unsupported loss type: {self.loss}")

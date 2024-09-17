@@ -92,7 +92,7 @@ def get_abnativ_nativeness_scores(
         "VH": 0.988047,
         "VKappa": 0.992496,
         "VLambda": 0.985580,
-        "VHH": 0.990973,
+        # "VHH": 0.990973,
     }
 
     # Convert AHo-position into list index
