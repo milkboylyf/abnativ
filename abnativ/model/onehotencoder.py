@@ -37,7 +37,7 @@ def data_loader_masking_bert_onehot(list_seqs: list, batch_size: int, perc_maske
 
 
 def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_masked_residues: float, 
-                                          is_masking: bool) -> torch.utils.data.DataLoader:
+                                          is_masking: bool, num_workers: int=0) -> torch.utils.data.DataLoader:
     ''' 
     Generate a Torch dataloader iterator from fp_data. Useful for training without loading the whole dataset
     Useful for training.
@@ -53,7 +53,7 @@ def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_ma
 
     '''
     iterator = IterableMaskingBertOnehotDatasetFasta(fp_data, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
-    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=num_workers)
     return loader 
 
 
