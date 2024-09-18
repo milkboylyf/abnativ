@@ -216,6 +216,12 @@ class AbNatiV_Model(pl.LightningModule):
           conservation_indices = pickle.load(f)
           self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
 
+    if "aa_freq" in hparams:
+      with open(hparams["aa_freq"], "rb") as f:
+          aa_freq = pickle.load(f)
+          logging.info(f"Working with aa_freq order: {''.join(aa_freq.keys())}. Ensure this matches the dataloader's aa order.")
+          self.aa_freq = torch.tensor(list(aa_freq.values()), dtype=torch.float32).T  # (input_seq_len, alphabet_size)
+    
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
     self.fp_pssm = hparams['fp_pssm']
@@ -246,7 +252,7 @@ class AbNatiV_Model(pl.LightningModule):
         **vq_outputs
     }
 
-  def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False):
+  def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):
     recon_error_pres_pposi = F.mse_loss(x_recon, inputs, reduction='none')
     recon_error_pposi = torch.mean(recon_error_pres_pposi, dim=-1)
     
@@ -259,6 +265,14 @@ class AbNatiV_Model(pl.LightningModule):
         p_true = torch.gather(x_recon, -1, inputs.argmax(dim=-1, keepdim=True)).squeeze(-1)
         focal_term = (1 - p_true) ** self.gamma
         recon_error_pposi *= focal_term
+
+    if alpha:
+        self.aa_freq = self.aa_freq.to(recon_error_pposi.device)
+        inputs = inputs.to(recon_error_pposi.device)
+        index_true = inputs.argmax(dim=-1)
+        true_aa_freq = self.aa_freq[torch.arange(recon_error_pposi.shape[-1]), index_true]
+        alpha_term = (1 - true_aa_freq)
+        recon_error_pposi *= alpha_term
     
     return recon_error_pposi
 
@@ -287,6 +301,8 @@ class AbNatiV_Model(pl.LightningModule):
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, conservation_index=True)
     elif self.loss == 'focal_mse':
         recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, focal=True)
+    elif self.loss == 'alpha_focal_mse':
+        recon_error_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon, focal=True, alpha=True)
 
     # CE
     elif self.loss == 'ce':
