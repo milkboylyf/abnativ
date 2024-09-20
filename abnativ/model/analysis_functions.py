@@ -4,6 +4,7 @@ from collections import defaultdict
 from typing import Tuple
 
 import matplotlib.pyplot as plt
+import seaborn as sns
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -11,8 +12,9 @@ import torch
 from pkg_resources import resource_filename
 from tqdm import tqdm
 import pytorch_lightning as pl
+from sklearn.metrics import roc_curve, auc, precision_recall_curve
+import textwrap
 
-from ants.plot.plot_generator import process_PR, process_ROC
 from .alignment.aho_consensus import (
     cdr1_aho_indices,
     cdr2_aho_indices,
@@ -26,6 +28,174 @@ from .onehotencoder import (
     data_loader_masking_bert_onehot_fasta,
 )
 
+
+labelled_colors = {
+    "pssm-generated": sns.color_palette("tab10")[1],
+    "validation": sns.color_palette("tab10")[3],
+    "mouse": sns.color_palette("tab10")[4],
+    "human": sns.color_palette("tab10")[5],
+    "rhesus": sns.color_palette("tab10")[6],
+}
+
+fontsizes = {
+    "x_label": 16,
+    "y_label": 16,
+    "title": 20,
+    "legend": 16,
+}
+
+def process_ROC(dataframes, labels, output_filepath, title):
+    # Load the original dataset
+    original_df = dataframes[0]
+    original_scores = original_df["AbNatiV VHH Score"]
+
+    # List of new datasets to compare
+    new_dataframes = dataframes[1:]
+    new_labels = labels[1:]
+
+    # Initialize a plot
+    plt.figure(figsize=(7, 6))
+
+    roc_aucs = []
+
+    for i, new_df in enumerate(new_dataframes):
+        # Load the new dataset
+        new_scores = new_df["AbNatiV VHH Score"]
+
+        # Combine scores and create true labels
+        combined_scores = pd.concat([original_scores, new_scores])
+
+        true_labels = pd.Series([1] * len(original_scores) + [0] * len(new_scores))
+
+        # Calculate ROC curve and AUC
+        fpr, tpr, _ = roc_curve(true_labels, combined_scores)
+        roc_auc = auc(fpr, tpr) 
+        roc_aucs.append(roc_auc)       
+
+        label = new_labels[i]
+        color = labelled_colors[label.lower()]
+
+        # Plot ROC curve
+        plt.plot(
+            fpr,
+            tpr,
+            label=f"{label}: {roc_auc:.3f} AUC",
+            color=color,
+            lw=3
+        )
+
+    # Plot the diagonal line
+    plt.plot([0, 1], [0, 1], color="navy", lw=2, linestyle="--")
+
+    # Set plot limits and labels
+    plt.xlim([0.0, 1.05])
+    plt.ylim([0.0, 1.05])
+    # Set plot limits and labels
+    sns.despine()
+    
+    plt.xlabel("False Positive Rate", fontsize=16)
+    plt.ylabel("True Positive Rate", fontsize=16)
+    plt.title(title)
+
+    legend = plt.legend(loc="lower right", fontsize=16, frameon=False)
+
+    if output_filepath:
+        output_dir = os.path.dirname(output_filepath)
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir, exist_ok=True)
+
+        # Save the plot as a PNG file
+        plt.savefig(output_filepath, dpi=400, bbox_inches='tight')   
+    else:
+        plt.show()
+
+    plt.close()
+
+    return roc_aucs
+
+
+def process_PR(dataframes, labels, output_filepath=None, title=""):
+    # Load the original dataset
+    original_df = dataframes[0]
+    original_scores = original_df["AbNatiV VHH Score"]
+
+    # List of new datasets to compare
+    new_dataframes = dataframes[1:]
+    new_labels = labels[1:]
+
+    # Initialize a plot
+    plt.figure(figsize=(6, 6))
+    plt.rcParams["font.family"] = "sans-serif"
+
+    baselines = {}
+
+    pr_aucs = []
+
+
+    for i, new_df in enumerate(new_dataframes):
+        new_scores = new_df["AbNatiV VHH Score"]
+
+        # Combine scores and create true labels
+        combined_scores = pd.concat([original_scores, new_scores])
+        true_labels = pd.Series([1] * len(original_scores) + [0] * len(new_scores))
+
+        
+        # Calculate AUC
+        precision, recall, _ = precision_recall_curve(true_labels, combined_scores)
+        pr_auc = auc(recall, precision)
+        pr_aucs.append(pr_auc)
+
+        label = new_labels[i]
+        color = labelled_colors[label.lower()]
+        # Plot ROC curve
+        plt.plot(
+            recall,
+            precision,
+            label=f"{label}: {pr_auc:.3f} AUC",
+            color=color,
+            lw=3
+        )
+
+        baseline = round(len(true_labels[true_labels==1]) / len(true_labels), 3)
+        if baseline not in baselines:
+            baselines[baseline] = []
+        baselines[baseline].append(label)     
+
+    for baseline,labels in baselines.items():
+        if len(baselines) > 1:
+            label = f'Baseline {" - ".join(labels)}: {baseline:.3f} AUC'
+        else:
+            label = f'Baseline: {baseline:.3f} AUC'
+        color = labelled_colors[labels[0].lower()] if len(baselines) > 1 else (128/255, 128/255, 128/255, 0.5)
+        plt.plot([0, 1], [baseline, baseline], linestyle="--", color=color, label=label, lw=2)
+
+    # Set plot limits and labels
+    plt.xlim([-0.025, 1.025])
+    plt.ylim([-0.025, 1.025])
+    
+    # Set plot limits and labels
+    sns.despine(right=True, top=True)
+    
+    plt.xlabel("Recall", fontsize=fontsizes["x_label"])
+    plt.ylabel("Precision", fontsize=fontsizes["y_label"])
+    wrapped_title = "\n".join(textwrap.wrap(title, width=20))
+    plt.suptitle(wrapped_title, y=0.45, fontsize=fontsizes["title"])
+
+    legend = plt.legend(loc="lower left", frameon=False, fontsize=fontsizes["legend"])
+
+    if output_filepath:
+        output_dir = os.path.dirname(output_filepath)
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir, exist_ok=True)
+
+        # Save the plot as a PNG file
+        plt.savefig(output_filepath, dpi=400, bbox_inches='tight')   
+    else:
+        plt.show()
+
+    plt.close()
+
+    return pr_aucs   
 
 # Copied from scoring_functions to avoid circular imports!
 # TODO: tidy and refactor
