@@ -85,10 +85,28 @@ class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
         self.is_masking = is_masking
 
     def __iter__(self) -> torch.utils.data.IterableDataset:
-        for record in SeqIO.parse(self.fp_seq, 'fasta'):
-            if len(str(record.seq))!=149:
-                raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
-            yield torch_masking_BERT_onehot(str(record.seq),perc_masked_residues=self.perc_masked_residues,is_masking=self.is_masking)
+        worker_info = torch.utils.data.get_worker_info()
+        if worker_info is None:  # Single-process data loading
+            iter_start = 0
+            iter_end = sum(1 for _ in SeqIO.parse(self.fp_seq, 'fasta'))
+        else:  # In a worker process
+            # Split workload
+            total_records = sum(1 for _ in SeqIO.parse(self.fp_seq, 'fasta'))
+            per_worker = int(math.ceil(total_records / float(worker_info.num_workers)))
+            worker_id = worker_info.id
+            iter_start = worker_id * per_worker
+            iter_end = min(iter_start + per_worker, total_records)
+
+        # Re-open the file and iterate over the assigned range
+        with open(self.fp_seq, 'r') as handle:
+            for i, record in enumerate(SeqIO.parse(handle, 'fasta')):
+                if i < iter_start:
+                    continue
+                if i >= iter_end:
+                    break
+                if len(str(record.seq)) != 149:
+                    raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
+                yield torch_masking_BERT_onehot(str(record.seq), perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
 
 
         
