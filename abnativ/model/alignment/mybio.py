@@ -20,6 +20,7 @@ import pickle as pickle
 import time
 from numpy import sqrt
 import numpy
+from joblib import Parallel, delayed
 import multiprocessing
 
 from typing import Tuple
@@ -37,6 +38,8 @@ from .myparallel import pool_on_chunks
 from traceback import print_exc
 
 from tqdm import tqdm
+
+
 
 def subset_sum(numbers, target, partial=[], partial_sum=0):
     """
@@ -5560,9 +5563,14 @@ def get_sequence_liabilities(sequence, cdr_index_range=None, return_summary_line
         return found_liabilities,found_CDR_liabilities,summary_line,overall_liability_score
     return found_liabilities,found_CDR_liabilities
 
+def compute_distance_chunk(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations):
+    indices = slice(j * (N - 1 - j) // 2, (j + 1) * (N - 1 - j) // 2)
+    if return_number_of_mutations:
+        return number_of_mutations[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
+    else:
+        return matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
 
-
-def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=distance_blosum_normalised, alphabet_dict=blosum_alph, RegionOfInterest_indices=None,only_first_N_sequences=False, return_number_of_mutations=False, quiet=False ):
+def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=distance_blosum_normalised, alphabet_dict=blosum_alph, RegionOfInterest_indices=None, only_first_N_sequences=False, return_number_of_mutations=False, quiet=False, n_jobs=1):
     '''
     this function calculate a distance matrix in a way rather optimised for speed
      returned only as flattend triangle of symmetrix matrix, if needed one can use squareform
@@ -5578,47 +5586,45 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     or if return_number_of_mutations=True
     return_number_of_mutations return a 'distance' that is the total number of mutations
     '''
-    sta=time.time()
+    sta = time.time()
 
     # First covert aligned sequence into indeces of matrix_for_distance, which will be much faster in double loop.
-    if RegionOfInterest_indices is not None : 
-        RegionOfInterest_indices=numpy.array(RegionOfInterest_indices)
+    if RegionOfInterest_indices is not None:
+        RegionOfInterest_indices = numpy.array(RegionOfInterest_indices)
         mat_inds = numpy.array([[alphabet_dict[aa.upper()] for aa in numpy.array(list(seq))[RegionOfInterest_indices]] for seq in aligned_seqs])
-    else:    
+    else:
         mat_inds = numpy.array([[alphabet_dict[aa.upper()] for aa in seq] for seq in aligned_seqs])
-    
+
     N = len(mat_inds)
 
     # Allocate minimum required memory
     if only_first_N_sequences and only_first_N_sequences < N:
-        max_pairs = only_first_N_sequences * N #All N-first-pairs
+        max_pairs = only_first_N_sequences * N  # All N-first-pairs
     else:
-        max_pairs = N * (N - 1) // 2 #Flatenned upper triangle
-    
-    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float16) 
-    
-    if return_number_of_mutations :
-        number_of_mutations=numpy.ones(matrix_for_distance.shape, dtype=numpy.float16)
-        numpy.fill_diagonal(number_of_mutations,0)
-        if 'X' in alphabet_dict : 
-            number_of_mutations[alphabet_dict['X'],alphabet_dict['X']]=1
+        max_pairs = N * (N - 1) // 2  # Flattened upper triangle
+
+    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float16)
+
+    if return_number_of_mutations:
+        number_of_mutations = numpy.ones(matrix_for_distance.shape, dtype=numpy.float16)
+        numpy.fill_diagonal(number_of_mutations, 0)
+        if 'X' in alphabet_dict:
+            number_of_mutations[alphabet_dict['X'], alphabet_dict['X']] = 1
 
     # Adjust the upper limit of the loop to handle only_first_N_sequences
     max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
-    n=0
 
     print('\n\n->>> Compute distance')
-    for j in tqdm(range(max_j)):
-        indices = slice(n, n+N-1-j)
+    results = Parallel(n_jobs=n_jobs)(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
 
-        if return_number_of_mutations:
-            distance_similarity[indices] = number_of_mutations[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
-        else: 
-            distance_similarity[indices] = matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1) #Sum over each residue
-        
-        n += N-1-j # Triangular search
-        
-    if only_first_N_sequences and only_first_N_sequences < N: 
+    # Flatten the results
+    n = 0
+    for j in range(max_j):
+        indices = slice(n, n + N - 1 - j)
+        distance_similarity[indices] = results[j]
+        n += N - 1 - j
+
+    if only_first_N_sequences and only_first_N_sequences < N:
         Md = numpy.zeros((only_first_N_sequences, N), dtype=numpy.float16)
         # Fill the full matrices for the first N sequences
         index = 0
@@ -5626,17 +5632,17 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
             for k in range(i + 1, N):
                 Md[i, k] = distance_similarity[index]
                 index += 1
-        
+
         # Transform it into full matrix
-        Md[:,:only_first_N_sequences] += Md[:,:only_first_N_sequences].T
+        Md[:, :only_first_N_sequences] += Md[:, :only_first_N_sequences].T
 
     else:
         print('->Doing distance squareform')
         Md = squareform(distance_similarity)
 
-    if not quiet :
-            print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s"%(len(aligned_seqs),str(only_first_N_sequences),str(time.time()-sta))) # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe 
-    
+    if not quiet:
+        print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s" % (len(aligned_seqs), str(only_first_N_sequences), str(time.time() - sta)))  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe
+
     return Md
 
 def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = False, nb_N_gaps: int=1,
