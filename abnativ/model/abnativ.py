@@ -370,6 +370,10 @@ class AbNatiV_Model(pl.LightningModule):
     3. Constructs an output dictionary containing the current epoch, batch index, model mean outputs, and VHH scores.
     4. Appends the output dictionary to `self.validation_step_outputs`.
     """
+    
+    if batch_idx % 1000 == 0:
+      current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
+      logging.info(f"Validation on batch {batch_idx} at {current_time}")
 
     scored_data_dict_mean = defaultdict(list)
     # Get abnativ scores for this batch
