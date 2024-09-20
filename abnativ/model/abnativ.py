@@ -367,7 +367,7 @@ class AbNatiV_Model(pl.LightningModule):
     The method performs the following steps:
     1. Initializes a dictionary to store the mean scores for the batch.
     2. Calls `get_abnativ_scores_per_batch` to evaluate the batch and compute nativeness scores.
-    3. Constructs an output dictionary containing the current epoch, batch index, model output, and scores.
+    3. Constructs an output dictionary containing the current epoch, batch index, model mean outputs, and VHH scores.
     4. Appends the output dictionary to `self.validation_step_outputs`.
     """
 
@@ -379,10 +379,28 @@ class AbNatiV_Model(pl.LightningModule):
       batch=batch,
       scored_data_dict_mean=scored_data_dict_mean
     )
+
+    mean_loss = torch.mean(model_output['loss_pbe'])
+    mean_recon_error = torch.mean(model_output["recon_error_pbe"])
+
+    inputs_seq = torch.argmax(model_output["inputs"], dim=-1)
+    x_recon_seq = torch.argmax(model_output["x_recon"], dim=-1)
+    mean_accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
+
+    mean_output = {
+      "mean_loss": mean_loss,
+      "mean_recon_error": mean_recon_error,
+      "mean_accuracy": mean_accuracy,
+      "perplexity": model_output["perplexity"]
+    }
+
+    score_to_keep = "AbNatiV VHH Score"
+    scored_data_dict_mean = defaultdict(list, {score_to_keep: scored_data_dict_mean[score_to_keep]})
+
     output = {
       "epoch": self.current_epoch,
       "batch_num": batch_idx,
-      "model_output": model_output,
+      "model_output": mean_output,
       "scores": scored_data_dict_mean,
     }
     self.validation_step_outputs.append(output)
@@ -397,11 +415,11 @@ class AbNatiV_Model(pl.LightningModule):
       if out["epoch"] == self.current_epoch
     ]
 
-    val_losses = torch.Tensor([torch.mean(out['loss_pbe']) for out in model_outputs])
+    val_losses = torch.Tensor([out["mean_loss"] for out in model_outputs])
     total_val_loss = torch.mean(val_losses)
     self.log('val_loss', total_val_loss, on_epoch=True, logger=True)
 
-    val_accuracies = torch.Tensor([torch.mean(out['recon_error_pbe']) for out in model_outputs])
+    val_accuracies = torch.Tensor([out['mean_recon_error'] for out in model_outputs])
     total_val_accuracy = torch.mean(val_accuracies)
     self.log('val_nmse_accuracy', total_val_accuracy, on_epoch=True, logger=True)
 
@@ -409,21 +427,13 @@ class AbNatiV_Model(pl.LightningModule):
     total_val_perplexity = torch.mean(val_perplexities)
     self.log('val_perplexity', total_val_perplexity, on_epoch=True, logger=True)
 
-    inputs_seq = torch.cat([torch.argmax(out["inputs"], dim=-1) for out in model_outputs], dim=0)
-    x_recon_seq = torch.cat([torch.argmax(out["x_recon"], dim=-1) for out in model_outputs], dim=0)
-    accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
-    self.log('val_accuracy', accuracy, on_epoch=True, logger=True)
+    accuracies = torch.Tensor([out['mean_accuracy'] for out in model_outputs])
+    total_val_accuracy = torch.mean(accuracies)
+    self.log('val_accuracy', total_val_accuracy, on_epoch=True, logger=True)
 
     # Extract the specified keys from each dictionary in model_outputs
-    keys_to_extract = ['loss_pbe', 'recon_error_pbe', 'perplexity']
-    filtered_model_outputs = [
-        {key: model_output[key] for key in keys_to_extract if key in model_output}
-        for model_output in model_outputs
-    ]
-    saved_output = {"recon accuracy": accuracy, "filtered_model_outputs": filtered_model_outputs}
-    # Save the filterd dict
     with open(f'{output_dir}/val_model_outputs.pkl', 'wb') as f:
-        pickle.dump(saved_output, f)
+        pickle.dump(model_outputs, f)
 
   def save_scores_and_process_pssm(self, output_dir: str) -> None:
     """
