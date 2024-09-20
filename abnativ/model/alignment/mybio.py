@@ -5615,7 +5615,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
 
     print('\n\n->>> Compute distance')
-    results = Parallel(n_jobs=n_jobs)(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
+    results = Parallel(n_jobs=n_jobs, backend="loky")(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
 
     # Flatten the results
     n = 0
