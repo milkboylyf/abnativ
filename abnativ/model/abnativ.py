@@ -477,7 +477,7 @@ class AbNatiV_Model(pl.LightningModule):
     df_mean_epoch = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
-    model_type = "None" # If None won't apply the threshold transformation
+    model_type = "VHH" # HARDCODING TO BE REMOVED WHEN GONNA TRAIN HUMAN
 
     ### VALIDATION vs others ###
     pr_auc, roc_auc = calculate_pssm_aucs(
