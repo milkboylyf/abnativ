@@ -35,7 +35,7 @@ from einops.layers.torch import Rearrange
 # Additionally, plot the following:
 # - Receiver Operating Characteristic (ROC) curves
 # - Area Under the Curve (AUC) scores
-from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch
+from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_pssm
 
 class PositionalEncoding(nn.Module):
     def __init__(self, d_embedding, max_len):
@@ -224,7 +224,12 @@ class AbNatiV_Model(pl.LightningModule):
     
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
+    self.fp_abnativ1_test = hparams['fp_abnativ1_test']
     self.fp_pssm = hparams['fp_pssm']
+    self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
+    self.fp_abnativ1_human = hparams['fp_abnativ1_human']
+    self.fp_mouse = hparams['fp_mouse']
+    self.fp_rhesus = hparams['fp_rhesus']
     self.batch_size = hparams["batch_size"]
 
     self.save_hyperparameters()
@@ -472,9 +477,12 @@ class AbNatiV_Model(pl.LightningModule):
     df_mean_epoch = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
+    model_type = "None" # If None won't apply the threshold transformation
+
+    ### VALIDATION vs others ###
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type="VHH",
+      model_type=model_type, 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_pssm, 
       batch_size=self.batch_size, 
@@ -483,6 +491,130 @@ class AbNatiV_Model(pl.LightningModule):
 
     self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
     self.log('ROC Val-PSSM', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_abnativ1_pssm, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-AbNatiV1-PSSM', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_abnativ1_human, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-AbNatiV1-Human', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_mouse, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-Mouse', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_rhesus, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-Rhesus', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_abnativ1_test, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-AbNatiV1-Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC Val-AbNatiV1-Test', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    ### ABNATIV1 TEST vs others ###
+    df_mean_abnativ1_test = evaluate_pssm(self, model_type, self.fp_abnativ1_test, self.batch_size)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_abnativ1_test, 
+      fp_pssm=self.fp_pssm, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR AbNatiV1-Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC AbNatiV1-Test-PSSM', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_abnativ1_test, 
+      fp_pssm=self.fp_abnativ1_pssm, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR AbNatiV1-Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC AbNatiV1-Test-AbNatiV1-PSSM', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_abnativ1_test, 
+      fp_pssm=self.fp_abnativ1_human, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR AbNatiV1-Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC AbNatiV1-Test-AbNatiV1-Human', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_abnativ1_test, 
+      fp_pssm=self.fp_mouse, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR AbNatiV1-Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC AbNatiV1-Test-Mouse', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type=model_type, 
+      df_mean_val=df_mean_abnativ1_test, 
+      fp_pssm=self.fp_rhesus, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR AbNatiV1-Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('ROC AbNatiV1-Test-Rhesus', torch.tensor(roc_auc), on_epoch=True, logger=True)
+
 
   def on_validation_epoch_end(self) -> None:
     """
