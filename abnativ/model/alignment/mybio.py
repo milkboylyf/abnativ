@@ -5570,6 +5570,11 @@ def compute_distance_chunk(mat_inds, matrix_for_distance, number_of_mutations, j
     else:
         return matrix_for_distance[mat_inds[j+1:], mat_inds[j]].sum(axis=1)
 
+def compute_parallel(mat_inds, matrix_for_distance, number_of_mutations, max_j, N, return_number_of_mutations, n_jobs):
+    with Parallel(n_jobs=n_jobs, backend="loky") as parallel:
+        results = parallel(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
+    return results
+
 def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=distance_blosum_normalised, alphabet_dict=blosum_alph, RegionOfInterest_indices=None, only_first_N_sequences=False, return_number_of_mutations=False, quiet=False, n_jobs=1):
     '''
     this function calculate a distance matrix in a way rather optimised for speed
@@ -5615,7 +5620,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
 
     print('\n\n->>> Compute distance')
-    results = Parallel(n_jobs=n_jobs, backend="loky")(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
+    results = compute_parallel(mat_inds, matrix_for_distance, number_of_mutations, max_j, N, return_number_of_mutations, n_jobs)
 
     # Flatten the results
     n = 0
