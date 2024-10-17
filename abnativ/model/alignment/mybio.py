@@ -5758,7 +5758,16 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
         if verbose and j%300==0 :
             _=sys.stdout.write(' anarci_alignments_of_Fv_sequences done %d of %d -> %.2lf %% (len(alH)=%d len(alK)=%d len(alL)=%d len(failed)=%d len(mischtype)=%d)\n' %(j,len(seq_records),100.*j/len(seq_records),len(VH),len(VK),len(VL),len(failed),len(mischtype)))
             sys.stdout.flush()
-        Fv_res = get_antibodyVD_numbers(seq, scheme=scheme, full_return=True, seqname=seq_name, print_warns=False, auto_detect_chain_type=True)
+        try:
+            Fv_res = get_antibodyVD_numbers(seq, scheme=scheme, full_return=True, seqname=seq_name, print_warns=False, auto_detect_chain_type=True)
+        except TypeError as e:
+            if "unsupported operand type(s) for +: 'NoneType' and 'int'" in str(e):
+                # Handles ANARCI's issue https://github.com/oxpig/ANARCI/issues/26 not solved yet (it concerns only a small amount of sequences)
+                print("Caught TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'")
+                continue 
+            else:
+                raise
+
         if Fv_res is None : # failed
             failed+=[(j,seq_name,seq,None)]
             continue
