@@ -7,6 +7,8 @@
 Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) (see License file).
 This software is not to be used for commerical purposes.
 
+Commercial users/for profit organisations can obtain a license from Cambridge Enterprise.
+
 ## Reference
 
 > Original publication: 
