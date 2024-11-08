@@ -111,7 +111,8 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     '''
 
     humanness_scores = list()
-    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973}
+    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 
+                       'VHH': 0.990973, 'VHH2': 0.9920021750758876}
 
     # Convert AHo-position into list index
     portion_indices = np.array(portion_indices) - 1
