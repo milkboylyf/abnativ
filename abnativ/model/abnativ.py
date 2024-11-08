@@ -211,16 +211,6 @@ class AbNatiV_Model(pl.LightningModule):
     self.gamma = hparams['gamma']
     self.lambda_ = hparams['lambda']
 
-    if "conservation_index" in hparams:
-      with open(hparams["conservation_index"], "rb") as f:
-          conservation_indices = pickle.load(f)
-          self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
-
-    if "aa_freq" in hparams:
-      with open(hparams["aa_freq"], "rb") as f:
-          aa_freq = pickle.load(f)
-          logging.info(f"Working with aa_freq order: {''.join(aa_freq.keys())}. Ensure this matches the dataloader's aa order.")
-          self.aa_freq = torch.tensor(list(aa_freq.values()), dtype=torch.float32).T  # (input_seq_len, alphabet_size)
     
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
@@ -232,7 +222,30 @@ class AbNatiV_Model(pl.LightningModule):
     self.fp_rhesus = hparams['fp_rhesus']
     self.batch_size = hparams["batch_size"]
 
+    if "conservation_index" in hparams:
+      self.conservation_index = hparams["conservation_index"]
+    else: 
+      self.conservation_index = None
+
+    if "caa_freq" in hparams:
+      self.aa_freq = hparams["aa_freq"]
+    else: 
+      self.aa_freq = None
+
     self.save_hyperparameters()
+
+  def on_train_start(self):
+    if self.conservation_index:
+      with open(self.conservation_index, "rb") as f:
+          conservation_indices = pickle.load(f)
+          self.conservation_indices = torch.tensor(1 - np.array(conservation_indices))
+
+    if self.aa_freq:
+      with open(self.aa_freq, "rb") as f:
+          aa_freq = pickle.load(f)
+          logging.info(f"Working with aa_freq order: {''.join(aa_freq.keys())}. Ensure this matches the dataloader's aa order.")
+          self.aa_freq = torch.tensor(list(aa_freq.values()), dtype=torch.float32).T  # (input_seq_len, alphabet_size)
+    
 
   def forward(self, data) -> dict:
     inputs = data[:][0][:][:]
