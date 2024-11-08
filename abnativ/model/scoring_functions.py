@@ -193,7 +193,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
 
     fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
                          'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
-                         'VHH2': os.path.join('/Users/aubinramon/PhD/computational/packages/abnativ-models/vhh2_epoch7_20M.ckpt')
+                         'VHH2': os.path.join('/spinning2/sharedby/ar2033/abnativ_models/vhh2_epoch7_20M.ckpt')
                          }
 
     # Create folder if not existing

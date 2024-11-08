@@ -207,20 +207,32 @@ class AbNatiV_Model(pl.LightningModule):
     self.learning_rate = hparams['learning_rate']
 
     # LOSS 
-    self.loss = hparams['loss']
-    self.gamma = hparams['gamma']
-    self.lambda_ = hparams['lambda']
+    if "loss" in hparams: self.loss = hparams['loss']
+    else: self.loss = 'mse'
+    if "gamma" in hparams: self.gamma = hparams['gamma']
+    else: self.gamma = 1
+    if "lambda" in hparams: self.lambda_ = hparams['lambda']
+    else: self.lambda_ = 1
 
-    
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
-    self.fp_diverse_test = hparams['fp_diverse_test']
-    self.fp_pssm = hparams['fp_pssm']
-    self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
-    self.fp_abnativ1_human = hparams['fp_abnativ1_human']
-    self.fp_mouse = hparams['fp_mouse']
-    self.fp_rhesus = hparams['fp_rhesus']
-    self.batch_size = hparams["batch_size"]
+    if 'fp_diverse_test' in hparams:
+      self.fp_diverse_test = hparams['fp_diverse_test']
+      self.fp_pssm = hparams['fp_pssm']
+      self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
+      self.fp_abnativ1_human = hparams['fp_abnativ1_human']
+      self.fp_mouse = hparams['fp_mouse']
+      self.fp_rhesus = hparams['fp_rhesus']
+      self.batch_size = hparams["batch_size"]
+
+    else:
+      self.fp_diverse_test = None
+      self.fp_pssm = None
+      self.fp_abnativ1_pssm = None
+      self.fp_abnativ1_human = None
+      self.fp_mouse = None
+      self.fp_rhesus = None
+      self.batch_size = None
 
     if "conservation_index" in hparams:
       self.conservation_index = hparams["conservation_index"]
