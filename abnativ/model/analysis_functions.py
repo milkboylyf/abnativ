@@ -163,8 +163,9 @@ def process_PR(dataframes, labels, output_filepath=None, title=""):
             lw=3
         )
 
-        plt.scatter(recall[best_index], precision[best_index], color='black', label=f'Best Threshold {best_threshold} (F1 = {best_f1:.2f})')
-
+        plt.scatter(recall[best_index], precision[best_index], color='black', label=f'Best Threshold {best_threshold:.4f} (F1 = {best_f1:.2f})')
+        print(label)
+        print(f'Best Threshold {best_threshold}\n(F1 = {best_f1:.2f})\n')
         baseline = round(len(true_labels[true_labels==1]) / len(true_labels), 3)
         if baseline not in baselines:
             baselines[baseline] = []
