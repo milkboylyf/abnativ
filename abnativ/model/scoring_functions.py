@@ -191,7 +191,9 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
     model_dir = PRETRAINED_MODELS_DIR
 
     fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
-                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt')}
+                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
+                         'VHH2': os.path.join('/Users/aubinramon/PhD/computational/packages/abnativ-models/vhh2_epoch7_20M.ckpt')
+                         }
 
     # Create folder if not existing
     if not os.path.exists(output_dir) and is_plotting_profiles:
@@ -199,7 +201,11 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
 
     ## ALIGNMENT ##
     if do_align:
-        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al)
+        if '2' in model_type:
+            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al, 
+                                                                                   check_AHo_CDR_gaps=True)
+        else:
+            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al)
         recs = VH.to_recs()
         recs.extend(VK.to_recs())
         recs.extend(VL.to_recs())

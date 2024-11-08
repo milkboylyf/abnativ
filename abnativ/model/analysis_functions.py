@@ -141,9 +141,16 @@ def process_PR(dataframes, labels, output_filepath=None, title=""):
 
         
         # Calculate AUC
-        precision, recall, _ = precision_recall_curve(true_labels, combined_scores)
+        precision, recall, thresholds = precision_recall_curve(true_labels, combined_scores)
         pr_auc = auc(recall, precision)
         pr_aucs.append(pr_auc)
+
+        f1_scores = 2 * (precision * recall) / (precision + recall)
+
+        # Find the threshold that gives the maximum F1-score
+        best_index = f1_scores.argmax()
+        best_threshold = thresholds[best_index]
+        best_f1 = f1_scores[best_index]
 
         label = new_labels[i]
         color = labelled_colors[label.lower()]
@@ -155,6 +162,8 @@ def process_PR(dataframes, labels, output_filepath=None, title=""):
             color=color,
             lw=3
         )
+
+        plt.scatter(recall[best_index], precision[best_index], color='black', label=f'Best Threshold {best_threshold} (F1 = {best_f1:.2f})')
 
         baseline = round(len(true_labels[true_labels==1]) / len(true_labels), 3)
         if baseline not in baselines:
