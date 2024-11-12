@@ -5616,6 +5616,8 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
         if 'X' in alphabet_dict:
             number_of_mutations[alphabet_dict['X'], alphabet_dict['X']] = 1
 
+    else: number_of_mutations = None
+
     # Adjust the upper limit of the loop to handle only_first_N_sequences
     max_j = only_first_N_sequences if only_first_N_sequences and only_first_N_sequences < N else N - 1
 
