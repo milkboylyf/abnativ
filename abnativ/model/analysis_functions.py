@@ -394,6 +394,105 @@ def evaluate_pssm(
 
     return df_mean
 
+def evaluate_portion_score(
+    model: pl.LightningModule, model_type: str, fp_database: str, batch_size: int,aho_selected_portion: list
+):
+    """
+    Evaluate portion of sequence of scores from the specified file path using the provided model and return the results as a pandas DataFrame.
+
+    Parameters
+    ----------
+        - model : pl.LightningModule
+            The model used to evaluate the PSSM scores.
+        - model_type : str
+            VH, VHH, VKappa, VLambda
+        - fp_pssm : str
+            File path to the PSSM data in FASTA format.
+        - batch_size : int
+            Batch size for loading the PSSM data.
+        - aho_selected_portion : list of int
+            List of AHo positions
+
+    Returns
+    -------
+        - pd.DataFrame
+            A DataFrame containing the evaluated PSSM scores.
+    """
+    scored_data_dict = defaultdict(list)
+
+    pssm_loader = data_loader_masking_bert_onehot_fasta(
+        fp_database, batch_size, perc_masked_residues=0, is_masking=False
+    )
+
+    # TODO: Consider better device handling
+    device = next(model.parameters()).device
+
+    for batch in pssm_loader:
+        batch = [tensor.to(device) for tensor in batch]
+        output_abnativ = model(batch)
+
+        selected_scores = get_abnativ_nativeness_scores(
+        output_abnativ, aho_selected_portion, model_type)
+
+        scored_data_dict['AbNatiV selected portion score'].extend(selected_scores)
+
+    df = pd.DataFrame.from_dict(scored_data_dict)
+
+    return df
+
+
+def get_abnativ_nativeness_scores(
+    output_abnativ: dict, portion_indices: list, model_type: str
+) -> list:
+    """
+    Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
+    AbNatiV model.
+
+    Parameters
+    ----------
+        - output_abnativ : dict
+            Output dict of sequences evaluated by AbNatiV
+            i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
+        - portion_indices : list
+            Position indices to score
+            e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
+        - model_type : str
+            VH, VHH, VKappa, VLambda
+
+    Returns
+    ----------
+        - a list of the rescaled AbNatiV nativenees scores
+    """
+
+    humanness_scores = list()
+    best_thresholds = {
+        "VH": 0.988047,
+        "VKappa": 0.992496,
+        "VLambda": 0.985580,
+        # "VHH": 0.990973,
+    }
+
+    # Convert AHo-position into list index
+    portion_indices = np.array(portion_indices) - 1
+
+    # Score
+    for k, profile in enumerate(output_abnativ["recon_error_pposi"]):
+        score = norm_by_length_no_gap(
+            profile[portion_indices].cpu().detach().numpy(),
+            output_abnativ["inputs"][k][portion_indices].cpu().detach().numpy(),
+        )
+        humanness_scores.append(math.exp(-score))
+
+    if model_type not in best_thresholds.keys():  # If scoring your own model
+        rescaled_scores = humanness_scores
+
+    else:
+        rescaled_scores = linear_rescaling(
+            humanness_scores, 0.8, best_thresholds[model_type]
+        )
+
+    return list(rescaled_scores)
+
 
 def calculate_pssm_aucs(
     model: pl.LightningModule,

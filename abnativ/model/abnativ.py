@@ -24,6 +24,13 @@ import torch
 from torch import nn 
 from torch.nn import functional as F
 
+from .alignment.aho_consensus import (
+    cdr1_aho_indices,
+    cdr2_aho_indices,
+    cdr3_aho_indices,
+    fr_aho_indices,
+)
+
 import pytorch_lightning as pl
 from einops.layers.torch import Rearrange
 
@@ -35,7 +42,7 @@ from einops.layers.torch import Rearrange
 # Additionally, plot the following:
 # - Receiver Operating Characteristic (ROC) curves
 # - Area Under the Curve (AUC) scores
-from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_pssm
+from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_pssm, evaluate_portion_score
 
 class PositionalEncoding(nn.Module):
     def __init__(self, d_embedding, max_len):
@@ -224,6 +231,8 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_mouse = hparams['fp_mouse']
       self.fp_rhesus = hparams['fp_rhesus']
       self.batch_size = hparams["batch_size"]
+      self.fp_al_uf = hparams['fp_al_ul']
+      self.fp_uf_raw = hparams['fp_uf_raw']
 
     else:
       self.fp_diverse_test = None
@@ -233,6 +242,8 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_mouse = None
       self.fp_rhesus = None
       self.batch_size = None
+      self.fp_al_uf = None
+      self.fp_uf_raw = None
 
     if "conservation_index" in hparams:
       self.conservation_index = hparams["conservation_index"]
@@ -409,7 +420,7 @@ class AbNatiV_Model(pl.LightningModule):
     # Get abnativ scores for this batch
     model_output = get_abnativ_scores_per_batch(
       model=self, 
-      model_type="VHH", 
+      model_type='None', 
       batch=batch,
       scored_data_dict_mean=scored_data_dict_mean
     )
@@ -502,12 +513,10 @@ class AbNatiV_Model(pl.LightningModule):
     df_mean_epoch = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
-    model_type = "VHH" # HARDCODING TO BE REMOVED WHEN GONNA TRAIN HUMAN
-
     ### VALIDATION vs others ###
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_pssm, 
       batch_size=self.batch_size, 
@@ -518,7 +527,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_abnativ1_pssm, 
       batch_size=self.batch_size, 
@@ -529,7 +538,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_abnativ1_human, 
       batch_size=self.batch_size, 
@@ -540,7 +549,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_mouse, 
       batch_size=self.batch_size, 
@@ -551,7 +560,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_rhesus, 
       batch_size=self.batch_size, 
@@ -562,7 +571,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_diverse_test, 
       batch_size=self.batch_size, 
@@ -572,11 +581,11 @@ class AbNatiV_Model(pl.LightningModule):
     self.log('PR Val-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     ### ABNATIV1 TEST vs others ###
-    df_mean_diverse_test = evaluate_pssm(self, model_type, self.fp_diverse_test, self.batch_size)
+    df_mean_diverse_test = evaluate_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_diverse_test, 
       fp_pssm=self.fp_pssm, 
       batch_size=self.batch_size, 
@@ -587,7 +596,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_diverse_test, 
       fp_pssm=self.fp_abnativ1_pssm, 
       batch_size=self.batch_size, 
@@ -598,7 +607,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_diverse_test, 
       fp_pssm=self.fp_abnativ1_human, 
       batch_size=self.batch_size, 
@@ -609,7 +618,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_diverse_test, 
       fp_pssm=self.fp_mouse, 
       batch_size=self.batch_size, 
@@ -620,7 +629,7 @@ class AbNatiV_Model(pl.LightningModule):
   
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
-      model_type=model_type, 
+      model_type='None', 
       df_mean_val=df_mean_diverse_test, 
       fp_pssm=self.fp_rhesus, 
       batch_size=self.batch_size, 
@@ -628,6 +637,38 @@ class AbNatiV_Model(pl.LightningModule):
     )
 
     self.log('PR Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+
+
+  def run_uf_grafting(self, output_dir: str) -> None:
+    """
+    Run the UF grafting discrimination test
+    Parameters
+    ----------
+    output_dir : str
+        The path to the output directory where results and plots will be saved.
+    """
+
+    aho_selected_portion = list(cdr1_aho_indices) + list(cdr2_aho_indices) + list(cdr3_aho_indices)
+    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, aho_selected_portion)
+
+    df_raw = pd.read_csv(self.fp_uf_raw)
+
+    count_right_move = 0
+    for k in range (0,len(df_score)-1,2):
+        x1 = df_score['AbNatiV selected portion score'][k] # Native
+        x2 = df_score['AbNatiV selected portion score'][k+1] # Grafted
+        dx = x2 - x1
+        
+   
+        y1 = df_raw['Kd (nM)'][k]
+        y2 = df_raw['Kd (nM)'][k+1]
+        dy=  y2 - y1
+        
+        if dx < 0:
+            count_right_move += 1
+
+    self.log('Correctly predicted UF-grafting', torch.tensor(count_right_move), on_epoch=True, logger=True)
 
 
   def on_validation_epoch_end(self) -> None:
@@ -660,6 +701,9 @@ class AbNatiV_Model(pl.LightningModule):
   
     self.log_and_save_validation_metrics(output_dir)
     self.save_scores_and_process_pssm(output_dir)
+
+    if self.fp_al_uf:
+      self.run_uf_grafting(output_dir)
 
     self.validation_step_outputs = []
 
