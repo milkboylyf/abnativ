@@ -231,8 +231,9 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_mouse = hparams['fp_mouse']
       self.fp_rhesus = hparams['fp_rhesus']
       self.batch_size = hparams['batch_size']
-      self.fp_al_uf = hparams['fp_al_uf']
-      self.fp_uf_raw = hparams['fp_uf_raw']
+      if 'fp_al_uf' in hparams:
+        self.fp_al_uf = hparams['fp_al_uf']
+        self.fp_uf_raw = hparams['fp_uf_raw']
 
     else:
       self.fp_diverse_test = None

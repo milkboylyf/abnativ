@@ -44,10 +44,10 @@ fontsizes = {
     "legend": 16,
 }
 
-def process_ROC(dataframes, labels, output_filepath, title):
+def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
     # Load the original dataset
     original_df = dataframes[0]
-    original_scores = original_df["AbNatiV VHH Score"]
+    original_scores = original_df[f"AbNatiV {model_type} Score"]
 
     # List of new datasets to compare
     new_dataframes = dataframes[1:]
@@ -60,7 +60,7 @@ def process_ROC(dataframes, labels, output_filepath, title):
 
     for i, new_df in enumerate(new_dataframes):
         # Load the new dataset
-        new_scores = new_df["AbNatiV VHH Score"]
+        new_scores = new_df[f"AbNatiV {model_type} Score"]
 
         # Combine scores and create true labels
         combined_scores = pd.concat([original_scores, new_scores])
@@ -114,10 +114,10 @@ def process_ROC(dataframes, labels, output_filepath, title):
     return roc_aucs
 
 
-def process_PR(dataframes, labels, output_filepath=None, title=""):
+def process_PR(dataframes, labels, output_filepath=None, title="", model_type='None'):
     # Load the original dataset
     original_df = dataframes[0]
-    original_scores = original_df["AbNatiV VHH Score"]
+    original_scores = original_df[f"AbNatiV {model_type} Score"]
 
     # List of new datasets to compare
     new_dataframes = dataframes[1:]
@@ -133,7 +133,7 @@ def process_PR(dataframes, labels, output_filepath=None, title=""):
 
 
     for i, new_df in enumerate(new_dataframes):
-        new_scores = new_df["AbNatiV VHH Score"]
+        new_scores = new_df[f"AbNatiV {model_type} Score"]
 
         # Combine scores and create true labels
         combined_scores = pd.concat([original_scores, new_scores])
@@ -547,6 +547,7 @@ def calculate_pssm_aucs(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/PR_val_pssm.png",
         title="PR Validation-PSSM generated",
+        model_type=model_type
     )
 
     roc_aucs = process_ROC(
@@ -554,6 +555,7 @@ def calculate_pssm_aucs(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/ROC_val_pssm.png",
         title="ROC Validation-PSSM generated",
+        model_type=model_type
     )
 
     return pr_aucs, roc_aucs
