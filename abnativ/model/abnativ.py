@@ -440,7 +440,7 @@ class AbNatiV_Model(pl.LightningModule):
       "perplexity": model_output["perplexity"]
     }
 
-    score_to_keep = "AbNatiV VHH Score"
+    score_to_keep = "AbNatiV None Score"
     scored_data_dict_mean = defaultdict(list, {score_to_keep: scored_data_dict_mean[score_to_keep]})
 
     output = {
