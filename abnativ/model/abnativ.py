@@ -651,7 +651,7 @@ class AbNatiV_Model(pl.LightningModule):
     """
 
     aho_selected_portion = list(cdr1_aho_indices) + list(cdr2_aho_indices) + list(cdr3_aho_indices)
-    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, aho_selected_portion)
+    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, self.batch_size, aho_selected_portion)
 
     df_raw = pd.read_csv(self.fp_uf_raw)
 

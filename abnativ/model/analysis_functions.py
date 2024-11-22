@@ -395,7 +395,7 @@ def evaluate_pssm(
     return df_mean
 
 def evaluate_portion_score(
-    model: pl.LightningModule, model_type: str, fp_database: str, batch_size: int,aho_selected_portion: list
+    model: pl.LightningModule, model_type: str, fp_database: str, batch_size: int ,aho_selected_portion: list
 ):
     """
     Evaluate portion of sequence of scores from the specified file path using the provided model and return the results as a pandas DataFrame.
