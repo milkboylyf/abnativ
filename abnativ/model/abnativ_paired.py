@@ -13,6 +13,7 @@ import pandas as pd
 from collections import defaultdict
 import logging
 from datetime import datetime
+from einops import rearrange
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(message)s')
@@ -67,6 +68,167 @@ class PositionalEncoding(nn.Module):
         x = x + self.pe[:x.size(1)]
         return x
 
+
+class AdaptiveLayerNorm(nn.Module):
+    """
+    Implements adaptive layer normalisation similar to AlphaFold3 (algorithm 26),
+    which performs layer normalisation on the primary tensor conditional on the
+    secondary tensor.
+
+    The key difference with the AlphaFold implementation is that the secondary tensor is
+    aggregated via a mean over the token dimension before projecting, to allow for different
+    numbers of tokens in the primary and secondary tensors.
+    """
+
+    def __init__(self, embed_dim: int):
+        """
+        :param embed_dim: The number of features in the input tensors.
+        """
+        super().__init__()
+
+        self.ln_no_affine = nn.LayerNorm(embed_dim, elementwise_affine=False)
+        self.ln_no_bias = nn.LayerNorm(embed_dim, bias=False)
+
+        self.linear_s = nn.Linear(embed_dim, embed_dim)
+        self.linear_no_bias_s = nn.Linear(embed_dim, embed_dim, bias=False)
+
+        self.sigmoid = nn.Sigmoid()
+
+    def forward(self, a: torch.Tensor, s: torch.Tensor) -> torch.Tensor:
+        """
+        :param a: The input tensor to apply layer norm on.
+        :param s: A secondary tensor for adaptively modulating the normalization. It is assumed that the
+            token dimension of this tensor is the second-to-last dimension.
+        :return: The normalized tensor.
+        """
+
+        a = self.ln_no_affine(a)
+        s = torch.mean(s, dim=-2, keepdim=True)
+        s = self.ln_no_bias(s)
+        a = self.sigmoid(self.linear_s(s)) * a + self.linear_no_bias_s(s)
+
+        return a
+
+
+class GatedCrossAttention(nn.Module):
+    """
+    Cross-attention layer for heavy/light chain embedding interactions. This layer uses
+    an adaptive layer norm and a gating mechanism to modulate the attention weights obtained
+    from the cross attention mechanism.
+    """
+
+    def __init__(
+        self,
+        embed_dim: int,
+        num_heads: int,
+        dropout_p: float = 0.1,
+        gate_bias_value: float = 0.0,
+    ):
+        """
+        :param embed_dim: The dimensionality of the input/output embeddings.
+        :param num_heads: The number of attention heads to use. The embedding dimension :code:`embed_dim`
+            must be divisible by this number.
+        :param dropout_p: The dropout probability for the attention weights.
+        :param gate_bias_value: The initialisation value for the gate bias. This can be initialised to a
+            large negative value to prevent any cross-attention modulation at the start of training.
+        """
+
+        super().__init__()
+
+        self.embed_dim = embed_dim
+        self.num_heads = num_heads
+        self.dropout_p = dropout_p
+
+        self.layer_norm_heavy = AdaptiveLayerNorm(embed_dim)
+        self.layer_norm_light = AdaptiveLayerNorm(embed_dim)
+
+        self.q_heavy = nn.Linear(embed_dim, embed_dim, bias=False)
+        self.k_light = nn.Linear(embed_dim, embed_dim, bias=False)
+        self.v_light = nn.Linear(embed_dim, embed_dim, bias=False)
+
+        self.q_light = nn.Linear(embed_dim, embed_dim, bias=False)
+        self.k_heavy = nn.Linear(embed_dim, embed_dim, bias=False)
+        self.v_heavy = nn.Linear(embed_dim, embed_dim, bias=False)
+
+        self.linear_g_heavy = nn.Linear(embed_dim, embed_dim)
+        self.linear_g_light = nn.Linear(embed_dim, embed_dim)
+
+        self.linear_g_heavy.bias.data.fill_(gate_bias_value)
+        self.linear_g_light.bias.data.fill_(gate_bias_value)
+
+        self.sigmoid = nn.Sigmoid()
+
+        self.output_heavy = nn.Sequential(
+            nn.Linear(embed_dim, embed_dim), nn.Dropout(dropout_p)
+        )
+        self.output_light = nn.Sequential(
+            nn.Linear(embed_dim, embed_dim), nn.Dropout(dropout_p)
+        )
+
+    def forward(
+        self, heavy_repr: torch.Tensor, light_repr: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """
+        Forward pass on a pair of heavy and light chain embeddings.
+
+        :param heavy_repr: :code:`(batch_size, vh_seq_len, embed_dim)` tensor of heavy chain embeddings.
+        :param light_repr: :code:`(batch_size, vl_seq_len, embed_dim)` tensor of light chain embeddings.
+        :return: Tuple of updated heavy and light chain embeddings, same shape as the inputs.
+        """
+
+        heavy_repr = self.layer_norm_heavy(heavy_repr, light_repr)
+        light_repr = self.layer_norm_light(light_repr, heavy_repr)
+
+        # Heavy to Light cross-attention
+        q_heavy = rearrange(
+            self.q_heavy(heavy_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        k_light = rearrange(
+            self.k_light(light_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        v_light = rearrange(
+            self.v_light(light_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        g_heavy = rearrange(
+            self.sigmoid(self.linear_g_heavy(heavy_repr)),
+            "b i (h d) -> b h i d",
+            h=self.num_heads,
+        )
+
+        attn_output_heavy = (
+            F.scaled_dot_product_attention(q_heavy, k_light, v_light) * g_heavy
+        )
+        attended_heavy = rearrange(attn_output_heavy, "b h i d -> b i (h d)")
+
+        # Light to Heavy cross-attention
+        q_light = rearrange(
+            self.q_light(light_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        k_heavy = rearrange(
+            self.k_heavy(heavy_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        v_heavy = rearrange(
+            self.v_heavy(heavy_repr), "b i (h d) -> b h i d", h=self.num_heads
+        )
+        g_light = rearrange(
+            self.sigmoid(self.linear_g_light(light_repr)),
+            "b i (h d) -> b h i d",
+            h=self.num_heads,
+        )
+
+        attn_output_light = (
+            F.scaled_dot_product_attention(q_light, k_heavy, v_heavy) * g_light
+        )
+        attended_light = rearrange(attn_output_light, "b h i d -> b i (h d)")
+
+        # Output projections
+        updated_heavy = self.output_heavy(attended_heavy)
+        updated_light = self.output_light(attended_light)
+
+        return updated_heavy, updated_light
+    
+
+
 class MHAEncoderBlock(nn.Module):
   def __init__(self, d_embedding, num_heads, d_ff, dropout):
     super(MHAEncoderBlock, self).__init__()
@@ -87,25 +249,74 @@ class MHAEncoderBlock(nn.Module):
   def forward(self, x) -> Tuple[torch.Tensor, torch.Tensor]:
     """
     Args:
-      x: Tensor, shape [batch_size, input_seq_len, d_embedding]
+      x: Tensor, shape [batch_size, l_red, d_embedding]
     """
     # Attention
-    attn_output, attn_output_weights = self.self_MHA(x, x, x)  # (batch_size, input_seq_len, d_embedding)
+    attn_output, attn_output_weights = self.self_MHA(x, x, x)  # (batch_size, l_red, d_embedding)
     x = x + self.dropout(attn_output)
     x = self.layernorm1(x)
 
     # MLP 
     linear_output = self.MLperceptron(x) 
     x = x + self.dropout(linear_output)
-    x = self.layernorm2(x) # (batch_size, input_seq_len, d_embedding) + residual 
+    x = self.layernorm2(x) # (batch_size, l_red, d_embedding) + residual 
 
     return x, attn_output_weights
+  
+
+class MHACrossEncoderBlock(nn.Module):
+  '''CrossAttention Transformer Block'''
+  def __init__(self, d_embedding, num_heads, d_ff, dropout, 
+               gate_bias_value: float = -2.0):
+    super(MHAEncoderBlock, self).__init__()
+
+    self.cross_attention = GatedCrossAttention(
+            embed_dim=d_embedding,
+            num_heads=num_heads,
+            dropout_p=dropout,
+            gate_bias_value=gate_bias_value,
+        )
+
+    self.MLperceptron = nn.Sequential(
+            nn.Linear(d_embedding, d_ff),
+            nn.Dropout(dropout),
+            nn.ReLU(inplace=True),
+            nn.Linear(d_ff, d_embedding))
+
+    self.layernorm1 = nn.LayerNorm(d_embedding, eps=1e-6)
+    self.layernorm2 = nn.LayerNorm(d_embedding, eps=1e-6)
+
+    self.dropout = nn.Dropout(dropout)
+
+  def forward(self, vh_x, vl_x) -> Tuple[torch.Tensor, torch.Tensor]:
+    """
+    Args:
+      vh_x: Tensor, shape [batch_size, l_red, d_embedding]
+      vh_y: Tensor, shape [batch_size, l_red, d_embedding]
+    """
+
+    # Attention
+    vh_output, vl_output = self.cross_attention(vh_x, vl_x)  # (batch_size, l_red, d_embedding)
+    vh_x = self.layernorm1(vh_x + self.dropout(vh_output))
+    vl_x = self.layernorm1(vl_output + self.dropout(vl_x))
+
+    # MLP 
+    vh_linear_output = self.MLperceptron(vh_x)
+    vl_linear_output = self.MLperceptron(vl_x) 
+    vh_x = self.layernorm2(vh_x + self.dropout(vh_linear_output))
+    vl_x = self.layernorm2(vl_x + self.dropout(vl_linear_output)) # (batch_size, l_red, d_embedding) + residual 
+
+    return vh_x, vl_x
     
+
 
 class Encoder(nn.Module):
   def __init__(self, d_embedding, kernel, stride, num_heads, num_mha_layers, d_ff,
               length_seq, alphabet_size, dropout=0):
     super(Encoder, self).__init__()
+
+    self.d_embedding = d_embedding
+    self.num_mha_layers = num_mha_layers
 
     # CNN1d embedding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
@@ -138,12 +349,111 @@ class Encoder(nn.Module):
       h, attn_enc_weights = self.en_MHA_blocks[i](h) # (batch_size, l_red, d_embedding)
     
     return h
+  
+
+class PairedEncoder(nn.Module):
+  '''A paired encoder module with cross-attention between two 
+  transformers to capture cross-correlation between the heavy and light chain.
+  
+  The paired encoder does not CNN1 embed anymore. It takes as inputs the output
+  of the individual encoders (so post CNN1)'''
+
+  def __init__(self, d_embedding, num_heads, d_ff,
+              heavy_encoder: Encoder, light_encoder: Encoder, 
+              freeze_heavy: bool=False, freeze_light: bool=False, 
+              dropout=0, gate_bias_value:float=-2.0):
+    
+    super(PairedEncoder, self).__init__()
+
+    if heavy_encoder.num_mha_layers != light_encoder.num_mha_layers:
+            raise ValueError(
+                "Heavy and light networks must have the same number of layers."
+            )
+    
+    self.num_layers = heavy_encoder.num_mha_layers
+    self.heavy_network = heavy_encoder
+    self.light_network = light_encoder
+
+    if freeze_heavy:
+       for param in self.heavy_network.parameters():
+          param.requires_grad = False
+    if freeze_light:
+       for param in self.light_network.parameters():
+          param.requires_grad = False
+
+    # Projections before cross attention
+    self.vh_pre_projections = nn.ModuleList(
+        [
+            nn.Linear(heavy_encoder.d_embedding, d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+    self.vl_pre_projections = nn.ModuleList(
+        [
+            nn.Linear(light_encoder.d_embedding, d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+      )
+
+    # MHA blocks
+    self.cross_attention_blocks = nn.ModuleList([MHACrossEncoderBlock(d_embedding, num_heads, d_ff, dropout, gate_bias_value)
+                       for _ in range(self.num_layers)])
+    
+    
+    # Projections after cross attention
+    self.vh_post_projections = nn.ModuleList(
+        [
+            nn.Linear(d_embedding, heavy_encoder.d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+    self.vl_post_projections = nn.ModuleList(
+        [
+            nn.Linear(d_embedding, light_encoder.d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+
+  def forward(self, vh_x, vl_x) -> torch.Tensor: 
+    """
+    Args:
+      vh_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing heavy sequence
+      vl_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing light sequence
+    """
+
+    # Positional encoding
+    h = self.en_pos_encoding(h) 
+    h = self.en_dropout(h) 
+
+    # MHA blocks
+    for i in range(self.num_layers):
+        # Self-attention on each chain
+        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_x)
+        vl_repr = self.light_network.en_MHA_blocks[i](vl_x)
+
+        # Project to shared embedding space
+        vh_repr_cross = self.vh_pre_projections[i](vh_repr)
+        vl_repr_cross = self.vl_pre_projections[i](vl_repr)
+
+        # Cross-attention between heavy and light representations
+        vh_repr_cross, vl_repr_cross = self.cross_attention_blocks[i](
+            vh_repr_cross, vl_repr_cross
+        )
+
+        # Project back to original embedding spaces, with residual connection
+        vh_repr = vh_repr + self.vh_post_projections[i](vh_repr_cross)
+        vl_repr = vl_repr + self.vl_post_projections[i](vl_repr_cross)
+    
+    return vh_repr, vl_repr
 
 
 class Decoder(nn.Module):
   def __init__(self, d_embedding, kernel, stride, num_heads, num_mha_layers, d_ff,
                   length_seq, alphabet_size, dropout=0):
     super(Decoder, self).__init__()
+
+    self.d_embedding = d_embedding
+    self.num_mha_layers = num_mha_layers
 
     # Positional encoding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
@@ -184,24 +494,156 @@ class Decoder(nn.Module):
     z_recon = F.softmax(z, dim=-1)
 
     return z_recon
+  
 
 
-class AbNatiV_Model(pl.LightningModule):
+class PairedDecoder(nn.Module):
+  '''A paired decoder module with cross-attention between two 
+  transformers to capture cross-correlation between the heavy and light chain.
+  
+  The paired decoder does not CNN1 embed anymore. It takes as inputs the output
+  of the individual decoders (so post CNN1)'''
+
+  def __init__(self, d_embedding, num_heads, d_ff,
+              heavy_decoder: Decoder, light_decoder: Decoder, 
+              freeze_heavy: bool=False, freeze_light: bool=False, 
+              dropout=0, gate_bias_value:float=-2.0):
+    
+    super(PairedEncoder, self).__init__()
+
+    if heavy_decoder.num_mha_layers != light_decoder.num_mha_layers:
+            raise ValueError(
+                "Heavy and light networks must have the same number of layers."
+            )
+    
+    self.num_layers = heavy_decoder.num_mha_layers
+    self.heavy_network = heavy_decoder
+    self.light_network = light_decoder
+
+    if freeze_heavy:
+       for param in self.heavy_network.parameters():
+          param.requires_grad = False
+    if freeze_light:
+       for param in self.light_network.parameters():
+          param.requires_grad = False
+
+    # Projections before cross attention
+    self.vh_pre_projections = nn.ModuleList(
+        [
+            nn.Linear(heavy_decoder.d_embedding, d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+    self.vl_pre_projections = nn.ModuleList(
+        [
+            nn.Linear(light_decoder.d_embedding, d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+      )
+
+    # MHA blocks
+    self.cross_attention_blocks = nn.ModuleList([MHACrossEncoderBlock(d_embedding, num_heads, d_ff, dropout, gate_bias_value)
+                       for _ in range(self.num_layers)])
+    
+    
+    # Projections after cross attention
+    self.vh_post_projections = nn.ModuleList(
+        [
+            nn.Linear(d_embedding, heavy_decoder.d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+    self.vl_post_projections = nn.ModuleList(
+        [
+            nn.Linear(d_embedding, light_decoder.d_embedding, bias=False)
+            for _ in range(self.num_layers)
+        ]
+    )
+
+  def forward(self, vh_x, vl_x) -> torch.Tensor: 
+    """
+    Args:
+      vh_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing heavy sequence
+      vl_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing light sequence
+    """
+
+    # Positional encoding
+    h = self.en_pos_encoding(h) 
+    h = self.en_dropout(h) 
+
+    # MHA blocks
+    for i in range(self.num_layers):
+        # Self-attention on each chain
+        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_x)
+        vl_repr = self.light_network.en_MHA_blocks[i](vl_x)
+
+        # Project to shared embedding space
+        vh_repr_cross = self.vh_pre_projections[i](vh_repr)
+        vl_repr_cross = self.vl_pre_projections[i](vl_repr)
+
+        # Cross-attention between heavy and light representations
+        vh_repr_cross, vl_repr_cross = self.cross_attention_blocks[i](
+            vh_repr_cross, vl_repr_cross
+        )
+
+        # Project back to original embedding spaces, with residual connection
+        vh_repr = vh_repr + self.vh_post_projections[i](vh_repr_cross)
+        vl_repr = vl_repr + self.vl_post_projections[i](vl_repr_cross)
+    
+    return vh_repr, vl_repr
+
+
+
+
+class AbNatiV_Paired_Model(pl.LightningModule):
   def __init__(self, hparams: dict):
-    super(AbNatiV_Model, self).__init__()
+    super(AbNatiV_Paired_Model, self).__init__()
 
     # MODEL
     self.run_name = hparams["run_name"]
 
-    self.encoder = Encoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
+    # Paired encoder
+    vh_encoder = Encoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
                             hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
                             hparams['alphabet_size'], dropout=hparams['drop'])
-
-    self.decoder = Decoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
+    
+    vl_encoder = Encoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
                             hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
                             hparams['alphabet_size'], dropout=hparams['drop'])
+  
+    self.encoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
+                                      vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
+                                      hparams['drop'], hparams['gate_bias'])
+    
+    vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
+    self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"])
 
-    self.vqvae = VectorQuantize(
+    vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
+    self.encoder.light_network.load_state_dict(vl_ckpt["state_dict"]["encoder"])
+
+
+    # Paired decoder
+    vh_decoder = Decoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
+                            hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
+                            hparams['alphabet_size'], dropout=hparams['drop'])
+    
+    vl_decoder = Decoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
+                            hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
+                            hparams['alphabet_size'], dropout=hparams['drop'])
+  
+    self.decoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
+                                      vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
+                                      hparams['drop'], hparams['gate_bias'])
+    
+    vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
+    self.decoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["decoder"])
+
+    vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
+    self.decoder.light_network.load_state_dict(vl_ckpt["state_dict"]["decoder"])
+
+
+    # Codebooks
+    self.vh_vqvae = VectorQuantize(
             dim=hparams['d_embedding'],
             codebook_size=hparams['num_embeddings'],
             codebook_dim=hparams['embedding_dim_code_book'],
@@ -209,6 +651,19 @@ class AbNatiV_Model(pl.LightningModule):
             kmeans_init=True,
             commitment_weight=hparams['commitment_cost']
             )
+    
+    self.vl_vqvae = VectorQuantize(
+            dim=hparams['d_embedding'],
+            codebook_size=hparams['num_embeddings'],
+            codebook_dim=hparams['embedding_dim_code_book'],
+            decay=hparams['decay'],
+            kmeans_init=True,
+            commitment_weight=hparams['commitment_cost']
+            )
+    
+    self.vh_vqvae.load_state_dict(vh_ckpt["state_dict"]["vh_vqvae"])
+    self.vl_vqvae.load_state_dict(vh_ckpt["state_dict"]["vl_vqvae"])
+
 
     # TRAINING
     self.learning_rate = hparams['learning_rate']
@@ -231,9 +686,6 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_mouse = hparams['fp_mouse']
       self.fp_rhesus = hparams['fp_rhesus']
       self.batch_size = hparams['batch_size']
-      if 'fp_al_uf' in hparams:
-        self.fp_al_uf = hparams['fp_al_uf']
-        self.fp_uf_raw = hparams['fp_uf_raw']
 
     else:
       self.fp_diverse_test = None
@@ -243,8 +695,6 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_mouse = None
       self.fp_rhesus = None
       self.batch_size = None
-      self.fp_al_uf = None
-      self.fp_uf_raw = None
 
     if "conservation_index" in hparams:
       self.conservation_index = hparams["conservation_index"]
@@ -272,26 +722,42 @@ class AbNatiV_Model(pl.LightningModule):
     
 
   def forward(self, data) -> dict:
-    inputs = data[:][0][:][:]
-    m_inputs = data[:][1][:][:]
+    vh_inputs = data[:][0][0][:][:]
+    vh_m_inputs = data[:][1][0][:][:]
 
-    x = self.encoder(m_inputs)
-    vq_outputs = self.vqvae(x)
-    x_recon = self.decoder(vq_outputs['quantize_projected_out'])
+    vl_inputs = data[:][0][1][:][:]
+    vl_m_inputs = data[:][1][1][:][:]
+
+    vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
+    vh_vq_outputs = self.vh_vqvae(vh_x)
+    vl_vq_outputs = self.vh_vqvae(vl_x)
+    vh_x_recon, vl_x_recon = self.decoder(vh_vq_outputs['quantize_projected_out'], vl_vq_outputs['quantize_projected_out'])
 
     # Loss computing 
-    recon_error_pposi = self.calculate_recon_error_pposi(inputs, x_recon)
-    recon_error_pbe = torch.mean(recon_error_pposi, dim=1)
-    lambda_vq_output = self.lambda_ * vq_outputs['loss_vq_commit_pbe']
-    loss_pbe = torch.add(recon_error_pbe, lambda_vq_output)
+    vh_recon_error_pposi = self.calculate_recon_error_pposi(vh_inputs, vh_x_recon)
+    vh_recon_error_pbe = torch.mean(vh_recon_error_pposi, dim=1)
+    vh_lambda_vq_output = self.lambda_ * vh_vq_outputs['loss_vq_commit_pbe']
+    vh_loss_pbe = torch.add(vh_recon_error_pbe, vh_lambda_vq_output)
+
+    vl_recon_error_pposi = self.calculate_recon_error_pposi(vl_inputs, vl_x_recon)
+    vl_recon_error_pbe = torch.mean(vl_recon_error_pposi, dim=1)
+    vl_lambda_vq_output = self.lambda_ * vl_vq_outputs['loss_vq_commit_pbe']
+    vl_loss_pbe = torch.add(vl_recon_error_pbe, vl_lambda_vq_output)
 
     return {
-        'inputs': inputs, # (batch_size, input_seq_len, alphabet_size)
-        'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
-        'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
-        'recon_error_pbe': recon_error_pbe, # (batch_size)
-        'loss_pbe': loss_pbe, # (batch_size)
-        **vq_outputs
+        'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
+        'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
+        'vh_recon_error_pposi': vh_recon_error_pposi, # (batch_size, input_seq_len)
+        'vh_recon_error_pbe': vh_recon_error_pbe, # (batch_size)
+        'vh_loss_pbe': vh_loss_pbe, # (batch_size)
+        **{f"vh_{key}": value for key, value in vh_vq_outputs.items()},
+
+        'vl_inputs': vl_inputs, # (batch_size, input_seq_len, alphabet_size)
+        'vl_x_recon': vl_x_recon, # (batch_size, input_seq_len, alphabet_size)
+        'vl_recon_error_pposi': vl_recon_error_pposi, # (batch_size, input_seq_len)
+        'vl_recon_error_pbe': vl_recon_error_pbe, # (batch_size)
+        'vl_loss_pbe': vl_loss_pbe, # (batch_size)
+        **{f"vl_{key}": value for key, value in vl_vq_outputs.items()},
     }
 
   def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):

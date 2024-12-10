@@ -109,10 +109,10 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     ----------
         - a list of the rescaled AbNatiV nativenees scores
     '''
-
+ 
     humanness_scores = list()
     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 
-                       'VHH': 0.990973, 'VHH2': 0.9920021750758876}
+                       'VHH': 0.990973, 'VHH2': 0.992852}
 
     # Convert AHo-position into list index
     portion_indices = np.array(portion_indices) - 1
@@ -193,8 +193,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mea
 
     fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
                          'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
-                      #   'VHH2': os.path.join('/spinning2/sharedby/ar2033/abnativ_models/vhh2_epoch7_20M.ckpt'),
-                         'VHH2': os.path.join('/Users/aubinramon/PhD/computational/packages/abnativ-models/vhh2_epoch7_20M.ckpt'),                         
+                         'VHH2': os.path.join('/trained_models/vhh2_model.ckpt'),                         
                          }
 
     # Create folder if not existing
