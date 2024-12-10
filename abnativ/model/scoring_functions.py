@@ -132,7 +132,7 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     return list(rescaled_scores)
 
 
-def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=128, mean_score_only: bool=True,
+def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, mean_score_only: bool=True,
                     do_align: bool=True, is_VHH: bool=False, is_plotting_profiles: bool=False,
                     output_dir: str='figures_abnativ_scoring', output_id: str='antibody', verbose: bool=True,
                     run_parall_al:int=False) -> Tuple[pd.DataFrame,pd.DataFrame]:
