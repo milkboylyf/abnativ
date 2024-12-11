@@ -226,8 +226,13 @@ class AbNatiV_Model(pl.LightningModule):
     if 'fp_diverse_test' in hparams:
       self.fp_diverse_test = hparams['fp_diverse_test']
       self.fp_pssm = hparams['fp_pssm']
+      if 'fp_abnativ1_human' in hparams:
+         self.fp_abnativ1_human = hparams['fp_abnativ1_human']
+      else: 
+         self.fp_abnativ1_human = None
+         
       self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
-      self.fp_abnativ1_human = hparams['fp_abnativ1_human']
+      
       self.fp_mouse = hparams['fp_mouse']
       self.fp_rhesus = hparams['fp_rhesus']
       self.batch_size = hparams['batch_size']
@@ -537,16 +542,17 @@ class AbNatiV_Model(pl.LightningModule):
 
     self.log('PR Val-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+    if self.fp_abnativ1_human:
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_abnativ1_human, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
@@ -606,16 +612,17 @@ class AbNatiV_Model(pl.LightningModule):
 
     self.log('PR Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+    if self.fp_abnativ1_human:
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_abnativ1_human, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Diverse_Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR Diverse_Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
