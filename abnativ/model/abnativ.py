@@ -239,6 +239,9 @@ class AbNatiV_Model(pl.LightningModule):
       if 'fp_al_uf' in hparams:
         self.fp_al_uf = hparams['fp_al_uf']
         self.fp_uf_raw = hparams['fp_uf_raw']
+      else: 
+        self.fp_al_uf = None
+        self.fp_uf_raw = None
 
     else:
       self.fp_diverse_test = None
