@@ -185,6 +185,7 @@ class Decoder(nn.Module):
     return z_recon
 
 
+
 class AbNatiV_Model(pl.LightningModule):
   def __init__(self, hparams: dict):
     super(AbNatiV_Model, self).__init__()
@@ -221,18 +222,44 @@ class AbNatiV_Model(pl.LightningModule):
     else: self.lambda_ = 1
 
     # REAL-TIME ANALYSIS
+    self.batch_size = hparams['batch_size']
     self.validation_step_outputs = []
     if 'fp_diverse_test' in hparams:
       self.fp_diverse_test = hparams['fp_diverse_test']
       self.fp_pssm = hparams['fp_pssm']
+      if 'fp_abnativ1_human' in hparams:
+         self.fp_abnativ1_human = hparams['fp_abnativ1_human']
+      else: 
+         self.fp_abnativ1_human = None
+         
       self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
-      self.fp_abnativ1_human = hparams['fp_abnativ1_human']
       self.fp_mouse = hparams['fp_mouse']
       self.fp_rhesus = hparams['fp_rhesus']
-      self.batch_size = hparams['batch_size']
+      
       if 'fp_al_uf' in hparams:
         self.fp_al_uf = hparams['fp_al_uf']
         self.fp_uf_raw = hparams['fp_uf_raw']
+      else: 
+        self.fp_al_uf = None
+        self.fp_uf_raw = None
+
+      if 'fp_diverse_test_vk' in hparams:
+        self.fp_diverse_test_vk = hparams['fp_diverse_test_vk']
+        self.fp_pssm_vk = hparams['fp_pssm_vk']
+        self.fp_abnativ1_pssm_vk = hparams['fp_abnativ1_pssm_vk']
+        self.fp_mouse_vk = hparams['fp_mouse_vk']
+        self.fp_rhesus_vk = hparams['fp_rhesus_vk']
+        self.fp_test_vk = hparams['fp_test_vk']
+        self.fp_test= hparams['fp_test']
+      
+      else: 
+        self.fp_diverse_test_vk = None
+        self.fp_pssm_vk = None
+        self.fp_abnativ1_pssm_vk = None
+        self.fp_mouse_vk = None
+        self.fp_rhesus_vk = None
+        self.fp_test_vk = None
+        self.fp_test= None
 
     else:
       self.fp_diverse_test = None
@@ -241,7 +268,6 @@ class AbNatiV_Model(pl.LightningModule):
       self.fp_abnativ1_human = None
       self.fp_mouse = None
       self.fp_rhesus = None
-      self.batch_size = None
       self.fp_al_uf = None
       self.fp_uf_raw = None
 
@@ -439,7 +465,7 @@ class AbNatiV_Model(pl.LightningModule):
       "perplexity": model_output["perplexity"]
     }
 
-    score_to_keep = "AbNatiV VHH Score"
+    score_to_keep = "AbNatiV None Score"
     scored_data_dict_mean = defaultdict(list, {score_to_keep: scored_data_dict_mean[score_to_keep]})
 
     output = {
@@ -514,129 +540,369 @@ class AbNatiV_Model(pl.LightningModule):
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
     ### VALIDATION vs others ###
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    if not self.fp_abnativ1_pssm_vk:
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_abnativ1_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Val-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      if self.fp_abnativ1_human:
+        pr_auc, roc_auc = calculate_pssm_aucs(
+          model=self, 
+          model_type='None', 
+          df_mean_val=df_mean_epoch, 
+          fp_pssm=self.fp_abnativ1_human, 
+          batch_size=self.batch_size, 
+          output_dir=output_dir
+        )
+
+        self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_mouse, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Val-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_rhesus, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Val-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_epoch, 
+        fp_pssm=self.fp_diverse_test, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Val-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      ### ABNATIV1 TEST vs others ###
+      df_mean_diverse_test = evaluate_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Diverse_Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_abnativ1_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      if self.fp_abnativ1_human:
+        pr_auc, roc_auc = calculate_pssm_aucs(
+          model=self, 
+          model_type='None', 
+          df_mean_val=df_mean_diverse_test, 
+          fp_pssm=self.fp_abnativ1_human, 
+          batch_size=self.batch_size, 
+          output_dir=output_dir
+        )
+
+        self.log('PR Diverse_Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_mouse, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Diverse_Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_rhesus, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+
+    if self.fp_abnativ1_pssm_vk:
+      #### VLambda ####
+      df_mean_test = evaluate_pssm(self, 'None', self.fp_test, self.batch_size)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
       model_type='None', 
-      df_mean_val=df_mean_epoch, 
+      df_mean_val=df_mean_test, 
       fp_pssm=self.fp_pssm, 
       batch_size=self.batch_size, 
       output_dir=output_dir
     )
 
-    self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR LAMBDA Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test, 
+        fp_pssm=self.fp_abnativ1_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      if self.fp_abnativ1_human:
+        pr_auc, roc_auc = calculate_pssm_aucs(
+          model=self, 
+          model_type='None', 
+          df_mean_val=df_mean_test, 
+          fp_pssm=self.fp_abnativ1_human, 
+          batch_size=self.batch_size, 
+          output_dir=output_dir
+        )
+
+        self.log('PR LAMBDA Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test, 
+        fp_pssm=self.fp_mouse, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test, 
+        fp_pssm=self.fp_rhesus, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test, 
+        fp_pssm=self.fp_diverse_test, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Test-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      ### ABNATIV1 TEST vs others ###
+      df_mean_diverse_test = evaluate_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Diverse_Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_abnativ1_pssm, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_mouse, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Diverse_Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test, 
+        fp_pssm=self.fp_rhesus, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
+
+      self.log('PR LAMBDA Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+      #### VKappa ####
+      df_mean_test_vk = evaluate_pssm(self, 'None', self.fp_test_vk, self.batch_size)
+
+      pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
       model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_abnativ1_pssm, 
+      df_mean_val=df_mean_test_vk, 
+      fp_pssm=self.fp_pssm_vk, 
       batch_size=self.batch_size, 
       output_dir=output_dir
     )
 
-    self.log('PR Val-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test_vk, 
+        fp_pssm=self.fp_abnativ1_pssm_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_mouse, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      if self.fp_abnativ1_human:
+        pr_auc, roc_auc = calculate_pssm_aucs(
+          model=self, 
+          model_type='None', 
+          df_mean_val=df_mean_test_vk, 
+          fp_pssm=self.fp_abnativ1_human_vk, 
+          batch_size=self.batch_size, 
+          output_dir=output_dir
+        )
 
-    self.log('PR Val-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+        self.log('PR KAPPA Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_rhesus, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test_vk, 
+        fp_pssm=self.fp_mouse_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Val-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_diverse_test, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test_vk, 
+        fp_pssm=self.fp_rhesus_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Val-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    ### ABNATIV1 TEST vs others ###
-    df_mean_diverse_test = evaluate_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_test_vk, 
+        fp_pssm=self.fp_diverse_test_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_pssm, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      self.log('PR KAPPA Test-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    self.log('PR Diverse_Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      ### ABNATIV1 TEST vs others ###
+      df_mean_diverse_test_vk = evaluate_pssm(self, 'None', self.fp_diverse_test_vk, self.batch_size)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_abnativ1_pssm, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test_vk, 
+        fp_pssm=self.fp_pssm_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Diverse_Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test_vk, 
+        fp_pssm=self.fp_abnativ1_pssm_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Diverse_Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_mouse, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test_vk, 
+        fp_pssm=self.fp_mouse_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Diverse_Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
-  
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_rhesus, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+      self.log('PR KAPPA Diverse_Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    
+      pr_auc, roc_auc = calculate_pssm_aucs(
+        model=self, 
+        model_type='None', 
+        df_mean_val=df_mean_diverse_test_vk, 
+        fp_pssm=self.fp_rhesus_vk, 
+        batch_size=self.batch_size, 
+        output_dir=output_dir
+      )
 
-    self.log('PR Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+      self.log('PR KAPPA Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
 
 
 
@@ -650,7 +916,7 @@ class AbNatiV_Model(pl.LightningModule):
     """
 
     aho_selected_portion = list(cdr1_aho_indices) + list(cdr2_aho_indices) + list(cdr3_aho_indices)
-    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, aho_selected_portion)
+    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, self.batch_size, aho_selected_portion)
 
     df_raw = pd.read_csv(self.fp_uf_raw)
 
@@ -708,4 +974,5 @@ class AbNatiV_Model(pl.LightningModule):
     self.validation_step_outputs = []
 
     return
+
 
