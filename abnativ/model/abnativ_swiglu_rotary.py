@@ -304,7 +304,7 @@ class Decoder(nn.Module):
     Args:
       q: Tensor, shape [batch_size, l_red, d_embedding]
     """
-    z = self.de_dropout(z) 
+    z = self.de_dropout(q) 
 
     # MHA blocks
     for i, l in enumerate(self.de_MHA_blocks):
