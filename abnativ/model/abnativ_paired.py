@@ -14,6 +14,7 @@ from collections import defaultdict
 import logging
 from datetime import datetime
 from einops import rearrange
+from scipy.stats import pearsonr
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(message)s')
@@ -43,7 +44,7 @@ from einops.layers.torch import Rearrange
 # Additionally, plot the following:
 # - Receiver Operating Characteristic (ROC) curves
 # - Area Under the Curve (AUC) scores
-from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_pssm, evaluate_portion_score
+from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_paired_pssm
 
 class PositionalEncoding(nn.Module):
     def __init__(self, d_embedding, max_len):
@@ -422,14 +423,17 @@ class PairedEncoder(nn.Module):
     """
 
     # Positional encoding
-    h = self.en_pos_encoding(h) 
-    h = self.en_dropout(h) 
+    vh_repr = self.heavy_network.en_pos_encoding(vh_x) 
+    vh_repr = self.heavy_network.en_dropout(vh_repr)
+
+    vl_repr = self.light_network.en_pos_encoding(vl_x) 
+    vl_repr = self.light_network.en_dropout(vl_repr) 
 
     # MHA blocks
     for i in range(self.num_layers):
         # Self-attention on each chain
-        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_x)
-        vl_repr = self.light_network.en_MHA_blocks[i](vl_x)
+        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_repr)
+        vl_repr = self.light_network.en_MHA_blocks[i](vl_repr)
 
         # Project to shared embedding space
         vh_repr_cross = self.vh_pre_projections[i](vh_repr)
@@ -568,14 +572,17 @@ class PairedDecoder(nn.Module):
     """
 
     # Positional encoding
-    h = self.en_pos_encoding(h) 
-    h = self.en_dropout(h) 
+    vh_repr = self.heavy_network.en_pos_encoding(vh_x) 
+    vh_repr = self.heavy_network.en_dropout(vh_repr)
+
+    vl_repr = self.light_network.en_pos_encoding(vl_x) 
+    vl_repr = self.light_network.en_dropout(vl_repr) 
 
     # MHA blocks
     for i in range(self.num_layers):
         # Self-attention on each chain
-        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_x)
-        vl_repr = self.light_network.en_MHA_blocks[i](vl_x)
+        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_repr)
+        vl_repr = self.light_network.en_MHA_blocks[i](vl_repr)
 
         # Project to shared embedding space
         vh_repr_cross = self.vh_pre_projections[i](vh_repr)
@@ -632,7 +639,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                             hparams['alphabet_size'], dropout=hparams['drop'])
   
     self.decoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
-                                      vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
+                                      vh_decoder, vl_decoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
@@ -663,6 +670,12 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
     self.vh_vqvae.load_state_dict(vh_ckpt["state_dict"]["vh_vqvae"])
     self.vl_vqvae.load_state_dict(vh_ckpt["state_dict"]["vl_vqvae"])
+    if hparams['freeze_heavy']: #Freeze the codebook if asked
+       for param in self.vh_vqvae.parameters():
+          param.requires_grad = False
+    if hparams['freeze_light']:
+       for param in self.vl_vqvae.parameters():
+          param.requires_grad = False
 
 
     # TRAINING
@@ -678,23 +691,16 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
-    if 'fp_diverse_test' in hparams:
-      self.fp_diverse_test = hparams['fp_diverse_test']
-      self.fp_pssm = hparams['fp_pssm']
-      self.fp_abnativ1_pssm = hparams['fp_abnativ1_pssm']
-      self.fp_abnativ1_human = hparams['fp_abnativ1_human']
-      self.fp_mouse = hparams['fp_mouse']
-      self.fp_rhesus = hparams['fp_rhesus']
-      self.batch_size = hparams['batch_size']
+    self.fp_pssm = hparams['fp_pssm']
+    self.fp_test_shuffled = hparams['fp_test_shuffled']
+    self.fp_mouse = hparams['fp_mouse']
+    self.fp_rat = hparams['fp_rat']
+    self.imgt_human = hparams['fp_imgt_human']
+    self.imgt_non_human = hparams['fp_imgt_non_human']
+    self.ada = hparams['fp_ada']
+    self.ada_csv = hparams['fp_ada_csv']
 
-    else:
-      self.fp_diverse_test = None
-      self.fp_pssm = None
-      self.fp_abnativ1_pssm = None
-      self.fp_abnativ1_human = None
-      self.fp_mouse = None
-      self.fp_rhesus = None
-      self.batch_size = None
+    self.batch_size = hparams['batch_size']
 
     if "conservation_index" in hparams:
       self.conservation_index = hparams["conservation_index"]
@@ -723,9 +729,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
   def forward(self, data) -> dict:
     vh_inputs = data[:][0][0][:][:]
-    vh_m_inputs = data[:][1][0][:][:]
+    vh_m_inputs = data[:][0][1][:][:]
 
-    vl_inputs = data[:][0][1][:][:]
+    vl_inputs = data[:][1][0][:][:]
     vl_m_inputs = data[:][1][1][:][:]
 
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
@@ -744,6 +750,12 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     vl_lambda_vq_output = self.lambda_ * vl_vq_outputs['loss_vq_commit_pbe']
     vl_loss_pbe = torch.add(vl_recon_error_pbe, vl_lambda_vq_output)
 
+    inputs = torch.cat([vh_inputs,vl_inputs], dim=-2)
+    x_recon = torch.cat([vh_x_recon,vl_x_recon], dim=-2)
+    recon_error_pposi = torch.cat([vh_recon_error_pposi,vl_recon_error_pposi], dim=-1)
+    loss_pbe = (vh_loss_pbe + vl_loss_pbe)/2
+    recon_error_pbe = (vh_recon_error_pbe + vl_recon_error_pbe)/2
+
     return {
         'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
         'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
@@ -758,6 +770,12 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         'vl_recon_error_pbe': vl_recon_error_pbe, # (batch_size)
         'vl_loss_pbe': vl_loss_pbe, # (batch_size)
         **{f"vl_{key}": value for key, value in vl_vq_outputs.items()},
+
+        'inputs': inputs,
+        'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
+        'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
+        'recon_error_pbe': recon_error_pbe,
+        'loss_pbe': loss_pbe,
     }
 
   def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):
@@ -828,7 +846,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
   def configure_optimizers(self):
     optim_groups = list(self.encoder.parameters()) + \
                     list(self.decoder.parameters()) + \
-                    list(self.vqvae.parameters()) 
+                    list(self.vh_vqvae.parameters()) + \
+                    list(self.vl_vqvae.parameters()) 
 
     return torch.optim.AdamW(optim_groups, lr=self.learning_rate)
 
@@ -842,14 +861,25 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     loss_vqvae = torch.mean(vqvae_output['loss_pbe'])
     self.log("train_loss_vqvae", loss_vqvae, on_step=True, on_epoch=True, prog_bar=True, logger=True)
 
-    loss_vq_commit = torch.mean(vqvae_output['loss_vq_commit_pbe'])
-    self.log("train_loss_vq_commit", loss_vq_commit, on_step=True,on_epoch=True,prog_bar=True, logger=True)
+    loss_vqvae_vh = torch.mean(vqvae_output['vh_loss_pbe'])
+    self.log("train_loss_vqvae_vh", loss_vqvae_vh, on_step=True, on_epoch=True, prog_bar=True, logger=True)
+    loss_vqvae_vl = torch.mean(vqvae_output['vl_loss_pbe'])
+    self.log("train_loss_vqvae_vl", loss_vqvae_vl, on_step=True, on_epoch=True, prog_bar=True, logger=True)
 
-    nmse_accuracy = torch.mean(vqvae_output['recon_error_pbe'])
-    self.log("train_loss_nmse_recons", nmse_accuracy, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    loss_vq_commit_vh = torch.mean(vqvae_output['vh_loss_vq_commit_pbe'])
+    self.log("train_loss_vq_commit_vh", loss_vq_commit_vh, on_step=True,on_epoch=True,prog_bar=True, logger=True)
+    loss_vq_commit_vl = torch.mean(vqvae_output['vl_loss_vq_commit_pbe'])
+    self.log("train_loss_vq_commit_vl", loss_vq_commit_vl, on_step=True,on_epoch=True,prog_bar=True, logger=True)
 
-    perplexity = vqvae_output['perplexity']
-    self.log("train_perplexity", perplexity, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    nmse_accuracy_vh = torch.mean(vqvae_output['vh_recon_error_pbe'])
+    self.log("train_loss_nmse_recons_vh", nmse_accuracy_vh, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    nmse_accuracy_vl = torch.mean(vqvae_output['vl_recon_error_pbe'])
+    self.log("train_loss_nmse_recons_vl", nmse_accuracy_vl, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+
+    vh_perplexity = vqvae_output['vh_perplexity']
+    self.log("train_perplexity_vh", vh_perplexity, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    vl_perplexity = vqvae_output['vl_perplexity']
+    self.log("train_perplexity_vl", vl_perplexity, on_step=True, on_epoch=True,prog_bar=True, logger=True)
 
     return loss_vqvae
 
@@ -903,7 +933,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
       "mean_loss": mean_loss,
       "mean_recon_error": mean_recon_error,
       "mean_accuracy": mean_accuracy,
-      "perplexity": model_output["perplexity"]
     }
 
     score_to_keep = "AbNatiV None Score"
@@ -934,10 +963,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     val_accuracies = torch.Tensor([out['mean_recon_error'] for out in model_outputs])
     total_val_accuracy = torch.mean(val_accuracies)
     self.log('val_nmse_accuracy', total_val_accuracy, on_epoch=True, logger=True)
-
-    val_perplexities = torch.Tensor([out['perplexity'] for out in model_outputs])
-    total_val_perplexity = torch.mean(val_perplexities)
-    self.log('val_perplexity', total_val_perplexity, on_epoch=True, logger=True)
 
     accuracies = torch.Tensor([out['mean_accuracy'] for out in model_outputs])
     total_val_accuracy = torch.mean(accuracies)
@@ -996,23 +1021,12 @@ class AbNatiV_Paired_Model(pl.LightningModule):
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_abnativ1_pssm, 
+      fp_pssm=self.fp_test_shuffled, 
       batch_size=self.batch_size, 
       output_dir=output_dir
     )
 
-    self.log('PR Val-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Val-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('PR Val-Shuffled-Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
@@ -1029,113 +1043,36 @@ class AbNatiV_Paired_Model(pl.LightningModule):
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_rhesus, 
+      fp_pssm=self.fp_rat, 
       batch_size=self.batch_size, 
       output_dir=output_dir
     )
 
-    self.log('PR Val-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('PR Val-Rat', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+    # IMGT TEST
+    df_mean_imgt_human = evaluate_paired_pssm(self, 'None', self.imgt_human, self.batch_size)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
       model_type='None', 
-      df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_diverse_test, 
+      df_mean_val=df_mean_imgt_human, 
+      fp_pssm=self.imgt_non_human, 
       batch_size=self.batch_size, 
       output_dir=output_dir
     )
 
-    self.log('PR Val-Diverse_Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log('PR IMGT Human-Non-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    ### ABNATIV1 TEST vs others ###
-    df_mean_diverse_test = evaluate_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
+    # ADA TEST
+    df_mean_ada = evaluate_paired_pssm(self, 'None', self.ada, self.batch_size)
+    ada_scores = df_mean_ada["AbNatiV None Score"]
+    df_ada_immuno = pd.read_csv(self.ada_csv)
+    immunogenicities = df_ada_immuno['Immunogenicity']
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_pssm, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
+    correlation, p_value = pearsonr(ada_scores, immunogenicities)
 
-    self.log('PR Diverse_Test-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_abnativ1_pssm, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Diverse_Test-AbNatiV1-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_abnativ1_human, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Diverse_Test-AbNatiV1-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_mouse, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Diverse_Test-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
-  
-    pr_auc, roc_auc = calculate_pssm_aucs(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_diverse_test, 
-      fp_pssm=self.fp_rhesus, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Diverse_Test-Rhesus', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-
-
-  def run_uf_grafting(self, output_dir: str) -> None:
-    """
-    Run the UF grafting discrimination test
-    Parameters
-    ----------
-    output_dir : str
-        The path to the output directory where results and plots will be saved.
-    """
-
-    aho_selected_portion = list(cdr1_aho_indices) + list(cdr2_aho_indices) + list(cdr3_aho_indices)
-    df_score = evaluate_portion_score(self, 'None', self.fp_al_uf, self.batch_size, aho_selected_portion)
-
-    df_raw = pd.read_csv(self.fp_uf_raw)
-
-    count_right_move = 0
-    for k in range (0,len(df_score)-1,2):
-        x1 = df_score['AbNatiV selected portion score'][k] # Native
-        x2 = df_score['AbNatiV selected portion score'][k+1] # Grafted
-        dx = x2 - x1
-        
-   
-        y1 = df_raw['Kd (nM)'][k]
-        y2 = df_raw['Kd (nM)'][k+1]
-        dy=  y2 - y1
-        
-        if dx < 0:
-            count_right_move += 1
-
-    self.log('Correctly predicted UF-grafting', torch.tensor(count_right_move), on_epoch=True, logger=True)
+    self.log('ADA pearson correlation', torch.tensor(correlation), on_epoch=True, logger=True)
 
 
   def on_validation_epoch_end(self) -> None:

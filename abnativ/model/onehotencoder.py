@@ -50,12 +50,44 @@ def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_ma
     perc_masked_residues: float
         Ratio of residues to apply the BERT masking on (between 0 and 1).
     is_masking: bool
+    num_workers: int
+        For loading parallelisation.
 
     '''
     iterator = IterableMaskingBertOnehotDatasetFasta(fp_data, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
     loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=num_workers)
     return loader 
 
+
+def data_loader_masking_bert_onehot_csv_paired(fp_seq:str, col_vh_seq:str = 'vh_seq', col_vl_seq:str = 'vl_seq',
+                                            chunk_size: int = 100000, batch_size: int=128, perc_masked_residues: float=0.3, 
+                                              is_masking: bool = True, num_workers: int=0) -> torch.utils.data.DataLoader:
+    ''' 
+    Generate a Torch dataloader iterator from fp_data. Useful for training without loading the whole dataset
+    Useful for training.
+
+    Parameters
+    ----------
+    fp_seq: str
+        Filepath to the csv file  with the sequences of interest.
+    col_vh_seq: str
+        Name of the csv column of the heavy sequences.
+    col_vl_seq: str
+        Name of the csv column of the light sequences.
+    chunk_size: int
+        Chunk size for the iterative loading of the csv file with pandas.
+    batch_size: int
+    perc_masked_residues: float
+        Ratio of residues to apply the BERT masking on (between 0 and 1).
+    is_masking: bool
+    num_workers: int
+        For loading parallelisation.
+
+    '''
+    iterator = IterableMaskingBertOnehotDatasetCSVPaired(fp_seq, perc_masked_residues=perc_masked_residues, is_masking=is_masking,
+                                                          col_vh_seq=col_vh_seq, col_vl_seq=col_vl_seq, chunk_size=chunk_size)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=num_workers)
+    return loader 
 
 
 class IterableMaskingBertOnehotDataset(torch.utils.data.IterableDataset):
@@ -83,19 +115,19 @@ class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
         self.fp_seq = fp_seq
         self.perc_masked_residues = perc_masked_residues
         self.is_masking = is_masking
+        self.total_rows = sum(1 for _ in SeqIO.parse(fp_seq, 'fasta'))
 
     def __iter__(self) -> torch.utils.data.IterableDataset:
         worker_info = torch.utils.data.get_worker_info()
         if worker_info is None:  # Single-process data loading
             iter_start = 0
-            iter_end = sum(1 for _ in SeqIO.parse(self.fp_seq, 'fasta'))
+            iter_end = self.total_rows
         else:  # In a worker process
             # Split workload
-            total_records = sum(1 for _ in SeqIO.parse(self.fp_seq, 'fasta'))
-            per_worker = int(math.ceil(total_records / float(worker_info.num_workers)))
+            per_worker = int(math.ceil(self.total_rows / float(worker_info.num_workers)))
             worker_id = worker_info.id
             iter_start = worker_id * per_worker
-            iter_end = min(iter_start + per_worker, total_records)
+            iter_end = min(iter_start + per_worker, self.total_rows)
 
         # Re-open the file and iterate over the assigned range
         with open(self.fp_seq, 'r') as handle:
@@ -108,6 +140,56 @@ class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
                     raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
                 yield torch_masking_BERT_onehot(str(record.seq), perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
 
+
+class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset):
+    '''
+    BERT-style masking onehot generator for all paired sequences given a csv file.
+    The relevant column names can be provided.
+    Chunk_size avoids the full memomry to be overloaded.
+    Useful for training. 
+    '''
+    def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False,
+                 col_vh_seq = 'vh_seq', col_vl_seq = 'vl_seq',
+                 chunk_size = 100000):
+        self.fp_seq = fp_seq
+        self.perc_masked_residues = perc_masked_residues
+        self.total_rows = sum(1 for _ in open(fp_seq)) - 1 
+        self.is_masking = is_masking
+        self.col_vh_seq = col_vh_seq
+        self.col_vl_seq = col_vl_seq
+        self.chunk_size = chunk_size
+
+    def __iter__(self) -> torch.utils.data.IterableDataset:
+        worker_info = torch.utils.data.get_worker_info()
+        if worker_info is None:  # Single-process data loading
+            iter_start = 0
+            iter_end = self.total_rows
+        else:  # In a worker process
+            # Split workload
+            per_worker = int(math.ceil(self.total_rows / worker_info.num_workers))
+            worker_id = worker_info.id
+            iter_start = worker_id * per_worker
+            iter_end = min(iter_start + per_worker, self.total_rows)
+
+        # Open CSV file and process assigned rows
+        for chunk in pd.read_csv(self.file_path, chunksize=self.chunk_size):
+            for i, row in chunk.iterrows():
+                if i < iter_start:
+                    continue
+                if i >= iter_end:
+                    break
+
+                vh_seq = row[self.col_vh_seq]
+                vl_seq = row[self.col_vl_seq]
+
+                if len(vh_seq) != 149:
+                    raise Exception(f"Sequence {vh_seq} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.")
+                if len(vl_seq) != 149:
+                    raise Exception(f"Sequence {vl_seq} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.")
+                
+                vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                yield vh_tensor, vl_tensor
 
         
 def torch_masking_BERT_onehot(seq: str, perc_masked_residues: float=0.0, 

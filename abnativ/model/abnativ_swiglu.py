@@ -93,7 +93,7 @@ class MHAEncoderBlock(nn.Module):
     x = x + self.dropout(attn_output)
     x = self.layernorm1(x)
 
-    # MLP 
+    # SIWLU 
     linear_output = self.d_emb_linear(self.swish(self.linear_w(x))*self.linear_v(x))
     x = x + self.dropout(linear_output)
     x = self.layernorm2(x) # (batch_size, input_seq_len, d_embedding) + residual 
