@@ -227,8 +227,8 @@ class SelfAttentionBlock(nn.Module):
         :return: Tensor of updated embeddings, same shape as the input.
         """
         # Attention
-        x = self.attention(x)
-        x = x + self.dropout(x)
+        attn_output = self.attention(x)
+        x = x + self.dropout(attn_output)
         x = self.layernorm1(x)
 
         # SWIGLU
