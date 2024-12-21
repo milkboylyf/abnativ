@@ -692,6 +692,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # REAL-TIME ANALYSIS
     self.validation_step_outputs = []
     self.fp_pssm = hparams['fp_pssm']
+    self.fp_pssm_re_al = hparams['fp_pssm_re_al']
     self.fp_test_shuffled = hparams['fp_test_shuffled']
     self.fp_mouse = hparams['fp_mouse']
     self.fp_rat = hparams['fp_rat']
@@ -1016,6 +1017,17 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     )
 
     self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs(
+      model=self, 
+      model_type='None', 
+      df_mean_val=df_mean_epoch, 
+      fp_pssm=self.fp_pssm_re_al, 
+      batch_size=self.batch_size, 
+      output_dir=output_dir
+    )
+
+    self.log('PR Val-PSSM_re_al', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     pr_auc, roc_auc = calculate_pssm_aucs(
       model=self, 
