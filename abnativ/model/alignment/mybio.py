@@ -2011,9 +2011,6 @@ def clean_anarci_alignment(
             consensus_al = VKappa_consensus_no_gaps
             conservation_index = VKappa_conservation_index
     elif al.chain_type == "L":
-        print(
-            "\nCHECK CAREFULLY: using clean_anarci_alignment with LAMBDA light chains. If your alignments contain a mix of Kappa and Lamda this may introduce artifcat!!\n"
-        )
         if len(VLambda_consensus_no_gaps) == len(al.HD):  # go for the hard-coded
             consensus_al = VLambda_consensus_no_gaps
             conservation_index = VLambda_conservation_index
