@@ -1253,9 +1253,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.log_and_save_validation_metrics(output_dir)
     self.save_scores_and_process_pssm(output_dir)
 
-    if self.fp_al_uf:
-      self.run_uf_grafting(output_dir)
-
     self.validation_step_outputs = []
 
     return
