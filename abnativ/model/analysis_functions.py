@@ -429,7 +429,8 @@ def evaluate_paired_pssm(
     device = next(model.parameters()).device
 
     for batch in pssm_loader:
-        print(batch)
+        print('SIZEEEE')
+        print(len(batch[0]))
         batch = [tensor.to(device) for tensor in batch]
         output_abnativ = get_abnativ_scores_per_batch(
             model=model,
