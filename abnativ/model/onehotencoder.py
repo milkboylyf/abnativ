@@ -173,14 +173,13 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
 
         # Open CSV file and process assigned rows
         for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
-            for i, row in chunk.iterrows():
+            vh_seqs, vl_seqs = chunk[self.col_vh_seq], chunk[self.col_vl_seq]
+            for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
+
                 if i < iter_start:
                     continue
                 if i >= iter_end:
                     break
-
-                vh_seq = row[self.col_vh_seq]
-                vl_seq = row[self.col_vl_seq]
 
                 if len(vh_seq) != 149:
                     raise Exception(f"Sequence {vh_seq} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.")
