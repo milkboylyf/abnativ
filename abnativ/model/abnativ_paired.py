@@ -558,11 +558,11 @@ class PairedEncoder(nn.Module):
       vl_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing light sequence
     """
 
-    # Positional encoding
-    vh_repr = self.heavy_network.en_pos_encoding(vh_x) 
-    vh_repr = self.heavy_network.en_dropout(vh_repr)
+    # Embedding
+    vh_repr = self.heavy_network.cnn_embedding(vh_x) 
+    vh_repr = self.heavy_network.en_dropout(vh_repr) 
 
-    vl_repr = self.light_network.en_pos_encoding(vl_x) 
+    vl_repr = self.light_network.cnn_embedding(vl_x) 
     vl_repr = self.light_network.en_dropout(vl_repr) 
 
     # MHA blocks
@@ -706,18 +706,15 @@ class PairedDecoder(nn.Module):
       vl_x: Tensor, shape [batch_size, input_seq_len, alphabet_size] representing light sequence
     """
 
-    # Positional encoding
-    vh_repr = self.heavy_network.en_pos_encoding(vh_x) 
-    vh_repr = self.heavy_network.en_dropout(vh_repr)
-
-    vl_repr = self.light_network.en_pos_encoding(vl_x) 
-    vl_repr = self.light_network.en_dropout(vl_repr) 
+    # Embedding
+    vh_repr = self.heavy_network.de_dropout(vh_x)
+    vl_repr = self.light_network.de_dropout(vl_x) 
 
     # MHA blocks
     for i in range(self.num_layers):
         # Self-attention on each chain
-        vh_repr = self.heavy_network.en_MHA_blocks[i](vh_repr)
-        vl_repr = self.light_network.en_MHA_blocks[i](vl_repr)
+        vh_repr = self.heavy_network.de_MHA_blocks[i](vh_repr)
+        vl_repr = self.light_network.de_MHA_blocks[i](vl_repr)
 
         # Project to shared embedding space
         vh_repr_cross = self.vh_pre_projections[i](vh_repr)
@@ -731,6 +728,13 @@ class PairedDecoder(nn.Module):
         # Project back to original embedding spaces, with residual connection
         vh_repr = vh_repr + self.vh_post_projections[i](vh_repr_cross)
         vl_repr = vl_repr + self.vl_post_projections[i](vl_repr_cross)
+
+    # CNN reconstruction 
+    vh_repr = self.heavy_network.cnn_reconstruction(vh_repr) # (batch_size, input_seq_len, alphabet_size)
+    vh_repr = F.softmax(vh_repr, dim=-1)
+
+    vl_repr = self.light_network.cnn_reconstruction(vl_repr) # (batch_size, input_seq_len, alphabet_size)
+    vl_repr = F.softmax(vl_repr, dim=-1)
     
     return vh_repr, vl_repr
 
