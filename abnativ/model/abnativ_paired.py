@@ -756,14 +756,12 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.encoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
                                       vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
-    
+    print(vh_ckpt["state_dict"].keys())
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
-    print('ici dict')
-    print(vh_ckpt["state_dict"])
-    self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"])
+    self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"], strict=False)
 
     vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
-    self.encoder.light_network.load_state_dict(vl_ckpt["state_dict"]["encoder"])
+    self.encoder.light_network.load_state_dict(vl_ckpt["state_dict"]["encoder"], strict=False)
 
 
     # Paired decoder
@@ -780,10 +778,10 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       hparams['drop'], hparams['gate_bias'])
     
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
-    self.decoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["decoder"])
+    self.decoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["decoder"], strict=False)
 
     vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
-    self.decoder.light_network.load_state_dict(vl_ckpt["state_dict"]["decoder"])
+    self.decoder.light_network.load_state_dict(vl_ckpt["state_dict"]["decoder"], strict=False)
 
 
     # Codebooks
