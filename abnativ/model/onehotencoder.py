@@ -169,9 +169,10 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
             vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
 
             for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
-                if i < iter_start:
+                global_row_index = i + chunk.index.start
+                if global_row_index < iter_start:
                     continue
-                if i >= iter_end:
+                if global_row_index >= iter_end:
                     break
 
                 vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
