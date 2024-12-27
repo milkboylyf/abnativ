@@ -758,8 +758,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       hparams['drop'], hparams['gate_bias'])
     
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
-    print(vh_ckpt["state_dict"].keys())
-    self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"], strict=False)
+    self.encoder.heavy_network.load_state_dict({key: value for key, value in vh_ckpt["state_dict"].items() if key.startswith("encoder.")})
 
     vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
     self.encoder.light_network.load_state_dict(vl_ckpt["state_dict"]["encoder"], strict=False)
