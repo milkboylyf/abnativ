@@ -798,9 +798,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             kmeans_init=True,
             commitment_weight=hparams['commitment_cost']
             )
-    print({key.replace('vq_vae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vq_vae.")})
-    self.vh_vqvae.load_state_dict({key.replace('vq_vae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vq_vae.")})
-    self.vl_vqvae.load_state_dict({key.replace('vq_vae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vq_vae.")})
+
+    self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+    self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
 
     if hparams['freeze_heavy']: #Freeze the codebook if asked
        for param in self.vh_vqvae.parameters():
