@@ -756,8 +756,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.encoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
                                       vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
-    print(vh_ckpt["state_dict"].keys())
+    
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
+    print(vh_ckpt["state_dict"].keys())
     self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"], strict=False)
 
     vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
