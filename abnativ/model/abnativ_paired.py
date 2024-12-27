@@ -455,6 +455,8 @@ class Encoder(nn.Module):
               length_seq, alphabet_size, dropout=0):
     super(Encoder, self).__init__()
 
+    self.num_mha_layers = num_mha_layers
+
     # CNN1d embedding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
     self.cnn_embedding =  nn.Sequential(Rearrange('b l r -> b r l'),
@@ -499,6 +501,11 @@ class PairedEncoder(nn.Module):
     
     super(PairedEncoder, self).__init__()
 
+    if heavy_encoder.num_mha_layers != light_encoder.num_mha_layers:
+            raise ValueError(
+                "Heavy and light networks must have the same number of layers."
+            )
+    
     self.num_layers = heavy_encoder.num_mha_layers
     self.heavy_network = heavy_encoder
     self.light_network = light_encoder
@@ -584,6 +591,8 @@ class Decoder(nn.Module):
   def __init__(self, d_embedding, kernel, stride, num_heads, num_mha_layers, d_ff,
                   length_seq, alphabet_size, dropout=0):
     super(Decoder, self).__init__()
+
+    self.num_mha_layers = num_mha_layers
 
     # Positional encoding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
