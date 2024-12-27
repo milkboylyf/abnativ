@@ -44,7 +44,7 @@ from einops.layers.torch import Rearrange
 # Additionally, plot the following:
 # - Receiver Operating Characteristic (ROC) curves
 # - Area Under the Curve (AUC) scores
-from .analysis_functions import calculate_pssm_aucs, get_abnativ_scores_per_batch, evaluate_paired_pssm
+from .analysis_functions import calculate_pssm_aucs_paired, get_abnativ_scores_per_batch, evaluate_paired_pssm
 
 
 class RotaryEncoding(nn.Module):
@@ -1135,7 +1135,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
     ### VALIDATION vs others ###
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1146,7 +1146,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1157,7 +1157,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-PSSM_re_al', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1168,7 +1168,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-Shuffled-Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1179,7 +1179,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1193,7 +1193,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # IMGT TEST
     df_mean_imgt_human = evaluate_paired_pssm(self, 'None', self.imgt_human, self.batch_size)
 
-    pr_auc, roc_auc = calculate_pssm_aucs(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_imgt_human, 
