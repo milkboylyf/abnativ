@@ -777,12 +777,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       vh_decoder, vl_decoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
-    vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
     self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
-
-    vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
     self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
-
 
     # Codebooks
     self.vh_vqvae = VectorQuantize(
@@ -803,8 +799,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             commitment_weight=hparams['commitment_cost']
             )
     
-    self.vh_vqvae.load_state_dict(vh_ckpt["state_dict"]["vh_vqvae"])
-    self.vl_vqvae.load_state_dict(vh_ckpt["state_dict"]["vl_vqvae"])
+    self.vh_vqvae.load_state_dict({key.replace('vq_vae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vq_vae.")})
+    self.vl_vqvae.load_state_dict({key.replace('vq_vae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vq_vae.")})
+    
     if hparams['freeze_heavy']: #Freeze the codebook if asked
        for param in self.vh_vqvae.parameters():
           param.requires_grad = False
