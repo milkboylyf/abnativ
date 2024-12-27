@@ -777,7 +777,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                             hparams['num_mha_layers'], hparams['d_ff'], hparams['length_seq'], 
                             hparams['alphabet_size'], dropout=hparams['drop'])
   
-    self.decoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
+    self.decoder = PairedDecoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
                                       vh_decoder, vl_decoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
