@@ -648,7 +648,7 @@ class PairedDecoder(nn.Module):
               freeze_heavy: bool=False, freeze_light: bool=False, 
               dropout=0, gate_bias_value:float=-2.0):
     
-    super(PairedEncoder, self).__init__()
+    super(PairedDecoder, self).__init__()
 
     if heavy_decoder.num_mha_layers != light_decoder.num_mha_layers:
             raise ValueError(
@@ -758,6 +758,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       hparams['drop'], hparams['gate_bias'])
     
     vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
+    print('ici dict')
+    print(vh_ckpt["state_dict"])
     self.encoder.heavy_network.load_state_dict(vh_ckpt["state_dict"]["encoder"])
 
     vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
