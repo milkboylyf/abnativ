@@ -406,7 +406,7 @@ class CrossAttentionBlock(nn.Module):
   '''CrossAttention Transformer Block'''
   def __init__(self, d_embedding, num_heads, d_ff, dropout, 
                gate_bias_value: float = -2.0):
-    super(SelfAttentionBlock, self).__init__()
+    super(CrossAttentionBlock, self).__init__()
 
     self.cross_attention = GatedCrossAttention(
             embed_dim=d_embedding,
