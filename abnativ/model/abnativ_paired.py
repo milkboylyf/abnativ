@@ -456,6 +456,7 @@ class Encoder(nn.Module):
     super(Encoder, self).__init__()
 
     self.num_mha_layers = num_mha_layers
+    self.d_embedding = d_embedding
 
     # CNN1d embedding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
@@ -593,6 +594,7 @@ class Decoder(nn.Module):
     super(Decoder, self).__init__()
 
     self.num_mha_layers = num_mha_layers
+    self.d_embedding = d_embedding
 
     # Positional encoding
     self.l_red, self.padding = find_optimal_cnn1d_padding(L_in=length_seq, K=kernel, S=stride)
