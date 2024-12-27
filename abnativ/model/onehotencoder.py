@@ -136,28 +136,21 @@ class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
                     continue
                 if i >= iter_end:
                     break
-                if len(str(record.seq)) != 149:
-                    raise Exception(f'Sequence {record.id} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.')
                 yield torch_masking_BERT_onehot(str(record.seq), perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
 
 
 class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset):
     '''
-    BERT-style masking onehot generator for all paired sequences given a csv file.
+    BERT-style masking onehot generator for all paired sequences given a fasta file.
     The relevant column names can be provided.
     Chunk_size avoids the full memomry to be overloaded.
     Useful for training. 
     '''
-    def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False,
-                 col_vh_seq = 'vh_seq', col_vl_seq = 'vl_seq',
-                 chunk_size = 100000):
+    def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False):
         self.fp_seq = fp_seq
         self.perc_masked_residues = perc_masked_residues
         self.total_rows = sum(1 for _ in open(fp_seq)) - 1 
         self.is_masking = is_masking
-        self.col_vh_seq = col_vh_seq
-        self.col_vl_seq = col_vl_seq
-        self.chunk_size = chunk_size
 
     def __iter__(self) -> torch.utils.data.IterableDataset:
         worker_info = torch.utils.data.get_worker_info()
@@ -172,20 +165,15 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
             iter_end = min(iter_start + per_worker, self.total_rows)
 
         # Open CSV file and process assigned rows
-        for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
-            vh_seqs, vl_seqs = chunk[self.col_vh_seq], chunk[self.col_vl_seq]
-            for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
+        for chunk in pd.read_csv(self.fp_seq, chunksize=100000):
+            vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
 
+            for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
                 if i < iter_start:
                     continue
                 if i >= iter_end:
                     break
 
-                if len(vh_seq) != 149:
-                    raise Exception(f"Sequence {vh_seq} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.")
-                if len(vl_seq) != 149:
-                    raise Exception(f"Sequence {vl_seq} is shorter than 149 characters. All sequences must be aligned with the AHo scheme.")
-                
                 vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
                 vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
                 
