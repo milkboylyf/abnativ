@@ -190,7 +190,7 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
                 vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
                 vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
                 
-                yield vh_tensor, vl_tensor
+                yield torch.Tensor(vh_tensor, vl_tensor)
 
         
 def torch_masking_BERT_onehot(seq: str, perc_masked_residues: float=0.0, 
