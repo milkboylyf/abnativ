@@ -499,11 +499,6 @@ class PairedEncoder(nn.Module):
     
     super(PairedEncoder, self).__init__()
 
-    if heavy_encoder.num_mha_layers != light_encoder.num_mha_layers:
-            raise ValueError(
-                "Heavy and light networks must have the same number of layers."
-            )
-    
     self.num_layers = heavy_encoder.num_mha_layers
     self.heavy_network = heavy_encoder
     self.light_network = light_encoder
