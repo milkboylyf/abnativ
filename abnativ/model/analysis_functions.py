@@ -422,7 +422,7 @@ def evaluate_paired_pssm(
     scored_data_dict_mean = defaultdict(list)
 
     pssm_loader = data_loader_masking_bert_onehot_csv_paired(
-        fp_pssm, batch_size, perc_masked_residues=0, is_masking=False
+        fp_pssm, batch_size=batch_size, perc_masked_residues=0, is_masking=False
     )
 
     # TODO: Consider better device handling
