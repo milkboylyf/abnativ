@@ -397,6 +397,18 @@ def evaluate_pssm(
 
     return df_mean
 
+
+def move_to_device(data, device):
+    if isinstance(data, torch.Tensor):
+        return data.to(device)
+    elif isinstance(data, list):
+        return [move_to_device(item, device) for item in data]
+    elif isinstance(data, tuple):
+        return tuple(move_to_device(item, device) for item in data)
+    else:
+        raise TypeError(f"Unsupported data type: {type(data)}")
+
+
 def evaluate_paired_pssm(
     model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int
 ):
@@ -429,7 +441,7 @@ def evaluate_paired_pssm(
     device = next(model.parameters()).device
 
     for batch in pssm_loader:
-        batch = [t.to(device) for t in [tensor for tensor in batch]]
+        batch = move_to_device(batch, device)
         output_abnativ = get_abnativ_scores_per_batch(
             model=model,
             model_type=model_type,
