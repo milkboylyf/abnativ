@@ -146,11 +146,16 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
     Chunk_size avoids the full memomry to be overloaded.
     Useful for training. 
     '''
-    def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False):
+    def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False,
+                col_vh_seq:str='vh_seq', col_vl_seq:str='vl_seq', chunk_size:int=100000):
         self.fp_seq = fp_seq
         self.perc_masked_residues = perc_masked_residues
         self.total_rows = sum(1 for _ in open(fp_seq)) - 1 
         self.is_masking = is_masking
+
+        self.col_vh_seq = col_vh_seq
+        self.col_vl_seq = col_vl_seq
+        self.chunk_size = chunk_size
 
     def __iter__(self) -> torch.utils.data.IterableDataset:
         worker_info = torch.utils.data.get_worker_info()
@@ -165,7 +170,7 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
             iter_end = min(iter_start + per_worker, self.total_rows)
 
         # Open CSV file and process assigned rows
-        for chunk in pd.read_csv(self.fp_seq, chunksize=100000):
+        for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
             vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
 
             for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
