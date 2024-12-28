@@ -61,7 +61,7 @@ def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_ma
 
 
 def data_loader_masking_bert_onehot_csv_paired(fp_seq:str, col_vh_seq:str = 'vh_seq', col_vl_seq:str = 'vl_seq',
-                                            chunk_size: int = 100, batch_size: int=128, perc_masked_residues: float=0.3, 
+                                            chunk_size: int = 100000, batch_size: int=128, perc_masked_residues: float=0.3, 
                                               is_masking: bool = True, num_workers: int=0) -> torch.utils.data.DataLoader:
     ''' 
     Generate a Torch dataloader iterator from fp_data. Useful for training without loading the whole dataset
@@ -148,7 +148,7 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
     Useful for training. 
     '''
     def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False,
-                col_vh_seq:str='vh_seq', col_vl_seq:str='vl_seq', chunk_size:int=100):
+                col_vh_seq:str='vh_seq', col_vl_seq:str='vl_seq', chunk_size:int=100000):
         self.fp_seq = fp_seq
         self.perc_masked_residues = perc_masked_residues
         self.total_rows = sum(1 for _ in open(fp_seq)) - 1 
@@ -172,43 +172,19 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
 
         # Open CSV file and process assigned rows
         for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
-            # vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
+            vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
             
-            # for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
-            #     global_row_index = i + chunk.index.start
-            #     if global_row_index < iter_start:
-            #         continue
-            #     if global_row_index >= iter_end:
-            #         break
-
-            #     vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
-            #     vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
-                
-            #     yield vh_tensor, vl_tensor
-
-            for i, row in chunk.iterrows():
-                global_row_index = i + chunk.index.start  # Get global index
+            for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
+                global_row_index = i + chunk.index.start
                 if global_row_index < iter_start:
                     continue
                 if global_row_index >= iter_end:
                     break
 
-                vh_seq = row[self.col_vh_seq]
-                vl_seq = row[self.col_vl_seq]
-
-                # Apply masking and yield
-                vh_tensor = torch_masking_BERT_onehot(
-                    vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking
-                )
-                vl_tensor = torch_masking_BERT_onehot(
-                    vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking
-                )
-
+                vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                
                 yield vh_tensor, vl_tensor
-
-            # Free memory from the processed chunk
-            del chunk
-            gc.collect()
 
         
 def torch_masking_BERT_onehot(seq: str, perc_masked_residues: float=0.0, 
