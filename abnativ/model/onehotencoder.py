@@ -147,7 +147,7 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
     Useful for training. 
     '''
     def __init__(self, fp_seq='path.csv', perc_masked_residues=0.0, is_masking=False,
-                col_vh_seq:str='vh_seq', col_vl_seq:str='vl_seq', chunk_size:int=100000):
+                col_vh_seq:str='vh_seq', col_vl_seq:str='vl_seq', chunk_size:int=1000):
         self.fp_seq = fp_seq
         self.perc_masked_residues = perc_masked_residues
         self.total_rows = sum(1 for _ in open(fp_seq)) - 1 
