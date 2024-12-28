@@ -442,9 +442,12 @@ class AbNatiV_Model(pl.LightningModule):
     lambda_vq_output = self.lambda_ * vq_outputs['loss_vq_commit_pbe']
     loss_pbe = torch.add(recon_error_pbe, lambda_vq_output)
 
+    mse_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
+
     return {
         'inputs': inputs, # (batch_size, input_seq_len, alphabet_size)
         'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
+        'mse_pposi': mse_pposi, # (batch_size, input_seq_len)
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe, # (batch_size)
         'loss_pbe': loss_pbe, # (batch_size)
