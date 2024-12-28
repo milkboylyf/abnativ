@@ -172,7 +172,7 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
         # Open CSV file and process assigned rows
         for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
             vh_seqs, vl_seqs= chunk[self.col_vh_seq], chunk[self.col_vl_seq]
-
+            print('me')
             for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
                 global_row_index = i + chunk.index.start
                 if global_row_index < iter_start:
