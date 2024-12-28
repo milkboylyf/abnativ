@@ -282,7 +282,7 @@ def get_abnativ_nativeness_scores(
     portion_indices = np.array(portion_indices) - 1
 
     # Score
-    for k, profile in enumerate(output_abnativ["recon_error_pposi"]):
+    for k, profile in enumerate(output_abnativ["mse_pposi"]):
         score = norm_by_length_no_gap(
             profile[portion_indices].cpu().detach().numpy(),
             output_abnativ["inputs"][k][portion_indices].cpu().detach().numpy(),
@@ -301,7 +301,7 @@ def get_abnativ_nativeness_scores(
 
 
 def get_abnativ_scores_per_batch(
-    model: pl.LightningModule, model_type: str, batch: int, scored_data_dict_mean: dict
+    model: pl.LightningModule, model_type: str, batch: int, scored_data_dict_mean: dict, aho_posi_whole=range(1,150)
 ) -> dict:
     """
     Evaluate a batch of sequences using an AbNatiV model and update the score dictionary with nativeness scores.
@@ -328,7 +328,7 @@ def get_abnativ_scores_per_batch(
 
     # Sequence-level scores
     humanness_scores = get_abnativ_nativeness_scores(
-        output_abnativ, range(149), model_type
+        output_abnativ, aho_posi_whole, model_type
     )
     cdr1_scores = get_abnativ_nativeness_scores(
         output_abnativ, cdr1_aho_indices, model_type
@@ -447,6 +447,7 @@ def evaluate_paired_pssm(
             model_type=model_type,
             batch=batch,
             scored_data_dict_mean=scored_data_dict_mean,
+            aho_posi_whole=range(1,299)
         )
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
