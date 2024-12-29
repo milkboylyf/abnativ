@@ -875,6 +875,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     loss_pbe = (vh_loss_pbe + vl_loss_pbe)/2
     recon_error_pbe = (vh_recon_error_pbe + vl_recon_error_pbe)/2
 
+    mse_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
+
     return {
         'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
         'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
@@ -892,6 +894,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
         'inputs': inputs,
         'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
+        'mse_pposi': mse_pposi, # (batch_size, input_seq_len)
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe,
         'loss_pbe': loss_pbe,
