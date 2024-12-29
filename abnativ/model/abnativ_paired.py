@@ -829,7 +829,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.validation_step_outputs = []
     self.fp_pssm = hparams['fp_pssm']
     self.fp_pssm_re_al = hparams['fp_pssm_re_al']
-    self.fp_test = hparams['fp_test']
+    # self.fp_test = hparams['fp_test']
     self.fp_test_shuffled = hparams['fp_test_shuffled']
     self.fp_mouse = hparams['fp_mouse']
     self.fp_rat = hparams['fp_rat']
