@@ -829,6 +829,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.validation_step_outputs = []
     self.fp_pssm = hparams['fp_pssm']
     self.fp_pssm_re_al = hparams['fp_pssm_re_al']
+    self.fp_test = hparams['fp_test']
     self.fp_test_shuffled = hparams['fp_test_shuffled']
     self.fp_mouse = hparams['fp_mouse']
     self.fp_rat = hparams['fp_rat']
@@ -1171,17 +1172,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
-      fp_pssm=self.fp_test_shuffled, 
-      batch_size=self.batch_size, 
-      output_dir=output_dir
-    )
-
-    self.log('PR Val-Shuffled-Test', torch.tensor(pr_auc), on_epoch=True, logger=True)
-
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
-      model=self, 
-      model_type='None', 
-      df_mean_val=df_mean_epoch, 
       fp_pssm=self.fp_mouse, 
       batch_size=self.batch_size, 
       output_dir=output_dir
@@ -1223,6 +1213,16 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     correlation, p_value = pearsonr(ada_scores, immunogenicities)
 
     self.log('ADA pearson correlation', torch.tensor(correlation), on_epoch=True, logger=True)
+
+    # Pairing info 
+    scores_p_heavy_true = evaluate_paired_pssm(self, 'None', self.fp_test, self.batch_size)["AbNatiV None Score"]
+    scores_p_heavy_random = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled, self.batch_size)["AbNatiV None Score"]
+    c_correct_pairing = np.sum(np.array(scores_p_heavy_true) > np.array(scores_p_heavy_random))
+
+    self.log('Correct prediction Test pairing', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+
+    mean_diff = np.mean(np.abs(np.array(scores_p_heavy_true) - np.array(scores_p_heavy_random)))
+    self.log('Mean Abs Diff Paired-Unpaired', torch.tensor(mean_diff), on_epoch=True, logger=True)
 
 
   def on_validation_epoch_end(self) -> None:
