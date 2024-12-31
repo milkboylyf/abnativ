@@ -410,7 +410,7 @@ def move_to_device(data, device):
 
 
 def evaluate_paired_pssm(
-    model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int
+    model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int, aho_posi_whole=range(1,299)
 ):
     """
     Evaluate PSSM scores from the specified file path using the provided model and return the results as a pandas DataFrame.
@@ -447,7 +447,7 @@ def evaluate_paired_pssm(
             model_type=model_type,
             batch=batch,
             scored_data_dict_mean=scored_data_dict_mean,
-            aho_posi_whole=range(1,299)
+            aho_posi_whole=aho_posi_whole
         )
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)

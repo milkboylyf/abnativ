@@ -1215,8 +1215,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.log('ADA pearson correlation', torch.tensor(correlation), on_epoch=True, logger=True)
 
     # Pairing info 
-    scores_p_heavy_true = evaluate_paired_pssm(self, 'None', self.fp_test, self.batch_size)["AbNatiV None Score"]
-    scores_p_heavy_random = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled, self.batch_size)["AbNatiV None Score"]
+    scores_p_heavy_true = evaluate_paired_pssm(self, 'None', self.fp_test, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    scores_p_heavy_random = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
     c_correct_pairing = np.sum(np.array(scores_p_heavy_true) > np.array(scores_p_heavy_random))
 
     self.log('Correct prediction Test pairing', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
