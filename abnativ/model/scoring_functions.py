@@ -154,7 +154,7 @@ def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: lis
     '''
  
     humanness_scores = list()
-    best_thresholds = {'VH2':0.991376, 'VL2':0.992569, 'VPaired2':0.999832, 'VHH2': 0.991318}
+    best_thresholds = {'VH2':0.991376, 'VL2':0.992569, 'VPaired2':0.991477, 'VHH2': 0.991318}
 
     # Convert AHo-position into list index
     portion_indices = np.array(portion_indices) - 1
