@@ -837,8 +837,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.imgt_non_human = hparams['fp_imgt_non_human']
     self.ada = hparams['fp_ada']
 
-    self.fp_test_shuffled_50l_perh = hparams['fp_test_shuffled_50l_perh']
-    self.fp_test_shuffled_50l_perh_binned = hparams['fp_test_shuffled_50l_perh_binned']
+    if 'fp_test_shuffled_50l_perh' in hparams:
+      self.fp_test_shuffled_50l_perh = hparams['fp_test_shuffled_50l_perh']
+      self.fp_test_shuffled_50l_perh_binned = hparams['fp_test_shuffled_50l_perh_binned']
 
     self.batch_size = hparams['batch_size']
 
