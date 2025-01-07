@@ -837,6 +837,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.imgt_non_human = hparams['fp_imgt_non_human']
     self.ada = hparams['fp_ada']
 
+    self.fp_test_shuffled_50l_perh = hparams['fp_test_shuffled_50l_perh']
+    self.fp_test_shuffled_50l_perh_binned = hparams['fp_test_shuffled_50l_perh_binned']
+
     self.batch_size = hparams['batch_size']
 
     if "conservation_index" in hparams:
@@ -1223,6 +1226,30 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     mean_diff = np.mean(np.abs(np.array(scores_p_heavy_true) - np.array(scores_p_heavy_random)))
     self.log('Mean Abs Diff Paired-Unpaired', torch.tensor(mean_diff), on_epoch=True, logger=True)
+
+    # Pairing info per 50
+    scores_p_heavy_random_50 = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled_50l_perh, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    max_heavy_seqs = 1000
+
+    scores_p_heavy_random_50_mean = list()
+    for i in range(0, len(scores_p_heavy_random_50), 50):
+        scores_p_heavy_random_50_mean.append(np.mean(scores_p_heavy_random_50[i:i+50]))
+
+    c_correct_pairing = np.sum(np.array(scores_p_heavy_true[:max_heavy_seqs]) > np.array(scores_p_heavy_random_50_mean))
+    self.log('Correct prediction Test pairing 50L per H (on 1000H)', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+
+    # Pairing info per 50 (binned)
+    scores_p_heavy_random_50 = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled_50l_perh_binned, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    max_heavy_seqs = 1000
+
+    scores_p_heavy_random_50_mean = list()
+    for i in range(0, len(scores_p_heavy_random_50), 50):
+        scores_p_heavy_random_50_mean.append(np.mean(scores_p_heavy_random_50[i:i+50]))
+
+    c_correct_pairing = np.sum(np.array(scores_p_heavy_true[:max_heavy_seqs]) > np.array(scores_p_heavy_random_50_mean))
+    self.log('Correct prediction Test pairing 50L (binned per VgeneId) per H (on 1000H)', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+
+
 
 
   def on_validation_epoch_end(self) -> None:
