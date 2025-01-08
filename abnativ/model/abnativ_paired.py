@@ -761,11 +761,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
-    vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
-    self.encoder.heavy_network.load_state_dict({key.replace('encoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("encoder.")})
+    # vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
+    # self.encoder.heavy_network.load_state_dict({key.replace('encoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("encoder.")})
 
-    vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
-    self.encoder.light_network.load_state_dict({key.replace('encoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("encoder.")})
+    # vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
+    # self.encoder.light_network.load_state_dict({key.replace('encoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("encoder.")})
 
 
     # Paired decoder
@@ -781,8 +781,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       vh_decoder, vl_decoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
-    self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
-    self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
+    # self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
+    # self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
 
     # Codebooks
     self.vh_vqvae = VectorQuantize(
@@ -803,8 +803,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             commitment_weight=hparams['commitment_cost']
             )
 
-    self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
-    self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+    # self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+    # self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
 
     if hparams['freeze_heavy']: #Freeze the codebook if asked
        for param in self.vh_vqvae.parameters():
@@ -898,6 +898,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     recon_error_pbe = (vh_recon_error_pbe + vl_recon_error_pbe)/2
 
     mse_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
+    mse_pposi_h = self.calculate_MSE_recon_error_pposi(vh_inputs, vh_x_recon)
+    mse_pposi_l = self.calculate_MSE_recon_error_pposi(vl_inputs, vl_x_recon)
 
     return {
         'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
@@ -920,6 +922,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe,
         'loss_pbe': loss_pbe,
+        'mse_pposi_h': mse_pposi_h,
+        'mse_pposi_l': mse_pposi_l
     }
 
   def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):

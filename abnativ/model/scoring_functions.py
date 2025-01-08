@@ -132,7 +132,8 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
 
 
 
-def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: list, model_type: str) -> list:
+def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: list, 
+                                      model_type: str, output_data_to_compute_one:str='mse_pposi') -> list:
     '''
     Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
     AbNatiV model.
@@ -147,6 +148,8 @@ def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: lis
             e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
         - model_type : str
             VH, VHH, VKappa, VLambda
+        - output_data_to_compute_one: str
+            Should be 'mse_pposi' for individual models, if paired can be 'mse_pposi_h and 'mse_pposi_l'
 
     Returns
     ----------
@@ -167,7 +170,7 @@ def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: lis
     portion_indices = np.array(portion_indices) - 1
 
     # Score
-    for k, profile in enumerate(output_abnativ['mse_pposi']):
+    for k, profile in enumerate(output_abnativ[output_data_to_compute_one]):
         score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
                                       output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
         humanness_scores.append(math.exp(-score))
