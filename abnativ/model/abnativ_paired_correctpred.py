@@ -399,8 +399,77 @@ class GatedCrossAttention(nn.Module):
         return updated_heavy, updated_light
     
 
+class SwiGLU(nn.Module):
+    """A swish-gated linear unit (SwiGLU)."""
 
-  
+    def __init__(self, input_dim: int, output_dim: int, bias: bool = False):
+        """
+        :param input_dim: The dimension of the input tensor.
+        :param output_dim: The dimension of the output tensor.
+        """
+        super().__init__()
+
+        self.linear_1 = nn.Linear(input_dim, output_dim, bias=bias)
+        self.linear_2 = nn.Linear(input_dim, output_dim, bias=bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        Forward pass on a single tensor of embeddings.
+
+        :param x: :code:`(..., input_dim)` tensor of embeddings.
+        :return: :code:`(..., output_dim)` tensor of updated embeddings.
+        """
+        a = self.linear_1(x)
+        b = self.linear_2(x)
+        x = F.silu(a) * b
+
+        return x
+
+
+class ConditionedSwiGLUTransition(nn.Module):
+    """
+    A conditional SwiGLU-activated transition block. This implements Algorithm 25 from AlphaFold3,
+    with the addition of dropout.
+    """
+
+    def __init__(
+        self,
+        embed_dim: int,
+        hidden_dim: int,
+        dropout_p: float = 0.1,
+        gate_bias_value: float = -2.0,
+    ):
+        """
+        :param embed_dim: Dimension of the input embeddings.
+        :param dropout_p: Dropout probability for the transition layer.
+        :param gate_bias_value: The initialisation value for the gate bias. This can be initialised to a
+            large negative value to prevent any cross-attention modulation at the start of training.
+        """
+        super().__init__()
+
+        self.layers = nn.Sequential(
+            AdaptiveLayerNorm(embed_dim),
+            SwiGLU(embed_dim, hidden_dim),
+            nn.Dropout(dropout_p),
+            nn.Linear(hidden_dim, embed_dim),
+        )
+
+        self.linear_gate = nn.Linear(embed_dim, embed_dim)
+        self.linear_gate.bias.data.fill_(gate_bias_value)
+
+    def forward(self, x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+        """
+        Forward pass to transform an input tensor :code:`x` conditional on a secondary tensor :code:`y`.
+
+        :param x: Input tensor to be transformed.
+        :param y: Tensor containing conditioning information.
+        :return: The transformed tensor.
+        """
+        out = self.layers(x, y)
+        gate = torch.sigmoid(self.linear_gate(y))
+
+        return out * gate
+
 
 class CrossAttentionBlock(nn.Module):
   '''CrossAttention Transformer Block'''
@@ -415,15 +484,17 @@ class CrossAttentionBlock(nn.Module):
             gate_bias_value=gate_bias_value,
         )
 
-    self.linear_w = nn.Linear(d_embedding, d_ff)
-    self.linear_v = nn.Linear(d_embedding, d_ff)
-    self.d_emb_linear = nn.Linear(d_ff, d_embedding)
-    self.swish = nn.SiLU()
-
-    self.layernorm1 = nn.LayerNorm(d_embedding, eps=1e-6)
-    self.layernorm2 = nn.LayerNorm(d_embedding, eps=1e-6)
-
     self.dropout = nn.Dropout(dropout)
+
+    self.transition_heavy = ConditionedSwiGLUTransition(
+            embed_dim=d_embedding, hidden_dim=d_ff,
+            dropout_p=dropout, gate_bias_value=gate_bias_value
+        )
+    
+    self.transition_light = ConditionedSwiGLUTransition(
+            embed_dim=d_embedding, hidden_dim=d_ff,
+            dropout_p=dropout, gate_bias_value=gate_bias_value
+        )
 
   def forward(self, vh_x, vl_x) -> Tuple[torch.Tensor, torch.Tensor]:
     """
@@ -434,19 +505,15 @@ class CrossAttentionBlock(nn.Module):
 
     # Attention
     vh_output, vl_output = self.cross_attention(vh_x, vl_x)  # (batch_size, l_red, d_embedding)
-    vh_x = self.layernorm1(vh_x + self.dropout(vh_output))
-    vl_x = self.layernorm1(vl_output + self.dropout(vl_x))
+    vh_x = vh_x + self.dropout(vh_output)
+    vl_x = vl_output + self.dropout(vl_x)
 
     # SWIGLU
-    vh_linear_output = self.d_emb_linear(self.swish(self.linear_w(vh_x))*self.linear_v(vh_x))
-    vh_x = vh_x + self.dropout(vh_linear_output)
-    vh_x = self.layernorm2(vh_x) # (batch_size, input_seq_len, d_embedding) + residual 
-
-    vl_linear_output = self.d_emb_linear(self.swish(self.linear_w(vl_x))*self.linear_v(vl_x))
-    vl_x = vl_x + self.dropout(vl_linear_output)
-    vl_x = self.layernorm2(vl_x) # (batch_size, input_seq_len, d_embedding) + residual 
+    vh_x = vh_x + self.transition_heavy(vh_x, vl_x) # (batch_size, input_seq_len, d_embedding) + residual 
+    vl_x = vl_x + self.transition_heavy(vl_x, vh_x)
 
     return vh_x, vl_x
+    
     
 
 
