@@ -465,7 +465,7 @@ class ConditionedSwiGLUTransition(nn.Module):
         :param y: Tensor containing conditioning information.
         :return: The transformed tensor.
         """
-        out = self.layers(x, y)
+        out = self.layers(x)
         gate = torch.sigmoid(self.linear_gate(y))
 
         return out * gate
