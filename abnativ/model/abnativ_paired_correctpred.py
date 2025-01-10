@@ -448,11 +448,12 @@ class ConditionedSwiGLUTransition(nn.Module):
         super().__init__()
 
         self.layers = nn.Sequential(
-            AdaptiveLayerNorm(embed_dim),
             SwiGLU(embed_dim, hidden_dim),
             nn.Dropout(dropout_p),
             nn.Linear(hidden_dim, embed_dim),
         )
+
+        self.norm = AdaptiveLayerNorm(embed_dim)
 
         self.linear_gate = nn.Linear(embed_dim, embed_dim)
         self.linear_gate.bias.data.fill_(gate_bias_value)
@@ -465,11 +466,12 @@ class ConditionedSwiGLUTransition(nn.Module):
         :param y: Tensor containing conditioning information.
         :return: The transformed tensor.
         """
+        x = self.norm(x,y)
         out = self.layers(x)
         gate = torch.sigmoid(self.linear_gate(y))
 
         return out * gate
-
+    
 
 class CrossAttentionBlock(nn.Module):
   '''CrossAttention Transformer Block'''
