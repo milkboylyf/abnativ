@@ -990,11 +990,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # Pairing prediction
     dot_paired = torch.flatten(self.linear_heavy_ppred(vh_x_pre_proj) * self.linear_light_ppred(vl_x_pre_proj), start_dim=1)
     paired_pred = torch.sigmoid(self.lr(dot_paired))
-    target_paired = torch.ones((batch_size,1))
+    target_paired = torch.ones((batch_size,1), device=paired_pred.device)
 
     dot_NOT_paired = torch.flatten(self.linear_heavy_ppred(from_shuff_vh_pre_proj) * self.linear_light_ppred(shuffled_vl_pre_proj), start_dim=1)
     NOT_paired_pred = torch.sigmoid(self.lr(dot_NOT_paired))
-    target_NOT_paired = torch.zeros((batch_size,1))
+    target_NOT_paired = torch.zeros((batch_size,1), device=paired_pred.device)
 
     ppred_loss = self.bce_loss(torch.cat((paired_pred,NOT_paired_pred)), torch.cat((target_paired,target_NOT_paired)))
     perc_good_pred = (paired_pred > NOT_paired_pred).float().mean().item() * 100
