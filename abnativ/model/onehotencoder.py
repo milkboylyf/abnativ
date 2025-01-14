@@ -262,9 +262,9 @@ class IterableCrossMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDa
                 if global_row_index >= iter_end:
                     break
 
-                is_chain_masked = random.choice([False,True], p=[1-self.perc_masked_residues, self.perc_masked_residues])
+                is_chain_masked = np.random.choice([False,True], p=[1-self.perc_masked_residues, self.perc_masked_residues])
                 if is_chain_masked:
-                    is_heavy = random.choice([False,True], p=[0.5,0.5])
+                    is_heavy = np.random.choice([False,True], p=[0.5,0.5])
                     if is_heavy:   
                         vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=1.0, is_masking=self.is_masking)
                         vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=0, is_masking=False)
