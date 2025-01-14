@@ -272,8 +272,8 @@ class IterableCrossMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDa
                         vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=0, is_masking=False)
                         vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=1.0, is_masking=self.is_masking)
                 else:
-                    vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residue, is_masking=self.is_masking)
-                    vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residue, is_masking=self.is_masking)
+                    vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                    vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
                     
                 yield vh_tensor, vl_tensor
 
