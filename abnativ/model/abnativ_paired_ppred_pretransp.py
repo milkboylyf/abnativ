@@ -1387,7 +1387,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # Pairing info 
     scores_p_heavy_true = evaluate_paired_pssm(self, 'None', self.fp_test, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
     scores_p_heavy_random = evaluate_paired_pssm(self, 'None', self.fp_test_shuffled, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
-    c_correct_pairing = np.sum(np.array(scores_p_heavy_true) > np.array(scores_p_heavy_random))
+    c_correct_pairing = np.sum(np.array(scores_p_heavy_true)[:len(scores_p_heavy_random)] > np.array(scores_p_heavy_random))
 
     self.log('Correct prediction Test pairing', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
@@ -1422,7 +1422,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     paired_pred_test = evaluate_pairing_pred(self, 'None', self.fp_test, self.batch_size)
     paired_pred_shuffled = evaluate_pairing_pred(self, 'None', self.fp_test_shuffled, self.batch_size)
 
-    c_correct_pairing = np.sum(np.array(paired_pred_test) > np.array(paired_pred_shuffled))
+    c_correct_pairing = np.sum(np.array(paired_pred_test)[:len(paired_pred_shuffled)] > np.array(paired_pred_shuffled))
     self.log('[Prediction head] Correct pairgin prediction Test 1:1 (on 1000H)', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
 
