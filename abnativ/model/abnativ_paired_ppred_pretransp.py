@@ -1391,7 +1391,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('Correct prediction Test pairing', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
-    mean_diff = np.mean(np.abs(np.array(scores_p_heavy_true) - np.array(scores_p_heavy_random)))
+    mean_diff = np.mean(np.abs(np.array(scores_p_heavy_true)[:len(scores_p_heavy_random)] - np.array(scores_p_heavy_random)))
     self.log('Mean Abs Diff Paired-Unpaired', torch.tensor(mean_diff), on_epoch=True, logger=True)
 
     # Pairing info per 50
