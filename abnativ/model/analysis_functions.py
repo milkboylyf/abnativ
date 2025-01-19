@@ -454,6 +454,45 @@ def evaluate_paired_pssm(
 
     return df_mean
 
+
+def evaluate_pairing_pred(
+    model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int, aho_posi_whole=range(1,299)
+):
+    """
+    Evaluate Pairing preiction for the top prediciton head
+    Parameters
+    ----------
+        - model : pl.LightningModule
+            The model used to evaluate the PSSM scores.
+        - model_type : str
+            VH, VHH, VKappa, VLambda
+        - fp_pssm : str
+            File path to the PSSM data in FASTA format.
+        - batch_size : int
+            Batch size for loading the PSSM data.
+
+    Returns
+    -------
+        -  list
+    """
+    scored_data_dict_mean = defaultdict(list)
+
+    pssm_loader = data_loader_masking_bert_onehot_csv_paired(
+        fp_pssm, batch_size=batch_size, perc_masked_residues=0, is_masking=False
+    )
+
+    # TODO: Consider better device handling
+    device = next(model.parameters()).device
+
+    saved_pairing_pred = list()
+    for batch in pssm_loader:
+        batch = move_to_device(batch, device)
+        output_abnativ = model(batch)
+
+        saved_pairing_pred+=list(output_abnativ['pairing_pred'].cpu().detach().numpy())
+
+    return saved_pairing_pred
+
 def evaluate_portion_score(
     model: pl.LightningModule, model_type: str, fp_database: str, batch_size: int ,aho_selected_portion: list
 ):

@@ -18,9 +18,10 @@ status = {"inited": False}
 
 
 def __init():
-    multiprocessing.set_start_method(
-        "fork"
-    )  # Warning The 'spawn' and 'forkserver' start methods
+    global status
+    if not multiprocessing.get_start_method(allow_none=True):
+        multiprocessing.set_start_method("fork", force=True)
+    # Warning The 'spawn' and 'forkserver' start methods
     # cannot currently be used with “frozen” executables (i.e., binaries produced
     # by packages like PyInstaller and cx_Freeze) on Unix. The 'fork' start method does work.
     # spawn does not work in example in help of  pool_function, fork does.
