@@ -930,6 +930,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     else: 
       self.aa_freq = None
 
+    if "weight_decay" in hparams:
+       self.weight_decay = hparams["weight_decay"]
+    else:
+       self.weight_decay = 0
+
     self.save_hyperparameters()
 
   def on_train_start(self):
@@ -1098,7 +1103,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                     list(self.vh_vqvae.parameters()) + \
                     list(self.vl_vqvae.parameters()) 
 
-    return torch.optim.AdamW(optim_groups, lr=self.learning_rate)
+    return torch.optim.AdamW(optim_groups, lr=self.learning_rate, weight_decay=self.weight_decay)
 
   def training_step(self, batch, batch_idx) -> float:
     if batch_idx % 1000 == 0:
