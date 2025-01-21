@@ -1419,7 +1419,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
     # Pairing prediction head per 1 
-    paired_pred_test = evaluate_pairing_pred(self, 'None', self.fp_test, self.batch_size)
+    paired_pred_test = np.squeeze(evaluate_pairing_pred(self, 'None', self.fp_test, self.batch_size))
     paired_pred_shuffled = evaluate_pairing_pred(self, 'None', self.fp_test_shuffled, self.batch_size)
 
     c_correct_pairing = np.sum(np.array(paired_pred_test)[:len(paired_pred_shuffled)] > np.array(paired_pred_shuffled))
