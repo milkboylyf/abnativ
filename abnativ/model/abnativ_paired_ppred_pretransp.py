@@ -1424,7 +1424,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
     # Pairing prediction head per 1 
-    paired_pred_test = np.squeeze(evaluate_pairing_pred(self, 'None', self.fp_test, self.batch_size))
+    paired_pred_test = evaluate_pairing_pred(self, 'None', self.fp_test, self.batch_size)
     paired_pred_shuffled = evaluate_pairing_pred(self, 'None', self.fp_test_shuffled, self.batch_size)
 
     c_correct_pairing = np.sum(np.array(paired_pred_test)[:len(paired_pred_shuffled)] > np.array(paired_pred_shuffled))
@@ -1438,7 +1438,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     for i in range(0, len(paired_pred_50_shuffled), 50):
         scores_paring_pred_heavy_random_50_mean.append(np.mean(paired_pred_50_shuffled[i:i+50]))
 
-    c_correct_pairing = np.sum(np.array(paired_pred_test[:max_heavy_seqs]) > np.array(scores_paring_pred_heavy_random_50_mean))
+    c_correct_pairing = np.sum(np.squeeze(np.array(paired_pred_test[:max_heavy_seqs])) > np.array(scores_paring_pred_heavy_random_50_mean))
     self.log('[Prediction head] Correct pairgin prediction Test 50L per H (on 1000H)', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
     # Pairing prediction head per 50 (binned)
@@ -1448,7 +1448,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     for i in range(0, len(paired_pred_50_shuffled_binned), 50):
         scores_paring_pred_heavy_random_50_mean_perbine.append(np.mean(paired_pred_50_shuffled_binned[i:i+50]))
 
-    c_correct_pairing = np.sum(np.array(paired_pred_test[:max_heavy_seqs]) > np.array(scores_paring_pred_heavy_random_50_mean_perbine))
+    c_correct_pairing = np.sum(np.squeeze(np.array(paired_pred_test[:max_heavy_seqs])) > np.array(scores_paring_pred_heavy_random_50_mean_perbine))
     self.log('[Prediction head] Correct pairgin prediction Test 50L per H (on 1000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
 
