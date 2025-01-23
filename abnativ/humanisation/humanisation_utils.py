@@ -158,6 +158,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
 
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
+
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
                          scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str, str, str, bool, list, list, float]:
     '''Predict the structure of a paired VH/VL antibody using the ABodyBuilder2 software
@@ -361,7 +362,8 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
 
     return selected_aho_positions
 
-def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_VHH: str, forbidden_mut: list, is_brute: bool) -> dict:
+def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_VHH: str, 
+                                forbidden_mut: list, is_brute: bool, nat_vhh: str = 'VHH') -> dict:
     '''Returns a dict with keys will be AHo numbers, values will be allowed substitutions 
     according to the PSSM criteria (i.e., log>=0 and low_freq_cutoof) in both human V nat_to_hum and VHH (if is_VHH and is_brute)
     
@@ -377,6 +379,8 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         - is_brute: bool
             If False, only consider VH-PSSM allowed 
             If True, also consider VHH-PSSM allowed mutation which is more restrictive (smaller space sample)
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
             
     Returns
     -------
@@ -391,6 +395,7 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
     #Fetch PSSMs data to find pssm-allowed mutations at each position
     pssms_dir = resource_filename(__name__, "pssms")
 
+    # AbNatiV1
     if nat_to_hum == 'VH':
         with open(os.path.join(pssms_dir, 'VH_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VH_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
@@ -407,9 +412,34 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
 
-    if is_VHH: 
+    #AbNatiV2   
+    if nat_to_hum == 'VH2':
+        with open(os.path.join(pssms_dir, 'VH2_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VH2_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
+    elif nat_to_hum == 'VKappa2':
+        with open(os.path.join(pssms_dir, 'VKappa2_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VKappa2_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
+    elif nat_to_hum == 'VLambda2':
+        with open(os.path.join(pssms_dir, 'VLambda2_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VLambda2_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
+    elif nat_to_hum == 'VHH2':
+        with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
+
+    # AbNatiV1
+    if is_VHH and nat_vhh == 'VHH': 
         with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
+
+    # AbNatiV2
+    elif is_VHH and nat_vhh == 'VHH2': 
+        with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
+
 
     # keys will be AHo numbers, values will be allowed substitutions according to the PSSM criteria we have
     pssm_allowed_substitutions_at_position = {} 
@@ -425,6 +455,8 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
             pssm_allowed_substitutions_at_position[AHo] = [aa for aa in hum_allowed if aa not in forbidden_mut]
 
     return pssm_allowed_substitutions_at_position
+
+
 
 def get_cdr_aho_indices_ng(al_seq: str)-> Tuple[np.array, np.array, np.array]:
     '''Get the cdr positions (starts at 1, not 0) without the gaps of an input AHo aligned sequence'''
@@ -450,7 +482,7 @@ def get_cdr_aho_indices_ng(al_seq: str)-> Tuple[np.array, np.array, np.array]:
 ## ENHANCED SAMPLING ##
 
 def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH:str, pdb_file: str, ch_id: str, seq_dir:str, allowed_user_aho_positions:list,
-                          threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, perc_allowed_decrease_vhh:float=1.5e-2,
+                          threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, nat_vhh:str = 'VHH', perc_allowed_decrease_vhh:float=1.5e-2,
                           forbidden_mut: list=['C','M'], a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> str: 
     ''' Humanise a full input WT sequence through AbNatiV with the Enhanced sampling stategy. It iteratively explores
     the mutational space aiming for rapid convergence to generate a single humanised sequence.
@@ -485,6 +517,8 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
             Above this threshold, the residue is considered solvent exposed and is considered for mutation
         - alphabet: list
             A list of string with the residues composing the sequences
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - perc_allowed_decrease_vhh: float
             Maximun ΔVHH score decrease allowed for a mutation
         - forbidden_mut: list
@@ -522,7 +556,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
     # Humanisation
     humanised_seq = enhanced_humanisation_of_selected_posis(wt_seq, nat_to_hum, is_VHH, name_seq, threshold_abnativ_score, allowed_aho_positions, 
-                                                dms_avg_dep, perc_allowed_decrease_vhh, forbidden_mut, a, b, verbose)
+                                                dms_avg_dep, perc_allowed_decrease_vhh, nat_vhh, forbidden_mut, a, b, verbose)
 
     # Plot
     score_and_plot_abnativ_profile_with_ref(wt_seq, nat_to_hum, humanised_seq, is_VHH, name_seq+f'_{nat_to_hum}', seq_ref, name_seq_ref, seq_dir)
@@ -531,7 +565,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
 def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH: bool, name_seq:str, threshold_abnativ_score:float, 
                                     allowed_aho_positions: list, dms_average_dependence: list,
-                                    perc_allowed_decrease_vhh:float, forbidden_mut: list=['C','M'],
+                                    perc_allowed_decrease_vhh:float, nat_vhh: str = 'VHH', forbidden_mut: list=['C','M'],
                                     a: float=0.8, b: float=0.2, verbose: bool=False) -> str:
     '''
     Run the sampling on a set of positions allowed_aho_positions flagged for mutation. 
@@ -561,6 +595,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
             A list of length len(dms_map) with the average dependence for each position of dms_map
         - perc_allowed_decrease_vhh:float
             Maximun ΔVHH score decrease allowed for a mutation 
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
         - a: float
@@ -584,8 +620,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     # VHH assessement
     if is_VHH:
         seq_records = [SeqRecord(Seq(al_wt_seq), id=name_seq)]
-        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
-        wt_vhh_score = wt_vhh_seq_abnativ_df['AbNatiV VHH Score'][0]
+        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
+        wt_vhh_score = wt_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][0]
         saved_original_wt_vhh_score =  wt_vhh_score
 
     saved_original_seq = wt_seq
@@ -593,7 +629,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     # Compute PSSM-allowed mutations at each position
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=False)
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=False, nat_vhh=nat_vhh)
 
     # Check positions with AbNatiV-VH scores  
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
@@ -623,11 +659,11 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
             print(f'AHO position being mutated {aho_posi}')
             if is_VHH:
                 is_posi_mutated, al_mut_seq, mut_vh_score_best, mut_vhh_score_best = single_point_mutation(al_wt_seq, nat_to_hum, is_VHH, aho_posi, wt_vh_score, 
-                                                                                                            pssm_allowed_substitutions_per_aho_position, wt_vhh_score, 
+                                                                                                            pssm_allowed_substitutions_per_aho_position, nat_vhh, wt_vhh_score, 
                                                                                                             perc_allowed_decrease_vhh, a, b, verbose)
             else:
                 is_posi_mutated, al_mut_seq, mut_vh_score_best, mut_vhh_score_best = single_point_mutation(al_wt_seq, nat_to_hum, is_VHH, aho_posi, wt_vh_score, 
-                                                                                                            pssm_allowed_substitutions_per_aho_position, verbose=verbose)
+                                                                                                            pssm_allowed_substitutions_per_aho_position, nat_vhh, verbose=verbose)
             # Update the new WT sequence
             al_wt_seq, wt_vh_score, wt_vhh_score = al_mut_seq, mut_vh_score_best, mut_vhh_score_best
 
@@ -668,7 +704,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     return final_seq
 
 def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:int, wt_vh_score:float,  
-                          allowed_substitutions_per_aho_position: dict, 
+                          allowed_substitutions_per_aho_position: dict, nat_vhh: str='VHH',
                           wt_vhh_score:float = None, perc_allowed_decrease_vhh:float = 1.5e-2, 
                             a:float = 0.8, b:float = 0.2, verbose: bool = True) -> Tuple[bool, str, float, float]:
     '''Single point mutation of a aligned sequence scoring the AbNatiV VHH and VH nativeness. 
@@ -699,6 +735,8 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
         - allowed_substitutions_per_aho_position: dict
             Dict with keys will be AHo numbers, values will be allowed substitutions 
             according to the PSSM criteria 
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - wt_vhh_score: float
             AbNatiV VHH sequence score, for comparison at the very end
         - perc_allowed_decrease_vhh:float
@@ -743,8 +781,8 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
         if verbose: print(f'\n{res_wt} (WT) at posi {posi} tries {mut}, gives ΔVH: {ΔVH}')
 
         if is_VHH:
-            mut_vhh_seq_abnativ_df, mut_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
-            mut_vhh_score = mut_vhh_seq_abnativ_df['AbNatiV VHH Score'][0]
+            mut_vhh_seq_abnativ_df, mut_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
+            mut_vhh_score = mut_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][0]
             ΔVHH = mut_vhh_score - wt_vhh_score
             if verbose: print(f'\nand gives ΔVHH" {ΔVHH}')
 
@@ -784,7 +822,7 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
 ## EXHAUSTIVE SAMPLING ##
 
 def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_seq:str,  pdb_file: str, ch_id: str, output_dir:str, pdb_dir:str, allowed_user_aho_positions: list,
-                             threshold_abnativ_score: float, threshold_rasa_score: float, perc_allowed_decrease_vhh: float=1.5e-2, forbidden_mut: list=['C','M'],
+                             threshold_abnativ_score: float, threshold_rasa_score: float, nat_vhh:str = 'VHH', perc_allowed_decrease_vhh: float=1.5e-2, forbidden_mut: list=['C','M'],
                             seq_ref: str=None, name_seq_ref: str=None,  verbose: bool=True) -> None: 
     '''
     Humanise a full input WT sequence through AbNatiV with the Exhaustive sampling stategy. It assesses all mutation combinations within 
@@ -821,6 +859,8 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
             Bellow the AbNatiV VH threshold score, a position is considered as a liability
         - threshold_rasa_score: float 
             Above this threshold, the residue is considered solvent exposed and is considered for mutation
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - alphabet: list
             A list of string with the residues composing the sequences
         - perc_allowed_decrease_vhh: float
@@ -845,7 +885,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     # Get allowed mutations at every AHo number
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
-    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=True)
+    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=True, nat_vhh=nat_vhh)
 
     # Score WT
     seq_records = [SeqRecord(Seq(wt_seq), id=name_seq)]
@@ -853,7 +893,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
     if is_VHH:
-        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
     else:
         wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = None, None
     
@@ -870,7 +910,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     allowed_mutations_pposi = exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position, al_wt_seq,
                                                                          nat_to_hum, is_VHH,
                                                                         wt_vh_profile_abnativ_df, wt_vhh_profile_abnativ_df, 
-                                                                        threshold_abnativ_score, allowed_aho_positions, verbose)
+                                                                        threshold_abnativ_score, nat_vhh, allowed_aho_positions, verbose)
 
     inds_that_may_have_mutaitons=[j for j,muts in enumerate(allowed_mutations_pposi) if len(muts)>1 ]
     options_at_inds = [allowed_mutations_pposi[j] for j in inds_that_may_have_mutaitons ]
@@ -885,20 +925,20 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     brute_vh_seq_abnativ_df, brute_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
 
     if is_VHH:
-        brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = abnativ_scoring('VHH', seq_records, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
+        brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=128,mean_score_only=True, do_align=False, is_VHH=is_VHH, verbose=True)
     else: 
         brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = None, None
 
     #Pareto select and plot all mutants
     exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
-                            perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id,
+                            perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id, nat_vhh,
                                 seq_ref, name_seq_ref,verbose)
         
     return 
 
-def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position:dict, al_wt_seq:str, nat_to_hum:str, is_VHH:bool,
-                                               df_vh_abnativ_profile: pd.DataFrame, df_vhh_abnativ_profile: pd.DataFrame, threshold_abnativ_score:float, allowed_aho_positions: list= fr_aho_indices,
-                                               verbose: bool= True) -> list:
+def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position:dict, al_wt_seq:str, nat_to_hum:str, is_VHH:bool, 
+                                               df_vh_abnativ_profile: pd.DataFrame, df_vhh_abnativ_profile: pd.DataFrame, threshold_abnativ_score:float, 
+                                               nat_vhh:str= 'VHH', allowed_aho_positions: list= fr_aho_indices, verbose: bool= True) -> list:
     
     """Returns a list of str of mutation options for each position on AbNatiV liabilities (VHH and VH) and PSMM (VHH and VH)
     allowed mutations is is_VHH. It works only on v{nat_to_hum} for other versions.
@@ -923,6 +963,8 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
             AbNatiV dataframe profile of VHH-assessment
         -threshold_abnativ_score: float
             Bellow the AbNatiV VH threshold score, a position is considered as a liability
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - allowed_aho_positions: list
             List of int, being the allowed AHo positions to do the mutation on
         - verbose: bool
@@ -952,7 +994,7 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
         if AHo not in allowed_aho_positions: continue
         # potentially mutable because exposed and poor humanness/nativeness
 
-        if is_VHH: condition = (df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score or df_vhh_abnativ_profile['AbNatiV VHH Residue Score'][j] < threshold_abnativ_score) 
+        if is_VHH: condition = (df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score or df_vhh_abnativ_profile[f'AbNatiV {nat_vhh} Residue Score'][j] < threshold_abnativ_score) 
         else: condition = df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score
 
         if condition:
@@ -982,7 +1024,7 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
 def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, wt_vh_seq_abnativ_df: pd.DataFrame, wt_vhh_seq_abnativ_df:pd.DataFrame, 
                                brute_vh_seq_abnativ_df: pd.DataFrame, brute_vhh_seq_abnativ_df: pd.DataFrame,
                                perc_allowed_decrease_vhh: float, output_dir: str, pdb_dir: str, fig_fp_save: str, 
-                               pdb_file: str, ch_id: str, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True):
+                               pdb_file: str, ch_id: str, nat_vhh:str = 'VHH', seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True):
     '''Select the best sequences trhough a Pareto front search that seeks to increase the V{nat_to_hum}-humanness and to
     decrease the number of mutations. 
 
@@ -1017,6 +1059,8 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             Filepath to the pdb file of the wt_seq
         - ch_id: str
             Chain id of the pfb pdb_file
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - seq_ref: str 
             If None, does not plot any references in the profiles. If str, will plot it
         - name_seq_ref: str
@@ -1031,14 +1075,14 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     wt_seq = wt_vh_seq_abnativ_df['aligned_seq'][0]
     wt_vh_score = wt_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][0]
     if is_VHH: 
-        wt_vhh_score = wt_vhh_seq_abnativ_df['AbNatiV VHH Score'][0]
+        wt_vhh_score = wt_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][0]
 
     allowed_hum_seqs = defaultdict(list)
     for k, id in enumerate(brute_vh_seq_abnativ_df['seq_id']):
 
         ΔVH = round(brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k] - wt_vh_score,5)
         if is_VHH: 
-            ΔVHH = round(brute_vhh_seq_abnativ_df['AbNatiV VHH Score'][k] - wt_vhh_score,5)
+            ΔVHH = round(brute_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][k] - wt_vhh_score,5)
 
         count_mut = sum(1 for a, b in zip(wt_seq, brute_vh_seq_abnativ_df['aligned_seq'][k]) if a != b)
 
@@ -1049,8 +1093,8 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             if is_VHH:
                 if ΔVHH >= - perc_allowed_decrease_vhh*wt_vhh_score:
                     allowed_hum_seqs['seq_id'].extend([id])
-                    allowed_hum_seqs['VH'].extend([brute_vh_seq_abnativ_df['AbNatiV VH Score'][k]])
-                    allowed_hum_seqs['VHH'].extend([brute_vhh_seq_abnativ_df['AbNatiV VHH Score'][k]])
+                    allowed_hum_seqs['VH'].extend([brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k]])
+                    allowed_hum_seqs['VHH'].extend([brute_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][k]])
                     allowed_hum_seqs['Diff-VH'].extend([ΔVH])
                     allowed_hum_seqs['Diff-VHH'].extend([ΔVHH])
                     allowed_hum_seqs['count_mut'].extend([count_mut])
@@ -1242,7 +1286,7 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     axs[id_subplot].annotate('$\\bf{(WT)}$', xy=(-4.65, 1.01215), xycoords='data', annotation_clip=False, fontsize=18) 
     axs[id_subplot].annotate('$\\bf{(' + legend_type + ')}$', xy=(-5.2, 1.0075), xycoords='data', annotation_clip=False, fontsize=18) 
 
-    if model_type == 'VHH':
+    if 'VHH' in model_type:
         subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
     else: 
         subtitle = '$\\bf{Humanness~Profiles}$'
@@ -1255,10 +1299,11 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     title_legend = '$\\bf{' + name_seq.replace('_','~') + '}$'
     axs[id_subplot].legend(loc='lower left', title=title_legend, frameon=True,  edgecolor = 'w', 
                            title_fontsize=28, fontsize=25, framealpha=0.5)
+    
 
 def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum: str, is_VHH: bool, name_seq: str, 
-                                            seq_ref: str, name_seq_ref: str, folder_save: str, keep_gaps:bool=False,
-                                            legend_type:str ='HUM') -> None:
+                                            seq_ref: str, name_seq_ref: str, folder_save: str, nat_vhh:str ='VHH', 
+                                            keep_gaps:bool=False, legend_type:str ='HUM') -> None:
     '''
     Plot the AbNatiV VHH and VH profiles of the WT and humanised sequences
     along with a ref sequence if provided.
@@ -1304,7 +1349,7 @@ def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum
         score_and_subplot_profile_with_ref([axs], 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
     else:
         score_and_subplot_profile_with_ref(axs, 0, seq_wt, seq_hum, seq_ref, nat_to_hum, name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
-        score_and_subplot_profile_with_ref(axs, 1, seq_wt, seq_hum, seq_ref, 'VHH', name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
+        score_and_subplot_profile_with_ref(axs, 1, seq_wt, seq_hum, seq_ref, nat_vhh, name_seq, name_seq_ref, is_VHH,keep_gaps=keep_gaps,legend_type=legend_type)
 
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_hum_profiles_{name_seq}.png'), dpi=250, bbox_inches='tight')

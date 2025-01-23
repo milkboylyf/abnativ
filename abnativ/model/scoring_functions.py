@@ -4,7 +4,9 @@
 #
 # ============================================================================
 
+from .abnativ_swiglu_rotary import AbNatiV_Model as AbNatiV2_Model
 from .abnativ import AbNatiV_Model
+
 
 from .onehotencoder import data_loader_masking_bert_onehot, alphabet
 from .alignment.mybio import anarci_alignments_of_Fv_sequences_iter
@@ -246,11 +248,17 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
     model_dir = PRETRAINED_MODELS_DIR
 
-    fr_trained_models = {'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
-                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
-                         'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt'),                         
-                         }
+    fr_trained_models = {# AbNatiV1 models
+                        'VH': os.path.join(model_dir, 'vh_model.ckpt'), 'VHH': os.path.join(model_dir, 'vhh_model.ckpt'),
+                        'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
 
+                        # AbNatiV2 models
+                        'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_model.ckpt'), 'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'),
+                        'VKappa2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'), 'VLambda2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'), 
+                        'VPaired2': os.path.join(os.path.dirname(os.path.abspath(__file__)), ''),
+                        'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt')
+                        }
+    
     # Create folder if not existing
     if not os.path.exists(output_dir) and is_plotting_profiles:
         os.makedirs(output_dir)
@@ -287,8 +295,12 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
     else:
         if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {output_id} ###\n')
-        loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
-        name_type = model_type
+        if '2' in model_type:
+            loaded_model = AbNatiV2_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
+            name_type = model_type
+        else:
+            loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
+            name_type = model_type
 
     loaded_model.eval()
     loader = data_loader_masking_bert_onehot(list_al_seqs, batch_size, perc_masked_residues=0, is_masking=False)
