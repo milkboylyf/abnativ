@@ -98,7 +98,7 @@ def check_predicted_structure(fp_pdb: str) -> Tuple[bool, list, list]:
 
 
 def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
-                        model_ids=[1,2,3,4], max_check_iter=10, is_abnativ2=False) -> Tuple[str,str, bool, list, list, float]:
+                        model_ids=[1,2,3,4], max_check_iter=5, is_abnativ2=False) -> Tuple[str,str, bool, list, list, float]:
     '''Predict the structure of a nanobody sequence using the NanobodyBuilder2 software.
 
     Parameters
