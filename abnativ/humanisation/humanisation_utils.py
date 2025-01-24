@@ -153,11 +153,11 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         print(f'----> D-stereo: {chiral_d}')
 
     # Renumber to match our cleaning alignement
-    # aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
-    # renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re)
+    aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re)
 
-    # return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
-    return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+    return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
+    # return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
