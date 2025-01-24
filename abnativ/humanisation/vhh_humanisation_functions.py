@@ -84,9 +84,12 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
+    if '2' in nat_vh: is_abnativ2=True
+    else: is_abnativ2=False
+
     # Predict no pdb available, use NanoBuilder2
     if pdb_file is None:
-        aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
+        aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2)
     
     else: 
         # Renumber PDB file into AHo numbering

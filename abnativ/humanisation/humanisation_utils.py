@@ -97,7 +97,7 @@ def check_predicted_structure(fp_pdb: str) -> Tuple[bool, list, list]:
 
 
 def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
-                        model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str,str, bool, list, list, float]:
+                        model_ids=[1,2,3,4], max_check_iter=10, is_abnativ2=False) -> Tuple[str,str, bool, list, list, float]:
     '''Predict the structure of a nanobody sequence using the NanobodyBuilder2 software.
 
     Parameters
@@ -113,6 +113,8 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         - max_check_iter: int
             The maximun number of iterations to generate a structure that does not 
             show any major liabilities (WdV clashes or D-stereoisomers)
+        - is_abnativ2: bool
+            If True will check for gaps in CDR1. 
 
     Returns
     -------
@@ -146,8 +148,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         # Check quality of the model with TopModel
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
         count_check += 1
-
-        struct_quality_flag = True
     
     if struct_quality_flag == False and count_check==max_check_iter:
         print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
@@ -155,15 +155,18 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         print(f'----> D-stereo: {chiral_d}')
 
     # Renumber to match our cleaning alignement
-    # aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
-    # renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re)
+    aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
+    if is_abnativ2: check_AHo_CDR_gaps=True
+    else: check_AHo_CDR_gaps=False
+
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
 
     # return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
     return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
-                         scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10) -> Tuple[str, str, str, bool, list, list, float]:
+                         scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10, is_abnativ2=False) -> Tuple[str, str, str, bool, list, list, float]:
     '''Predict the structure of a paired VH/VL antibody using the ABodyBuilder2 software
 
     Parameters
@@ -181,6 +184,8 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
         - max_check_iter: int
             The maximun number of iterations to generate a structure that does not 
             show any major liabilities (WdV clashes or D-stereoisomers)
+        - is_abnativ2: bool
+            If True will check for gaps in CDR1. 
 
     Returns
     -------
@@ -192,8 +197,6 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
         - list of chiral_d
         - and error estimate profile from ImmuneBuilder
     '''
-
-    
 
     seq_dict = {'H': vh_seq, 'L': vl_seq}
 
@@ -224,7 +227,10 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
 
     # Renumber to match our own cleaning alignment
     aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
-    renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re)
+    if is_abnativ2: check_AHo_CDR_gaps=True
+    else: check_AHo_CDR_gaps=False
+
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
 
     return aho_pdb_file_re, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
@@ -637,21 +643,9 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
-        if is_VHH:
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score or \
-                wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score or \
-                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-        else:
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score or \
-                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-
-        # if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
-        #     to_mutate_aho_positions.append(aho_posi)
-        #     to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+            to_mutate_aho_positions.append(aho_posi)
+            to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
 
     flag_tried_everything = False
 
@@ -1134,7 +1128,9 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     #Print all png and structures of the pareto set 
     dict_all_seqs={name_seq+'_wt':wt_seq}
     if is_VHH:
-        predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir)
+        if '2' in nat_vhh: is_abnativ2=True
+        else: is_abnativ2=False
+        predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir, is_abnativ2)
 
     fp_pareto_mut = os.path.join(output_dir, f'{name_seq}_pareto_mut_brute.fa')
     if verbose: print(f'\n> Select best mutant from the pareto set on ΔVH and nb of mutations space and save them in {fp_pareto_mut}.\n')
@@ -1146,7 +1142,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             dict_all_seqs[name_seq + f'_{count_mut}']=hum_seq
             count_mut = list(df_pareto_set['count_mut'])[k]
             if is_VHH:
-                predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir)
+                predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2)
             print_chimera_mutations_code(wt_seq, hum_seq, pdb_file, ch_id, pdb_dir, name_seq + str(k))
             score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save)
 
