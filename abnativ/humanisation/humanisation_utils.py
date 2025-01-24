@@ -369,12 +369,14 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         if is_VHH:
             saved_values = list()
             for i in range(nb_averaging_rasa):
-                aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2)
+                aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', 
+                                                                     pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
                 sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
                 if i == 0:
                     saved_values = np.array([value[0] for value in sub_dict_rasa.values()])
                 else:
                     saved_values += np.array([value[0] for value in sub_dict_rasa.values()])
+                print(saved_values)
             saved_values /= nb_averaging_rasa
 
             for k, key in enumerate(sub_dict_rasa):
@@ -398,6 +400,7 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
 
     # RASA selection 
+    print(dict_rasa)
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
         pdb_res = dict_rasa[aho_posi][1]
