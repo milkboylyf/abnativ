@@ -124,7 +124,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         - and error estimate profile from ImmuneBuilder
     '''
 
-    
+    predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
 
     seq_dict = {'H': seq}
 
@@ -132,7 +132,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     count_check = 0
 
     while struct_quality_flag is False and count_check<max_check_iter:
-        predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
+        
         
         # NanoBodyBuilder2 structure prediction
         nanobody = predictor.predict(seq_dict)
