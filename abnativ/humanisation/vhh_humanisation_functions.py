@@ -115,7 +115,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
         if pdb_file is not None : 
             pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir)
         else:
-            pred_pdb_file, pred_ch_id = aho_pdb_file, ch_id
+            pred_pdb_file, pred_ch_id = pdb_file, ch_id
 
         predict_struct_vhh(seq_hum, id_hum, pdb_dir)
         print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + '_pred_pdb')
@@ -129,7 +129,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
     else:
         # Run Brute force optimisation
         if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_wt_seq.replace('-',''),nat_vh, True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
+        humanise_exhaustive_sampling(al_wt_seq.replace('-',''),nat_vh, True, name_seq, pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
                                     threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh, forbidden_mut,
                                     seq_ref, name_seq_ref, nat_vhh=nat_vhh)
 

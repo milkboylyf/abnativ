@@ -369,7 +369,7 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         # Compute averaged rasa
         if is_VHH:
             saved_values = list()
-            print(f'Computing the averaged rasa over {nb_averaging_rasa} iterations with Immunebuilder2')
+            print(f'\nComputing the averaged RASA over {nb_averaging_rasa} iterations with Immunebuilder2')
             for i in tqdm(range(nb_averaging_rasa)):
                 aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', 
                                                                      pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
@@ -883,7 +883,7 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
 
 def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_seq:str,  pdb_file: str, ch_id: str, output_dir:str, pdb_dir:str, allowed_user_aho_positions: list,
                              threshold_abnativ_score: float, threshold_rasa_score: float, nat_vhh:str = 'VHH', perc_allowed_decrease_vhh: float=1.5e-2, forbidden_mut: list=['C','M'],
-                            seq_ref: str=None, name_seq_ref: str=None,  verbose: bool=True) -> None: 
+                            seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''
     Humanise a full input WT sequence through AbNatiV with the Exhaustive sampling stategy. It assesses all mutation combinations within 
     the available mutational space (PSSM-allowed mutations) and selects the best sequences (Pareto Front). It is much more computationally demanding than the
@@ -961,7 +961,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     if threshold_rasa_score == 0:
         allowed_rasa_aho_positions = list(range(1,150))
     else:
-        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, ch_id, threshold_rasa_score)
+        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, name_seq, ch_id, threshold_rasa_score, pdb_dir=pdb_dir)
 
     # Intersection rasa and user allowed aho positions
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
