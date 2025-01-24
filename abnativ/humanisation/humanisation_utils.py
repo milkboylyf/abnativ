@@ -1196,8 +1196,8 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
 
             dict_all_seqs[name_seq + f'_{count_mut}']=hum_seq
             count_mut = list(df_pareto_set['count_mut'])[k]
-            if is_VHH:
-                predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+            # if is_VHH:
+                # predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
             print_chimera_mutations_code(wt_seq, hum_seq, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + str(k))
             score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save)
 
