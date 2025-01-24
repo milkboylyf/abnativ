@@ -638,8 +638,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
         if is_VHH:
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum}  Residue Score'][posi] <= threshold_abnativ_score or \
-                wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh}  Residue Score'][posi] <= threshold_abnativ_score or \
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score or \
+                wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score or \
                     wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
                 to_mutate_aho_positions.append(aho_posi)
                 to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
