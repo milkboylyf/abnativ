@@ -147,7 +147,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
         count_check += 1
 
-        struct_quality_flag = True
+        # struct_quality_flag = True
 
     nanobody.save(aho_pdb_file)
     
@@ -163,8 +163,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
 
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
-
-    return aho_pdb_file, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
                          scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10, is_abnativ2=False) -> Tuple[str, str, str, bool, list, list, float]:
