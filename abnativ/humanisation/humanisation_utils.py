@@ -148,6 +148,8 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         count_check += 1
 
         struct_quality_flag = True
+
+    nanobody.save(aho_pdb_file)
     
     if struct_quality_flag == False and count_check==max_check_iter:
         print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
