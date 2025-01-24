@@ -147,8 +147,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
         count_check += 1
 
-        # struct_quality_flag = True
-
     nanobody.save(aho_pdb_file)
     
     if struct_quality_flag == False and count_check==max_check_iter:
