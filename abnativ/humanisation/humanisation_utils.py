@@ -139,8 +139,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         aho_pdb_file = os.path.join(o_dir, f'{name_seq}_nanobuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id='H'
-
-        print('NO QUALITY CHECK')
         
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
         error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
@@ -151,9 +149,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
 
         struct_quality_flag = True
     
-    if count_check == 1: 
-        print('ONLY ONE CHECK DID')
-
     if struct_quality_flag == False and count_check==max_check_iter:
         print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
         print(f'----> VdW clashes: {no_cc_wdv_clashes}')
@@ -642,9 +637,21 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
-        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
-            to_mutate_aho_positions.append(aho_posi)
-            to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+        if is_VHH:
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum}  Residue Score'][posi] <= threshold_abnativ_score or \
+                wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh}  Residue Score'][posi] <= threshold_abnativ_score or \
+                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+        else:
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score or \
+                    wt_vh_profile_abnativ_df['aa'][posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+
+        # if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+        #     to_mutate_aho_positions.append(aho_posi)
+        #     to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
 
     flag_tried_everything = False
 
