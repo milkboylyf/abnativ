@@ -605,7 +605,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
     if threshold_rasa_score == 0:
         allowed_rasa_aho_positions = list(range(1,150))
     else:
-        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, ch_id, threshold_rasa_score, name_seq=name_seq, pdb_dir=pdb_dir)
+        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, name_seq, ch_id, threshold_rasa_score, pdb_dir=pdb_dir)
 
     # Intersection rasa and user allowed aho positions
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
