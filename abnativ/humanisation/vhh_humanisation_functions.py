@@ -139,9 +139,9 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
     else:
         # Run Brute force optimisation
         if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_wt_seq.replace('-',''),'VH', True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
+        humanise_exhaustive_sampling(al_wt_seq.replace('-',''),nat_vh, True, name_seq, aho_pdb_file, ch_id, seq_dir, pdb_dir, allowed_user_positions,
                                     threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh, forbidden_mut,
-                                    seq_ref, name_seq_ref)
+                                    seq_ref, name_seq_ref, nat_vhh=nat_vhh)
 
 
 
