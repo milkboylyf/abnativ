@@ -599,7 +599,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
     if not os.path.exists(dms_dir): os.makedirs(dms_dir)
 
     # Compute the average dependence of mutations with DMS
-    _, _, _, dms_avg_dep = compute_dms_map(wt_seq, nat_to_hum, is_VHH, dms_dir, alphabet, name_seq)    
+    # _, _, _, dms_avg_dep = compute_dms_map(wt_seq, nat_to_hum, is_VHH, dms_dir, alphabet, name_seq)    
 
     # Rasa selection of aho positions
     if threshold_rasa_score == 0:
