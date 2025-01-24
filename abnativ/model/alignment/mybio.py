@@ -5944,8 +5944,8 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
     max_respos={}
     with open(pdbf) as inp :
         for line in inp :
-            print(f"Original line: {line.strip()}")
             if line.startswith("ATOM") :
+                print(f"Original line: {line}")
                 if not remark_added :
                     if L!=None:
                         out.write('REMARK   6 Fv residues renumbered with %s numbering scheme [%s:%s and %s:%s]\n'%(scheme,H,H,L,chtyL))
@@ -5971,9 +5971,7 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
                     elif respos<= max_respos[ch] : # renumber after Fv to avoid duplicated positions
                         if delta is None : delta=max_respos[ch]-respos
                         new_respos = '%4d '%(respos+delta+1)
-                    if respos != new_respos:
-                        print(respos, new_respos)
-            print(f"Modified line: {line[:22] + new_respos + line[27:]}")
+                print(f"Modified line: {line[:22] + new_respos + line[27:]}")
             out.write(line)
 
     return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,polymer
