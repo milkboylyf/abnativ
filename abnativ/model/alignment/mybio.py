@@ -5944,6 +5944,7 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
     max_respos={}
     with open(pdbf) as inp :
         for line in inp :
+            print(f"Original line: {line.strip()}")
             if line.startswith("ATOM") :
                 if not remark_added :
                     if L!=None:
@@ -5972,8 +5973,7 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
                         new_respos = '%4d '%(respos+delta+1)
                     if respos != new_respos:
                         print(respos, new_respos)
-            print(f"{line[:30]:<8.3f}{line[38]:<8.3f}{line[46]:<8.3f}\n")
-            out.write(f"{line[:30]:<8.3f}{line[38]:<8.3f}{line[46]:<8.3f}\n")
-            # out.write(line)
+            print(f"Modified line: {line[:22] + new_respos + line[27:]}")
+            out.write(line)
 
     return outfilename,pdb_respos_to_IMGT,IMGT_to_pdb_respos,polymer
