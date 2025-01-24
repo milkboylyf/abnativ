@@ -270,6 +270,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                                                                                    check_AHo_CDR_gaps=True)
         else:
             VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al)
+        
         recs = VH.to_recs()
         recs.extend(VK.to_recs())
         recs.extend(VL.to_recs())

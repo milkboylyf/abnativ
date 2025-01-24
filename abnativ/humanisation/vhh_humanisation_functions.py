@@ -16,7 +16,7 @@ from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_
 
 
 
-def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id: str=None, 
+def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_vhh:str = 'VHH', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id: str=None, 
                              allowed_user_positions:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
                              threshold_rasa_score:float=0.15, perc_allowed_decrease_vhh:float=2e-2, forbidden_mut:list=['C','M'],
                              a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
@@ -80,7 +80,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
     seq_records = [SeqRecord(Seq(wt_seq), id='single_seq')]
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', seq_records, batch_size=1,mean_score_only=False, 
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
@@ -104,16 +104,16 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, output_dir: str='abnati
         id_wt = name_seq + '_abnativ_wt'
         seq_records.append(SeqRecord(Seq(al_wt_seq.replace('-','')), id=id_wt))
 
-        seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, 'VH', True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
+        seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, nat_vh, True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
                                         threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, forbidden_mut=forbidden_mut,
-                                        a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+                                        a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose, nat_vhh=nat_vhh)
     
         id_hum = name_seq + '_abnativ_hum'
         seq_records.append(SeqRecord(Seq(seq_hum), id=id_hum))
 
         # Final AbNatiV score and save
-        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', seq_records,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-        vhh_abnativ_df_mean, vhh_abnativ_df_profile = abnativ_scoring('VHH', seq_records, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring(nat_vh, seq_records,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vhh_abnativ_df_mean, vhh_abnativ_df_profile = abnativ_scoring(nat_vhh, seq_records, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
         merge_abnativ_df = vh_abnativ_df_mean.merge(vhh_abnativ_df_mean, how='inner')
         merge_abnativ_df.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_abnativ.csv'))
 
