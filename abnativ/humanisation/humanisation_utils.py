@@ -139,6 +139,8 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         aho_pdb_file = os.path.join(o_dir, f'{name_seq}_nanobuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id='H'
+
+        print('NO QUALITY CHECK')
         
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
         error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
