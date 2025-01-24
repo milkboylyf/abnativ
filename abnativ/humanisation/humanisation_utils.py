@@ -10,6 +10,7 @@ from ..model.alignment.structs import Gly_X_Gly_sasa_standard_radiiMax, Term_res
 from ..model.alignment.mybio import ThreeToOne, renumber_Fv_pdb_file
 from ..model.onehotencoder import alphabet
 
+from tqdm import tqdm 
 from .dms_utils import compute_dms_map
 
 from pkg_resources import resource_filename
@@ -368,7 +369,8 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         # Compute averaged rasa
         if is_VHH:
             saved_values = list()
-            for i in range(nb_averaging_rasa):
+            print(f'Computing the averaged rasa over {nb_averaging_rasa} iterations with Immunebuilder2')
+            for i in tqdm(range(nb_averaging_rasa)):
                 aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', 
                                                                      pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
                 sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
@@ -400,7 +402,6 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
 
     # RASA selection 
-    print(dict_rasa)
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
         pdb_res = dict_rasa[aho_posi][1]
