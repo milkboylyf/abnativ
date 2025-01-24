@@ -1182,7 +1182,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     if is_VHH:
         if '2' in nat_vhh: is_abnativ2=True
         else: is_abnativ2=False
-        predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir, is_abnativ2)
+        predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir, is_abnativ2=is_abnativ2)
 
     fp_pareto_mut = os.path.join(output_dir, f'{name_seq}_pareto_mut_brute.fa')
     if verbose: print(f'\n> Select best mutant from the pareto set on ΔVH and nb of mutations space and save them in {fp_pareto_mut}.\n')
