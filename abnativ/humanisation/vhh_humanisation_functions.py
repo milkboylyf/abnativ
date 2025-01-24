@@ -87,19 +87,6 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
     if '2' in nat_vh: is_abnativ2=True
     else: is_abnativ2=False
 
-    # Predict no pdb available, use NanoBuilder2
-    if pdb_file is None:
-        aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2)
-    
-    else: 
-        # Renumber PDB file into AHo numbering
-        aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
-        try: 
-            renumber_Fv_pdb_file(pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file)
-        except ValueError: 
-            print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
-                   by writing "None" in the pdb_file option')
-
     # Run AbNatiV humanisation
     if not is_brute: 
         seq_records = list()
@@ -107,9 +94,9 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
         id_wt = name_seq + '_abnativ_wt'
         seq_records.append(SeqRecord(Seq(al_wt_seq.replace('-','')), id=id_wt))
 
-        seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, nat_vh, True, aho_pdb_file, ch_id, seq_dir, allowed_user_positions,
+        seq_hum =  humanise_enhanced_sampling(al_wt_seq.replace('-',''), name_seq, nat_vh, True, pdb_file, ch_id, seq_dir, allowed_user_positions,
                                         threshold_abnativ_score, threshold_rasa_score, perc_allowed_decrease_vhh=perc_allowed_decrease_vhh, forbidden_mut=forbidden_mut,
-                                        a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose, nat_vhh=nat_vhh)
+                                        a=a, b=b, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose, nat_vhh=nat_vhh, pdb_dir=pdb_dir)
     
         id_hum = name_seq + '_abnativ_hum'
         seq_records.append(SeqRecord(Seq(seq_hum), id=id_hum))

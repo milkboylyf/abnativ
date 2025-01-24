@@ -162,6 +162,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
+
 def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str, 
                          scheme: str='AHo', model_ids=[1,2,3,4], max_check_iter=10, is_abnativ2=False) -> Tuple[str, str, str, bool, list, list, float]:
     '''Predict the structure of a paired VH/VL antibody using the ABodyBuilder2 software
@@ -298,8 +299,31 @@ def print_chimera_mutations_code(wt_seq: str, hum_seq: str, pdb_file: str, ch_id
 
     return chimera_txt, chimerax_codes
 
-def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file.pdb', 
-                                    ch_id: str='H', threshold_rasa_score: float=0.15) -> list:
+
+
+def compute_dict_rasa_from_pdb(fp_pdb:str, ch_id: str, name_seq:str):
+    # Compute RASA 
+    p = PDBParser(QUIET=1)
+    sr = ShrakeRupley()
+    struct = p.get_structure(name_seq, fp_pdb)
+    sr.compute(struct, level="R")
+
+    # Compute rasa of each res in the given pdb
+    dict_rasa = dict()
+    for res in struct[0][ch_id]:
+        aho_id = res.id[1]
+        if res.resname == 'HOH': continue
+        if aho_id==0 or aho_id==149:
+            norm_fact = Term_resMax[res.resname]
+        else:
+            norm_fact = Gly_X_Gly_sasa_standard_radiiMax[res.resname]
+        dict_rasa[aho_id] = (res.sasa/norm_fact, ThreeToOne[res.resname])
+    return dict_rasa
+
+
+def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file.pdb', name_seq:str ='seq',
+                                    ch_id: str='H', threshold_rasa_score: float=0.15, pdb_dir:str ='structures',
+                                    nb_averaging_rasa:int=10) -> list:
     '''Select the residues with a RASA score >= threshold_rasa_score.
     
     Parameters
@@ -312,11 +336,15 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
             If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
         - fp_pdb_file: str
             Path to the pdb file
+        - name_seq: str
+            Name seq.
         - ch_id: str
             Chain id of the protein in the PDB file
         - threshold_rasa_score: float
             Ratio of RASA to use as a cutoff to select residues. The higher the cutoff is
             the more solvent exposed will be the selected residues
+        - pdb_dir: str
+            Where to save the PDBs
 
     Returns
     -------
@@ -331,24 +359,43 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
 
     ng_df_vh_profile = wt_vh_profile_abnativ_df.loc[wt_vh_profile_abnativ_df['aa']!='-'] 
 
-    # Compute RASA 
-    p = PDBParser(QUIET=1)
-    sr = ShrakeRupley()
-    struct = p.get_structure(wt_vh_profile_abnativ_df['seq_id'][0], fp_pdb_file)
-    sr.compute(struct, level="R")
+    # Get structure to compute RASA
+    # Predict no pdb available, use NanoBuilder2
+    if '2' in nat: is_abnativ2=True
+    else: is_abnativ2=False
 
-    # Compute rasa of each res in the given pdb
-    dict_rasa = dict()
-    for res in struct[0][ch_id]:
-        aho_id = res.id[1]
-        if res.resname == 'HOH': continue
-        if aho_id==0 or aho_id==149:
-            norm_fact = Term_resMax[res.resname]
-        else:
-            norm_fact = Gly_X_Gly_sasa_standard_radiiMax[res.resname]
-        dict_rasa[aho_id] = (res.sasa/norm_fact, ThreeToOne[res.resname])
+    if fp_pdb_file is None:
+        # Compute averaged rasa
+        if is_VHH:
+            saved_values = list()
+            for i in range(nb_averaging_rasa):
+                aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2)
+                sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
+                if i == 0:
+                    saved_values = np.array([value[0] for value in sub_dict_rasa.values()])
+                else:
+                    saved_values += np.array([value[0] for value in sub_dict_rasa.values()])
+            saved_values /= nb_averaging_rasa
 
-    print(dict_rasa)
+            for k, key in enumerate(sub_dict_rasa):
+                res = sub_dict_rasa[key][1]
+                sub_dict_rasa[key] = (saved_values[k], res)
+
+            dict_rasa = sub_dict_rasa
+
+        else: 
+            print('TO UPDATE FOR VH/VL SEQUENCES')
+
+    else: 
+        # Renumber PDB file into AHo numbering
+        aho_pdb_file = os.path.join(pdb_dir, os.path.basename(fp_pdb_file).split('.')[0] + '_aho.pdb')
+        try: 
+            renumber_Fv_pdb_file(fp_pdb_file, ch_id, None, is_VHH=is_VHH, scheme='AHo', outfilename=aho_pdb_file, check_AHo_CDR_gaps=is_abnativ2)
+        except ValueError: 
+            print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
+                   by writing "None" in the pdb_file option')
+
+        dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id, name_seq)
 
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
@@ -490,7 +537,7 @@ def get_cdr_aho_indices_ng(al_seq: str)-> Tuple[np.array, np.array, np.array]:
 
 def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH:str, pdb_file: str, ch_id: str, seq_dir:str, allowed_user_aho_positions:list,
                           threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, nat_vhh:str = 'VHH', perc_allowed_decrease_vhh:float=1.5e-2,
-                          forbidden_mut: list=['C','M'], a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> str: 
+                          forbidden_mut: list=['C','M'], a:float=.8,b:float=.2, seq_ref: str=None, name_seq_ref: str=None, pdb_dir:str='structures/', verbose: bool=True) -> str: 
     ''' Humanise a full input WT sequence through AbNatiV with the Enhanced sampling stategy. It iteratively explores
     the mutational space aiming for rapid convergence to generate a single humanised sequence.
      
@@ -538,6 +585,8 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
             If None, does not plot any references in the profiles. If str, will plot it
         - name_seq_ref: str
         - verbose: bool
+        - pdb_dir: str
+            Where to save the PDBs for the calculation of the RASA
 
     Returns
     -------
@@ -556,7 +605,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
     if threshold_rasa_score == 0:
         allowed_rasa_aho_positions = list(range(1,150))
     else:
-        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, ch_id, threshold_rasa_score)
+        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise(wt_seq, nat_to_hum, is_VHH, pdb_file, ch_id, threshold_rasa_score, name_seq=name_seq, pdb_dir=pdb_dir)
 
     # Intersection rasa and user allowed aho positions
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
