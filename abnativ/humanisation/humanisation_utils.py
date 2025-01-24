@@ -352,6 +352,8 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
             norm_fact = Gly_X_Gly_sasa_standard_radiiMax[res.resname]
         dict_rasa[aho_id] = (res.sasa/norm_fact, ThreeToOne[res.resname])
 
+    print(dict_rasa)
+
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]

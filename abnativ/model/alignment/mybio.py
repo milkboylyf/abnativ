@@ -5880,12 +5880,10 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
     '''
     if outfilename is None :
         outfilename=pdb_id+scheme+'.pdb'
-
-    aho_pdb_file_re = pdbf.split('.')[0] + '_temp.pdb'
         
-    patht,pdb_id,ext=get_file_path_and_extension(aho_pdb_file_re)
+    patht,pdb_id,ext=get_file_path_and_extension(pdbf)
 
-    polymer,sruct, ovmap = pdb_to_polymer(aho_pdb_file_re)
+    polymer,sruct, ovmap = pdb_to_polymer(pdbf)
     pdb_respos_to_IMGT={}
     IMGT_to_pdb_respos={}
 
