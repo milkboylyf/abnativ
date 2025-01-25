@@ -1492,7 +1492,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].set_xticklabels(both_seqs, fontsize=18)
     axs[id_subplot].tick_params(axis='x', which='major', pad=3)
     axs[id_subplot].xaxis.set_label_position('top')
-    axs[id_subplot].set_ylabel(f'AbNatiV {list_model_type[i]}\nResidue Score', fontsize = 25, labelpad =14)
+    axs[id_subplot].set_ylabel(f'AbNatiV Residue Score', fontsize = 25, labelpad =14)
     axs[id_subplot].set_xlabel('Sequence', fontsize = 25, labelpad =14)
     
     axs[id_subplot].xaxis.tick_top()
