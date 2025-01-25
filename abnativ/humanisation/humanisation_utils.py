@@ -1204,8 +1204,8 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
 
             dict_all_seqs[name_seq + f'_{count_mut}']=hum_seq
             count_mut = list(df_pareto_set['count_mut'])[k]
-            # if is_VHH:
-                # predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+            if is_VHH:
+                predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
             print_chimera_mutations_code(wt_seq, hum_seq, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + str(k))
             score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save, nat_vhh=nat_vhh)
 
@@ -1445,6 +1445,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
         name = list_names[i]
         seq_records = [SeqRecord(Seq(seq), id='seq_ref')]
         df_mean, df_profile = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        print(df_profile)
         seq = ''.join(df_profile['aa'].tolist())
         scores = df_profile[f'AbNatiV {model_type} Residue Score'].tolist()
         nativ = round(df_mean[f'AbNatiV {model_type} Score'][0],3)
