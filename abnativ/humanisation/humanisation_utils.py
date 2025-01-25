@@ -1427,3 +1427,138 @@ def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_hum_profiles_{name_seq}.png'), dpi=250, bbox_inches='tight')
 
+
+
+
+
+def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seqs: list, model_type: str, 
+                                       list_names: list, is_VHH: bool, title_legend:str, keep_gaps:bool=False)-> None:
+    '''
+    Plot for given plt.axes, the AbNatiV VHH and VH profiles of the WT and humanised sequences
+    along with a ref sequence if provided.
+    '''
+    colors = ['darkorange', 'darkviolet','cadetblue','darkred','forestgreen']
+    linestyles = ['-','--',':','-.','-']
+    processed_seqs = list()
+    for i, seq in enumerate(list_seqs):
+        name = list_names[i]
+        df_mean, df_profile = abnativ_scoring(model_type, seq, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        seq = ''.join(df_profile['aa'].tolist())
+        scores = df_profile[f'AbNatiV {model_type} Residue Score'].tolist()
+        nativ = round(df_mean[f'AbNatiV {model_type} Score'][0],3)
+
+    
+        # Add CDRs
+        if not keep_gaps:
+            cdr1, cdr2, cdr3 = get_cdr_aho_indices_ng(seq)
+            seq = seq.replace('-','')
+            scores = df_profile[df_profile['aa'] != '-'][f'AbNatiV {model_type} Residue Score'].tolist()
+        else: 
+            cdr1, cdr2, cdr3 = cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices
+
+        if i == 0: #only do as a backgrounf
+            axs[id_subplot].axvspan(cdr1[0]-1,cdr1[-1]-1, alpha=0.06, color='forestgreen')
+            axs[id_subplot].axvspan(cdr2[0]-1,cdr2[-1]-1, alpha=0.06, color='forestgreen')
+            axs[id_subplot].axvspan(cdr3[0]-1,cdr3[-1]-1, alpha=0.06, color='forestgreen')
+
+        processed_seqs.append(seq)
+        axs[id_subplot].plot(scores, linestyle =linestyles[i], linewidth = 5, alpha=0.7, color=colors[i], label='$\\bf{' + name + '}$' + f': {nativ} AbNatiV')
+    
+    # Bold selected residues mutated
+    axs[id_subplot].xaxis.set_ticks(np.arange(0, len(seq), 1.0))
+    both_seqs = list()
+    for i, res in enumerate(processed_seqs[0]):
+        #Check all res same posi true
+        flag=False
+        for seq in processed_seqs:
+            if res != seq[i]:
+                flag=True
+
+        if flag:
+            string = '$\\bf{' + res+ '}$'
+            for seq in processed_seqs[1:]:
+                string += '\n$\\bf{' + seq[i] + '}$'
+            both_seqs.append(string)
+        else:
+            string = f'{res}'
+            for seq in processed_seqs[1:]:
+                string += '\n' + seq[i]
+            both_seqs.append(string)
+
+
+    axs[id_subplot].set_xticklabels(both_seqs, fontsize=18)
+    axs[id_subplot].tick_params(axis='x', which='major', pad=3)
+    axs[id_subplot].xaxis.set_label_position('top')
+    axs[id_subplot].set_ylabel(f'AbNatiV {model_type}\nResidue Score', fontsize = 25, labelpad =14)
+    axs[id_subplot].set_xlabel('Sequence', fontsize = 25, labelpad =14)
+    
+    axs[id_subplot].xaxis.tick_top()
+
+    if model_type == 'VHH':
+        subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
+    else: 
+        subtitle = '$\\bf{Humanness~Profiles}$'
+    
+    axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
+
+    leg = axs[id_subplot].legend()
+    for legobj in leg.legendHandles:
+        legobj.set_linewidth(8.0)
+    title_legend = '$\\bf{' + title_legend.replace('_','~') + '}$'
+    axs[id_subplot].legend(loc='lower left', title=title_legend, frameon=True,  edgecolor = 'w', 
+                           title_fontsize=28, fontsize=25, framealpha=0.5)
+
+def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, nat_to_hum:str,  
+                                            is_VHH: bool, folder_save: str, title_legend:str, 
+                                            keep_gaps:bool=False) -> None:
+    '''
+    Plot the AbNatiV VHH and VH profiles of the WT and humanised sequences
+    along with a ref sequence if provided.
+
+    Parameters
+    ----------
+        - seq_wt: str
+            Unaligned WT sequence
+        - nat_to_hum: str
+            Type of humanness to improve nativeness into (VH, VKappa, VLambda).
+        - seq_hum: str
+            Unaligned humanised sequence
+        - is_VHH: bool
+            If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
+        - name_seq: str
+        - seq_ref: str 
+            If None, does not plot any references in the profiles. If str, will plot it
+        - name_seq_ref: str
+        - folder_save: str
+            Directory where to save the figures
+        - keep_gaps: bool
+            If True will plot with gaps
+        - legend_type: str
+            'HUM' or 'GRAFT' 
+            
+    '''
+    
+
+    sns.set(font_scale = 2.2)
+    sns.set_style('white', {'axes.spines.right':False, 'axes.spines.top': True, 'axes.spines.bottom': False,
+                                    'xtick.bottom': False,'xtick.top': True, 'ytick.left': True, 'xtick.labeltop':True})
+    
+    nb_plots=1
+    if is_VHH: nb_plots=2
+    if keep_gaps : fig, axs = plt.subplots(nb_plots, figsize=(40,8*nb_plots))
+    else :
+        l = len(list_seqs[0].replace('-',''))
+        length = 40*l/149
+        fig, axs = plt.subplots(nb_plots, figsize=(length, 8*nb_plots))
+
+    # Plot VH
+    if not is_VHH:
+        score_and_subplot_profile_with_ref([axs], 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+    else:
+        score_and_subplot_profile_with_ref(axs, 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_with_ref(axs, 1, list_seqs, 'VHH', list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(folder_save, f'abnativ_profiles_{title_legend}.png'), dpi=250, bbox_inches='tight')
+
+
