@@ -1463,7 +1463,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
             axs[id_subplot].axvspan(cdr3[0]-1,cdr3[-1]-1, alpha=0.06, color='forestgreen')
 
         processed_seqs.append(seq)
-        axs[id_subplot].plot(scores, linestyle =linestyles[i], linewidth = 5, alpha=0.7, color=colors[i], label='$\\bf{' + name + '}$' + f': {nativ} AbNatiV')
+        axs[id_subplot].plot(scores, linestyle =linestyles[i], linewidth = 5, alpha=0.7, color=colors[i], label=name + f': {nativ} AbNatiV')
     
     # Bold selected residues mutated
     axs[id_subplot].xaxis.set_ticks(np.arange(0, len(seq), 1.0))
@@ -1471,21 +1471,20 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     for i, res in enumerate(processed_seqs[0]):
         #Check all res same posi true
         flag=False
-        for seq in processed_seqs:
+        for seq in processed_seqs[1:]:
             if res != seq[i]:
                 flag=True
+                if flag:
+                    break
+        if flag: string = '$\\bf{' + res+ '}$'
+        else: string = f'{res}'
 
-        if flag:
-            string = '$\\bf{' + res+ '}$'
-            for seq in processed_seqs[1:]:
-                string += '\n$\\bf{' + seq[i] + '}$'
-            both_seqs.append(string)
-        else:
-            string = f'{res}'
-            for seq in processed_seqs[1:]:
+        for seq in processed_seqs[1:]:
+            if res != seq[i]:
+                string += '$\\bf{' + res+ '}$'
+            else:
                 string += '\n' + seq[i]
-            both_seqs.append(string)
-
+        both_seqs.append(string)
 
     axs[id_subplot].set_xticklabels(both_seqs, fontsize=18)
     axs[id_subplot].tick_params(axis='x', which='major', pad=3)
