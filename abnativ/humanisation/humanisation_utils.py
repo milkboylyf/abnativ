@@ -1161,10 +1161,10 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             if is_VHH:
                 if ΔVHH >= - perc_allowed_decrease_vhh*wt_vhh_score:
                     allowed_hum_seqs['seq_id'].extend([id])
-                    allowed_hum_seqs['VH'].extend([brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k]])
-                    allowed_hum_seqs['VHH'].extend([brute_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][k]])
-                    allowed_hum_seqs['Diff-VH'].extend([ΔVH])
-                    allowed_hum_seqs['Diff-VHH'].extend([ΔVHH])
+                    allowed_hum_seqs[{nat_to_hum}].extend([brute_vh_seq_abnativ_df[f'AbNatiV {nat_to_hum} Score'][k]])
+                    allowed_hum_seqs[{nat_vhh}].extend([brute_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][k]])
+                    allowed_hum_seqs[f'Diff-{nat_to_hum}'].extend([ΔVH])
+                    allowed_hum_seqs[f'Diff-{nat_vhh}'].extend([ΔVHH])
                     allowed_hum_seqs['count_mut'].extend([count_mut])
                     allowed_hum_seqs['aligned_seq'].extend([brute_vh_seq_abnativ_df['aligned_seq'][k]])
             else: 
