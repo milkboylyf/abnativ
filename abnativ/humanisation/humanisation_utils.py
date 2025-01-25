@@ -140,12 +140,13 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     while struct_quality_flag is False and count_check<max_check_iter:
         # NanoBodyBuilder2 structure prediction
         predictor = NanoBodyBuilder2(model_ids=model_ids, numbering_scheme=scheme)
-        
+
         nanobody = predictor.predict(seq_dict)
         aho_pdb_file = os.path.join(o_dir, f'{name_seq}_nanobuilder.pdb')
         nanobody.save(aho_pdb_file)
         ch_id='H'
-        
+
+        print('Here1')
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
         error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
 
@@ -154,6 +155,8 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         count_check += 1
 
     nanobody.save(aho_pdb_file)
+
+    print('Here2')
     
     if struct_quality_flag == False and count_check==max_check_iter:
         print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
@@ -166,7 +169,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     else: check_AHo_CDR_gaps=False
 
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
-
+    print('Here3')
     predictor = None
     torch.cuda.empty_cache()
     gc.collect()
