@@ -173,7 +173,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     predictor = None
     torch.cuda.empty_cache()
     gc.collect()
-    torch.cuda.synchronize()
 
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
