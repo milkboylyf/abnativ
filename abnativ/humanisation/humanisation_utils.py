@@ -1510,8 +1510,8 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     for legobj in leg.legendHandles:
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + title_legend.replace('_','~') + '}$'
-    axs[id_subplot].legend(loc='center left', bbox_to_anchor=(1.01, 0.5), title=title_legend, frameon=True,  edgecolor = 'w', 
-                           title_fontsize=28, fontsize=25, framealpha=0.5)
+    axs[id_subplot].legend(loc='lower left',  title=title_legend, frameon=True,  edgecolor = 'w', 
+                           title_fontsize=28, fontsize=25, framealpha=0.6)
 
 
 def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, list_nat_to_hum:list,  
