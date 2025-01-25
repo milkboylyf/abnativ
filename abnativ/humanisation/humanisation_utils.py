@@ -1498,9 +1498,9 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].xaxis.tick_top()
 
     if id_subplot == 1:
-        subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
+        subtitle = '$\\bf{VHH-nativeness~profiles}$'
     else: 
-        subtitle = '$\\bf{Humanness~Profiles}$'
+        subtitle = '$\\bf{Humanness~profiles}$'
     
     axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
 
