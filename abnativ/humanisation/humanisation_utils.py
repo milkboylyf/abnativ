@@ -1365,7 +1365,8 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
         subtitle = '$\\bf{Humanness~Profiles}$'
     
     axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
-
+    axs[id_subplot].set_xlim(-1, len(seq))
+    
     leg = axs[id_subplot].legend()
     for legobj in leg.legendHandles:
         legobj.set_linewidth(8.0)
