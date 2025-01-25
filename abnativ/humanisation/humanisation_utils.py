@@ -165,9 +165,10 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
 
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
 
-    del predictor
+    predictor = None
     torch.cuda.empty_cache()
     gc.collect()
+    torch.cuda.synchronize()
 
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
@@ -1445,7 +1446,6 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
         name = list_names[i]
         seq_records = [SeqRecord(Seq(seq), id='seq_ref')]
         df_mean, df_profile = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
-        print(df_profile)
         seq = ''.join(df_profile['aa'].tolist())
         scores = df_profile[f'AbNatiV {model_type} Residue Score'].tolist()
         nativ = round(df_mean[f'AbNatiV {model_type} Score'][0],3)
