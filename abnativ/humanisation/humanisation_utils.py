@@ -627,7 +627,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
                                                 dms_avg_dep, perc_allowed_decrease_vhh, nat_vhh, forbidden_mut, a, b, verbose)
 
     # Plot
-    score_and_plot_abnativ_profile_with_ref(wt_seq, nat_to_hum, humanised_seq, is_VHH, name_seq+f'_{nat_to_hum}', seq_ref, name_seq_ref, seq_dir)
+    score_and_plot_abnativ_profile_with_ref(wt_seq, nat_to_hum, humanised_seq, is_VHH, name_seq+f'_{nat_to_hum}', seq_ref, name_seq_ref, seq_dir, nat_vhh=nat_vhh)
 
     return humanised_seq
 
@@ -1207,7 +1207,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             # if is_VHH:
                 # predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
             print_chimera_mutations_code(wt_seq, hum_seq, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + str(k))
-            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save)
+            score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save, nat_vhh=nat_vhh)
 
     sns.set_theme()
     sns.set(font_scale = 1)
@@ -1365,8 +1365,8 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
         subtitle = '$\\bf{Humanness~Profiles}$'
     
     axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
-    axs[id_subplot].set_xlim(-1, len(seq))
-    
+    axs[id_subplot].set_xlim(-1, len(seq_wt))
+
     leg = axs[id_subplot].legend()
     for legobj in leg.legendHandles:
         legobj.set_linewidth(8.0)
