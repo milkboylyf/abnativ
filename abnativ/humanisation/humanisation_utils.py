@@ -146,18 +146,14 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         nanobody.save(aho_pdb_file)
         ch_id='H'
 
-        
         index_best_model = nanobody.error_estimates.mean(-1).argmin()
         error_estimate_profile = np.array(nanobody.error_estimates[index_best_model].cpu())
 
-        print('Here1')
         # Check quality of the model with TopModel
-        struct_quality_flag, no_cc_wdv_clashes, chiral_d = True, 0, 0 #check_predicted_structure(aho_pdb_file)
+        struct_quality_flag, no_cc_wdv_clashes, chiral_d = check_predicted_structure(aho_pdb_file)
         count_check += 1
 
     nanobody.save(aho_pdb_file)
-
-    print('Here2')
     
     if struct_quality_flag == False and count_check==max_check_iter:
         print(f'\n ATTENTION: Could not generate a structure for {name_seq} without liabilities (i.e., VdW clashes or D-stereoisomers)')
@@ -170,7 +166,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     else: check_AHo_CDR_gaps=False
 
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
-    print('Here3')
+
     predictor = None
     torch.cuda.empty_cache()
     gc.collect()
@@ -1438,7 +1434,7 @@ def score_and_plot_abnativ_profile_with_ref(seq_wt: str, nat_to_hum:str, seq_hum
 
 
 
-def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seqs: list, model_type: str, 
+def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seqs: list, list_model_type: str, 
                                        list_names: list, is_VHH: bool, title_legend:str, keep_gaps:bool=False)-> None:
     '''
     Plot for given plt.axes, the AbNatiV VHH and VH profiles of the WT and humanised sequences
@@ -1450,17 +1446,17 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     for i, seq in enumerate(list_seqs):
         name = list_names[i]
         seq_records = [SeqRecord(Seq(seq), id='seq_ref')]
-        df_mean, df_profile = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        df_mean, df_profile = abnativ_scoring(list_model_type[i], seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
         seq = ''.join(df_profile['aa'].tolist())
-        scores = df_profile[f'AbNatiV {model_type} Residue Score'].tolist()
-        nativ = round(df_mean[f'AbNatiV {model_type} Score'][0],3)
+        scores = df_profile[f'AbNatiV {list_model_type[i]} Residue Score'].tolist()
+        nativ = round(df_mean[f'AbNatiV {list_model_type[i]} Score'][0],3)
 
     
         # Add CDRs
         if not keep_gaps:
             cdr1, cdr2, cdr3 = get_cdr_aho_indices_ng(seq)
             seq = seq.replace('-','')
-            scores = df_profile[df_profile['aa'] != '-'][f'AbNatiV {model_type} Residue Score'].tolist()
+            scores = df_profile[df_profile['aa'] != '-'][f'AbNatiV {list_model_type[i]} Residue Score'].tolist()
         else: 
             cdr1, cdr2, cdr3 = cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices
 
@@ -1496,12 +1492,12 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].set_xticklabels(both_seqs, fontsize=18)
     axs[id_subplot].tick_params(axis='x', which='major', pad=3)
     axs[id_subplot].xaxis.set_label_position('top')
-    axs[id_subplot].set_ylabel(f'AbNatiV {model_type}\nResidue Score', fontsize = 25, labelpad =14)
+    axs[id_subplot].set_ylabel(f'AbNatiV {list_model_type[i]}\nResidue Score', fontsize = 25, labelpad =14)
     axs[id_subplot].set_xlabel('Sequence', fontsize = 25, labelpad =14)
     
     axs[id_subplot].xaxis.tick_top()
 
-    if model_type == 'VHH':
+    if list_model_type[i] == 'VHH':
         subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
     else: 
         subtitle = '$\\bf{Humanness~Profiles}$'
@@ -1517,8 +1513,9 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].legend(loc='center left', bbox_to_anchor=(1.02, 0.5), title=title_legend, frameon=True,  edgecolor = 'w', 
                            title_fontsize=28, fontsize=25, framealpha=0.5)
 
-def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, nat_to_hum:str,  
-                                            is_VHH: bool, folder_save: str, title_legend:str,  nat_vhh:str ='VHH', 
+
+def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, list_nat_to_hum:list,  
+                                            is_VHH: bool, folder_save: str, title_legend:str, list_nat_vhh:list, 
                                             keep_gaps:bool=False) -> None:
     '''
     Plot the AbNatiV VHH and VH profiles of the WT and humanised sequences
@@ -1562,10 +1559,10 @@ def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, n
 
     # Plot VH
     if not is_VHH:
-        score_and_subplot_profile_list_seqs([axs], 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs([axs], 0, list_seqs, list_nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
     else:
-        score_and_subplot_profile_list_seqs(axs, 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
-        score_and_subplot_profile_list_seqs(axs, 1, list_seqs, nat_vhh, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs(axs, 0, list_seqs, list_nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs(axs, 1, list_seqs, list_nat_vhh, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
 
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_profiles_{title_legend}.png'), dpi=250, bbox_inches='tight')
