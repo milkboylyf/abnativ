@@ -38,6 +38,9 @@ from ImmuneBuilder import NanoBodyBuilder2, ABodyBuilder2
 from topmodel.check import chirality, clashes, amide_bond
 from topmodel.util.utils import ChiralCenters, AmideBonds, Clashes, CoupleIrregularity
 
+import torch
+import gc 
+
 def check_predicted_structure(fp_pdb: str) -> Tuple[bool, list, list]:
     '''
     Use the TopModel method to check structual liabilties in a generated model:
@@ -161,6 +164,11 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
     else: check_AHo_CDR_gaps=False
 
     renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
+
+    del predictor
+    torch.cuda.empty_cache()
+    gc.collect()
+
     return aho_pdb_file_re, ch_id, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
