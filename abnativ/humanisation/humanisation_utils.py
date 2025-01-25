@@ -1442,7 +1442,8 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     processed_seqs = list()
     for i, seq in enumerate(list_seqs):
         name = list_names[i]
-        df_mean, df_profile = abnativ_scoring(model_type, seq, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
+        seq_records = [SeqRecord(Seq(seq), id='seq_ref')]
+        df_mean, df_profile = abnativ_scoring(model_type, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
         seq = ''.join(df_profile['aa'].tolist())
         scores = df_profile[f'AbNatiV {model_type} Residue Score'].tolist()
         nativ = round(df_mean[f'AbNatiV {model_type} Score'][0],3)
