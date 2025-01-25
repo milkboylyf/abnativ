@@ -1553,10 +1553,10 @@ def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, n
 
     # Plot VH
     if not is_VHH:
-        score_and_subplot_profile_with_ref([axs], 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs([axs], 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
     else:
-        score_and_subplot_profile_with_ref(axs, 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
-        score_and_subplot_profile_with_ref(axs, 1, list_seqs, nat_vhh, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs(axs, 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_list_seqs(axs, 1, list_seqs, nat_vhh, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
 
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_profiles_{title_legend}.png'), dpi=250, bbox_inches='tight')
