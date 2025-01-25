@@ -1501,6 +1501,8 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     
     axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
 
+    axs.set_xlim(0, len(seq) - 1)
+
     leg = axs[id_subplot].legend()
     for legobj in leg.legendHandles:
         legobj.set_linewidth(8.0)
