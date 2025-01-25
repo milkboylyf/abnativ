@@ -1466,6 +1466,10 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
             axs[id_subplot].axvspan(cdr3[0]-1,cdr3[-1]-1, alpha=0.06, color='forestgreen')
 
         processed_seqs.append(seq)
+        c=0
+        for score in scores:
+            if score <= 0.98: c+=1
+        print(name, c)
         axs[id_subplot].plot(scores, linestyle =linestyles[i], linewidth = 5, alpha=0.7, color=colors[i], label=name + f': {nativ}')
     
     # Bold selected residues mutated
