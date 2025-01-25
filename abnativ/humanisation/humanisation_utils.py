@@ -1481,7 +1481,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
 
         for seq in processed_seqs[1:]:
             if res != seq[i]:
-                string += '$\\bf{' + res+ '}$'
+                string += '\n' + '$\\bf{' + seq[i]+ '}$'
             else:
                 string += '\n' + seq[i]
         both_seqs.append(string)
