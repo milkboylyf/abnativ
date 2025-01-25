@@ -1551,7 +1551,7 @@ def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, l
     
     nb_plots=1
     if is_VHH: nb_plots=2
-    if keep_gaps : fig, axs = plt.subplots(nb_plots, figsize=(40,7*nb_plots))
+    if keep_gaps : fig, axs = plt.subplots(nb_plots, figsize=(35,8*nb_plots))
     else :
         l = len(list_seqs[0].replace('-',''))
         length = 40*l/149
