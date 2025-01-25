@@ -1492,7 +1492,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].set_xticklabels(both_seqs, fontsize=18)
     axs[id_subplot].tick_params(axis='x', which='major', pad=3)
     axs[id_subplot].xaxis.set_label_position('top')
-    axs[id_subplot].set_ylabel(f'AbNatiV Residue Score', fontsize = 25, labelpad =14)
+    axs[id_subplot].set_ylabel(f'AbNatiV residue score', fontsize = 25, labelpad =14)
     axs[id_subplot].set_xlabel('Sequence', fontsize = 25, labelpad =14)
     
     axs[id_subplot].xaxis.tick_top()
@@ -1511,7 +1511,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + title_legend.replace('_','~') + '}$'
     axs[id_subplot].legend(loc='lower left',  title=title_legend, frameon=True,  edgecolor = 'w', 
-                           title_fontsize=28, fontsize=25, framealpha=0.6)
+                           title_fontsize=30, fontsize=28, framealpha=0.65)
 
 
 def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, list_nat_to_hum:list,  
