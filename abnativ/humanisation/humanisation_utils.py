@@ -1509,7 +1509,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
                            title_fontsize=28, fontsize=25, framealpha=0.5)
 
 def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, nat_to_hum:str,  
-                                            is_VHH: bool, folder_save: str, title_legend:str, 
+                                            is_VHH: bool, folder_save: str, title_legend:str,  nat_vhh:str ='VHH', 
                                             keep_gaps:bool=False) -> None:
     '''
     Plot the AbNatiV VHH and VH profiles of the WT and humanised sequences
@@ -1556,7 +1556,7 @@ def score_and_plot_abnativ_profile_list_seqs(list_seqs: list, list_names:list, n
         score_and_subplot_profile_with_ref([axs], 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
     else:
         score_and_subplot_profile_with_ref(axs, 0, list_seqs, nat_to_hum, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
-        score_and_subplot_profile_with_ref(axs, 1, list_seqs, 'VHH', list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
+        score_and_subplot_profile_with_ref(axs, 1, list_seqs, nat_vhh, list_names, is_VHH,title_legend,keep_gaps=keep_gaps)
 
     plt.tight_layout()
     plt.savefig(os.path.join(folder_save, f'abnativ_profiles_{title_legend}.png'), dpi=250, bbox_inches='tight')
