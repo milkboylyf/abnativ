@@ -1220,7 +1220,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     
 
     if is_VHH: 
-        sc = plt.scatter(df_pareto['count_mut'], df_pareto[f'Diff-{nat_to_hum}'], c=df_pareto['Diff-VHH'], s=20,cmap=cm)
+        sc = plt.scatter(df_pareto['count_mut'], df_pareto[f'Diff-{nat_to_hum}'], c=df_pareto[f'Diff-{nat_vhh}'], s=20,cmap=cm)
         plt.colorbar(sc, label='ΔVHH AbNatiV')
 
     else: 
