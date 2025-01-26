@@ -179,7 +179,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
 def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
                                ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, threshold_abnativ_score:float=.98,
-                             threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
+                             threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
       to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
 
@@ -222,9 +222,6 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
             Max allowed decrease of pairing when testing mutations
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
-        - seq_ref: str 
-            If None, does not plot any references in the profiles. If str, will plot it. 
-        - name_seq_ref: str
         - verbose: bool
             
     Returns
@@ -263,7 +260,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
                             'vl_seq': [wt_abnativ_df['aligned_seq_vl'][0].replace('-','')]})
     
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, pdb_file, ch_id_vh, ch_id_vl, seq_dir, allowed_user_positions_h, allowed_user_positions_l,
-                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, 
                                     verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease)
 
     # Final AbNatiV score and save
