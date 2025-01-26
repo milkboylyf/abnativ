@@ -495,7 +495,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
     loader = data_loader_masking_bert_onehot_paired(df_pairs_al, col_vh_al, col_vl_al, batch_size, perc_masked_residues=0, is_masking=False)
 
-    nb_of_iterations = math.ceil(len(nb_of_iterations)/batch_size)
+    nb_of_iterations = math.ceil(len(df_pairs_al)/batch_size)
 
     scored_data_dict_mean = defaultdict(list)
     scored_data_dict_mean.update({'seq_id': df_pairs_al[col_id_al], 
