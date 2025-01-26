@@ -192,8 +192,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     al_wt_seq = al_wt_seq_h + al_wt_seq_l
 
     #Generate all mutations
-    fp_mut_sata_h = deep_mutate_to_txt(al_wt_seq_h, fp_folder_deep_mutations, alphabet, name_seq + '_h')
-    fp_mut_sata_l = deep_mutate_to_txt(al_wt_seq_l, fp_folder_deep_mutations, alphabet, name_seq + '_l')
+    fp_mut_sata_h = deep_mutate_to_txt(al_wt_seq_h, fp_folder_deep_mutations, alphabet, name_seq)
+    fp_mut_sata_l = deep_mutate_to_txt(al_wt_seq_l, fp_folder_deep_mutations, alphabet, name_seq)
 
     seq_records_h =  list(SeqIO.parse(fp_mut_sata_h, 'fasta'))
     seq_records_l =  list(SeqIO.parse(fp_mut_sata_l, 'fasta'))
@@ -205,7 +205,9 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         list_vl_dms.append(al_wt_seq_l)
 
     for l, rec in enumerate(seq_records_l):
-        list_ids.append(rec.id)
+        new_id = rec.id.split('_')
+        new_id[-2] += 149
+        list_ids.append('_'.join(new_id))
         list_vh_dms.append(al_wt_seq_h)
         list_vl_dms.append(str(rec.seq))
 
@@ -215,7 +217,6 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
     dms_vh_seq_abnativ_df.to_csv('mean.csv')
     dms_vh_profile_abnativ_df.to_csv('profile.csv')
-
 
     dms_vh_seq_abnativ_df = pd.read_csv('mean.csv')
     dms_vh_profile_abnativ_df = pd.read_csv('profile.csv')
@@ -233,11 +234,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
         id = aho_posi - 1
-
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
             split = uniq_id.split('_')
-            print('HERE')
-            print(split[-2])
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV VPaired2 Residue Score'].to_list()
@@ -248,7 +246,6 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         #Reset the saved profiles for next position
         saved_mut_profiles_at_posi = list([vh_mut_profile])
 
-    
     wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
     dms_map = np.absolute(mean_profile_pposi - wt_baseline)
     ng_dsm_map = dms_map[:,no_gap_idx][no_gap_idx,:] #Remove gaps
