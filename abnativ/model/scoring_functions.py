@@ -499,8 +499,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
     scored_data_dict_mean = defaultdict(list)
     scored_data_dict_mean.update({'seq_id': df_pairs_al[col_id_al], 
-                                  'input_seq_vh': [seq.replace('-','') for seq in df_pairs_al[col_vh_al]], 
-                                  'input_seq_vl': [seq.replace('-','') for seq in df_pairs_al[col_vl_al]],
+                                  'input_seq_vh': [seq.replace('-','') for seq in list(df_pairs_al[col_vh_al])], 
+                                  'input_seq_vl': [seq.replace('-','') for seq in list(df_pairs_al[col_vl_al])],
                                   'aligned_seq_vh': df_pairs_al[col_vh_al], 
                                   'aligned_seq_vl': df_pairs_al[col_vl_al],
                                   'aligned_seq': [h + l for h, l in zip (df_pairs_al[col_vh_al], df_pairs_al[col_vl_al])]})
