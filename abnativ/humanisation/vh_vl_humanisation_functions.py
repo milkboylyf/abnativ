@@ -245,7 +245,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     df_pair_wt = pd.DataFrame({'ID': [name_seq], 'vh_seq': [vh_wt_seq], 'vl_seq': [vl_wt_seq]})
     wt_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, verbose=False)
-
+    wt_abnativ_df.to_csv('test_paired.csv')
     # If provided, renumber PDB file into AHo numbering to compute RASA on
     if pdb_file is not None:
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
@@ -259,8 +259,8 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     # Run AbNatiV humanisation (enhanced pipeline only)
     if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
 
-    df_wt = pd.DataFrame({'ID':[wt_abnativ_df['seq_id'][0]], 'vh_seq': [wt_abnativ_df['aligned_vh_seq'][0].replace('-','')],
-                            'vl_seq': [wt_abnativ_df['aligned_vl_seq'][0].replace('-','')]})
+    df_wt = pd.DataFrame({'ID':[wt_abnativ_df['seq_id'][0]], 'vh_seq': [wt_abnativ_df['aligned_seq_vh'][0].replace('-','')],
+                            'vl_seq': [wt_abnativ_df['aligned_seq_vl'][0].replace('-','')]})
     
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
