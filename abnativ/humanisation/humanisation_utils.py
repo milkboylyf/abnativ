@@ -878,6 +878,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
             nat_pssm = 'VKappa2'
         elif len(VL)>0:
             nat_pssm = 'VLambda2'
+    else:
+        nat_pssm = nat_to_hum
 
     pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, is_brute=False, nat_vhh=nat_vhh)
 
