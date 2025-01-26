@@ -1055,7 +1055,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
             if is_posi_mutated: 
                 nb_mut_accepted+=1
                 df_pair_wt= pd.DataFrame({'ID': ['Mut'], 'vh_seq': [al_wt_seq[:149]], 'vl_seq': [al_wt_seq[149:]]})
-                wt_seq_abnativ_df, wt_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
+                wt_seq_abnativ_df, wt_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1, mean_score_only=False, do_align=False, verbose=False)
 
                 # Re-assess the laibles posiiotns with a low humanness score, in case a new position has now a low humanness
                 to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
