@@ -472,6 +472,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         for seq_id in sequences["H"].keys():
             if seq_id in sequences["L"]:
                 ids.append(seq_id)
+                print(sequences['H'][seq_id])
                 paired_vh.append(sequences['H'][seq_id])
                 paired_vl.append(sequences['L'][seq_id])
         
