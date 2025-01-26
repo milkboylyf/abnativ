@@ -1205,7 +1205,7 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
 
 
 
-def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,  
+def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_score:float,  
                           allowed_substitutions_per_aho_position: dict, wt_pairing_score:float = None, 
                           perc_allowed_decrease_pairing:float = 0.1,  verbose: bool = True) -> Tuple[bool, str, float, float]:
     '''Single point mutation of a aligned sequence scoring the AbNatiV paired nativeness. 
@@ -1225,7 +1225,7 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
             Aligned string sequence
         - aho_posi: int
             AHo position to try mutations on
-        - wt_vh_score: float
+        - wt_score: float
             AbNatiV VH sequence score, for comparison at the very end
         - allowed_substitutions_per_aho_position: dict
             Dict with keys will be AHo numbers, values will be allowed substitutions 
@@ -1253,7 +1253,7 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
     res_wt = [*al_wt_seq][posi]
 
     #Init with the WT as best
-    res_best, ΔVH_best, Δpairing_best, mut_vh_score_best, mut_pairing_score_best = res_wt, 0, 0, wt_vh_score, wt_pairing_score 
+    res_best, ΔVH_best, Δpairing_best, mut_score_best, mut_pairing_score_best = res_wt, 0, 0, wt_score, wt_pairing_score 
 
     for mut in allowed_substitutions_per_aho_position[aho_posi] :
         if res_wt == mut: continue
@@ -1266,8 +1266,8 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
         df_pair_mut = pd.DataFrame({'ID': ['Mut'], 'vh_seq': [mut_seq[:149]], 'vl_seq': [mut_seq[149:]]})
         mut_vh_seq_abnativ_df, mut_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_mut, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
 
-        mut_vh_score = mut_vh_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
-        ΔVH = mut_vh_score - wt_vh_score
+        mut_score = mut_vh_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
+        ΔVH = mut_score - wt_score
         if verbose: print(f'\n{res_wt} (WT) at posi {posi} tries {mut}, gives ΔVH: {ΔVH}')
 
         mut_pairing_score = mut_vh_seq_abnativ_df['AbNatiV Pairing Score (%)'][0]
@@ -1279,9 +1279,9 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
             # Metropolis acceptance criterion
             if Δpairing >=0:
                 if ΔVH >= ΔVH_best:
-                    res_best, ΔVH_best, ΔVpairing_best, mut_vh_score_best, mut_vhh_score_best = mut, ΔVH, Δpairing, mut_vh_score, mut_pairing_score
+                    res_best, ΔVH_best, ΔVpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
             elif abs(Δpairing) <= perc_allowed_decrease_pairing*wt_pairing_score:
-                    res_best, ΔVH_best, ΔVpairing_best, mut_vh_score_best, mut_vhh_score_best = mut, ΔVH, Δpairing, mut_vh_score, mut_pairing_score
+                    res_best, ΔVH_best, ΔVpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
       
 # Print results
     if res_best == res_wt:
@@ -1296,7 +1296,7 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
     al_mut_seq[posi] = res_best
     al_mut_seq = ''.join(al_mut_seq)
 
-    return is_posi_mutated, al_mut_seq, mut_vh_score_best, mut_vhh_score_best
+    return is_posi_mutated, al_mut_seq, mut_score_best, mut_pairing_score_best
 
 
 ## EXHAUSTIVE SAMPLING ##
