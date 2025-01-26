@@ -37,6 +37,10 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
         - wt_seq: str
             Unaligned sequence string 
         - name_seq: str
+        - nat_vh: str
+            VH model type to compute the VH-nativeness on ['VH', 'VH2']
+        - nat_vhh: str
+            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - output_dir:str
             Directory where to save files
         - pdb_file: str
@@ -83,6 +87,16 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
     wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
+
+    # If provided, renumber PDB file into AHo numbering to compute RASA on
+    if pdb_file is not None:
+        aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
+        try: 
+            renumber_Fv_pdb_file(pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file, check_AHo_CDR_gaps=is_abnativ2)
+        except ValueError: 
+            print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
+                    by writing "None" in the pdb_file option')
+        pdb_file = aho_pdb_file
 
     if '2' in nat_vh: is_abnativ2=True
     else: is_abnativ2=False

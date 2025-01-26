@@ -6,7 +6,6 @@
 
 import os
 
-from ..model.alignment.mybio import anarci_alignments_of_Fv_sequences_iter
 from ..model.onehotencoder import alphabet
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
@@ -17,7 +16,7 @@ from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 
 
-def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
+def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', nat_vh:str='VH', nat_vl:str='VKappa', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
                                ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
                              threshold_rasa_score:float=0.15, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
@@ -36,8 +35,12 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         - vh_wt_seq: str
             Unaligned heavy sequence string
         - vl_wt_seq: str
-            Unaligned light sequence string 
+            Unaligned light sequence string
         - name_seq: str
+        - nat_vh: str
+            VH model type to compute the VH-nativeness on ['VH', 'VH2']
+        - nat_vl: str
+            VL model type to compute the VL-nativeness on ['VKappa', 'VLambda', 'VL2'] 
         - output_dir:str
             Directory where to save files
         - pdb_file: str
@@ -76,40 +79,30 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
     pdb_dir = os.path.join(seq_dir, 'structures')
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
-    # Find Fv chain type
-    seq_records = [SeqRecord(Seq(vl_wt_seq), id='light_chain')]
-    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
-
-    if len(VK)>0:
-        light_Fv_type = 'VKappa'
-    elif len(VL)>0:
-        light_Fv_type = 'VLambda'
-    else:
-        raise ValueError(f'Could not compute automtically the light_Fv_type (VKappa, VLambda) of the input light sequence')
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
     seq_records = [SeqRecord(Seq(vh_wt_seq), id='single_seq_vh')]
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring('VH', seq_records, batch_size=1,mean_score_only=False, 
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_vh, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vh_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
     seq_records = [SeqRecord(Seq(vl_wt_seq), id='single_seq_vl')]
-    wt_vl_seq_abnativ_df, wt_vl_profile_abnativ_df = abnativ_scoring(light_Fv_type, seq_records, batch_size=1,mean_score_only=False, 
+    wt_vl_seq_abnativ_df, wt_vl_profile_abnativ_df = abnativ_scoring(nat_vl, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vl_wt_seq = ''.join(wt_vl_seq_abnativ_df['aligned_seq'])
 
-    # Predict no pdb available, use NanoBuilder2
-    if pdb_file is None:
-        aho_pdb_file, ch_id_vh, ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir)
-    
-    else: 
-        # Renumber PDB file into AHo numbering
+    if '2' in nat_vh: is_abnativ2=True
+    else: is_abnativ2=False
+
+    # If provided, renumber PDB file into AHo numbering to compute RASA on
+    if pdb_file is not None:
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
         try: 
             renumber_Fv_pdb_file(pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file)
         except ValueError: 
             print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
                    by writing "None" in the pdb_file option')
+        pdb_file = aho_pdb_file
 
     # Run AbNatiV humanisation
     if not is_brute: 
@@ -120,8 +113,9 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         id_vh_wt = name_seq + '_abnativ_heavy_wt'
         seq_records_vh.append(SeqRecord(Seq(al_vh_wt_seq.replace('-','')), id=id_vh_wt))
 
-        vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, 'VH', False, aho_pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
-                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+        vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
+                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
+                                        verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vl_wt_seq.replace('-',''))
                                         
         id_vh_hum = name_seq + '_abnativ_heavy_hum'
         seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=id_vh_hum))
@@ -133,15 +127,16 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         id_vl_wt = name_seq + '_abnativ_light_wt'
         seq_records_vl.append(SeqRecord(Seq(al_vl_wt_seq.replace('-','')), id=id_vl_wt))
         
-        vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, light_Fv_type, False, aho_pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
-                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, verbose=verbose)
+        vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, nat_vl, False, pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
+                                        threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
+                                        verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vh_wt_seq.replace('-',''))
         
         id_vl_hum = name_seq + '_abnativ_light_hum'
         seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=id_vl_hum))
 
         # Final AbNatiV score and save
-        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring('VH', seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(light_Fv_type, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring(nat_vh, seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(nat_vl, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
 
         vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ.csv'))
         vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_light_abnativ.csv'))
@@ -159,7 +154,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
         else:
             pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
 
-        predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir)
+        predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2)
         print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
         print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
 
@@ -173,10 +168,10 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str, out
     else:
         # Run Brute force optimisation
         if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), 'VH', False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
-                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+        humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), nat_vh, False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref, other_seq=al_vl_wt_seq.replace('-',''))
         
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), light_Fv_type, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
-                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref)
+        humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), nat_vl, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref, other_seq=al_vh_wt_seq.replace('-',''))
 
