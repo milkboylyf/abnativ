@@ -472,8 +472,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         for seq_id in sequences["H"].keys():
             if seq_id in sequences["L"]:
                 ids.append(seq_id)
-                paired_vh.append(sequences['H'][seq_id])
-                paired_vl.append(sequences['L'][seq_id])
+                paired_vh.append(''.join(sequences['H'][seq_id]))
+                paired_vl.append(''.join(sequences['L'][seq_id]))
         
         col_id_al, col_vh_al, col_vl_al = 'ID', 'vh_seq_aligned', 'vl_seq_aligned'
         d = {col_id_al: ids, col_vh_al: paired_vh, col_vl_al: paired_vl}
@@ -499,8 +499,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
     scored_data_dict_mean = defaultdict(list)
     scored_data_dict_mean.update({'seq_id': df_pairs_al[col_id_al], 
-                                  'input_seq_vh': [seq.replace('-','') for seq in list(df_pairs_al[col_vh_al])], 
-                                  'input_seq_vl': [seq.replace('-','') for seq in list(df_pairs_al[col_vl_al])],
+                                  'input_seq_vh': [seq.replace('-','') for seq in df_pairs_al[col_vh_al]], 
+                                  'input_seq_vl': [seq.replace('-','') for seq in df_pairs_al[col_vl_al]],
                                   'aligned_seq_vh': df_pairs_al[col_vh_al], 
                                   'aligned_seq_vl': df_pairs_al[col_vl_al],
                                   'aligned_seq': [h + l for h, l in zip (df_pairs_al[col_vh_al], df_pairs_al[col_vl_al])]})
