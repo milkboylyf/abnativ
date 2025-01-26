@@ -243,8 +243,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
     print({'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq})
-    d = {'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq}
-    df_pair_wt = pd.DataFrame(data=d)
+    df_pair_wt = pd.DataFrame([{'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq}])
     wt_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
 
