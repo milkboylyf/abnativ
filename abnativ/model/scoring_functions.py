@@ -532,10 +532,10 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         h_cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, 'VPairedH2')
         h_fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, 'VPairedH2')
 
-        l_cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices + 149, 'VPairedL2')
-        l_cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices + 149, 'VPairedL2')
-        l_cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices + 149, 'VPairedL2')
-        l_fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices + 149, 'VPairedL2')
+        l_cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, np.array(cdr1_aho_indices) + 149, 'VPairedL2')
+        l_cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, np.array(cdr2_aho_indices) + 149, 'VPairedL2')
+        l_cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, np.array(cdr3_aho_indices) + 149, 'VPairedL2')
+        l_fr_scores = get_abnativ_nativeness_scores(output_abnativ, np.array(fr_aho_indices) + 149, 'VPairedL2')
 
         scored_data_dict_mean[f'AbNatiV Heavy-Light Score'].extend(whole_humanness_scores)
         scored_data_dict_mean[f'AbNatiV Pairing Score (%)'].extend(pairing_pred_scores)
