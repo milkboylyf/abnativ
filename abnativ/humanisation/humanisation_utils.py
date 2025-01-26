@@ -1953,7 +1953,7 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     pairing_wt = int(df_mean_wt['AbNatiV Pairing Score (%)'][0]*100)
     pairing_hum = int(df_mean_hum['AbNatiV Pairing Score (%)'][0]*100)
 
-    axs[0].set_title(f'WT: {pairing_wt}' +'% vs HUM:' + f'{pairing_hum}' +'% p-AbNatiV pairing\n\n$\\bf{Heavy~humanness~profiles}$', fontsize=28, pad=10)
+    axs[0].set_title(f'(WT: {pairing_wt}' +'% vs HUM: ' + f'{pairing_hum}' +'% p-AbNatiV pairing)\n\n$\\bf{Heavy~humanness~profiles}$', fontsize=28, pad=10)
     axs[0].set_xlim(-1, len(seq_wt_h))
 
     axs[1].set_title('$\\bf{Light~humanness~profiles}$', fontsize=28, pad=10)
