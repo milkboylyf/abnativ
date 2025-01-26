@@ -1059,7 +1059,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
 
             if is_posi_mutated: 
                 nb_mut_accepted+=1
-                df_pair_wt= pd.DataFrame({'ID': 'Mut', 'vh_seq': al_wt_seq[:149], 'vl_seq': al_wt_seq[149:]})
+                df_pair_wt= pd.DataFrame({'ID': ['Mut'], 'vh_seq': [al_wt_seq[:149]], 'vl_seq': [al_wt_seq[149:]]})
                 wt_seq_abnativ_df, wt_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
 
                 # Re-assess the laibles posiiotns with a low humanness score, in case a new position has now a low humanness
@@ -1091,7 +1091,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
 
     print(f'=====> Final number of mutations {count_mut}')
 
-    return pd.DataFrame({'ID': name_seq + '_hum', 'vh_seq': final_seq_h, 'vl_seq': final_seq_l})
+    return pd.DataFrame({'ID': [name_seq + '_hum'], 'vh_seq': [final_seq_h], 'vl_seq': [final_seq_l]})
 
 
 def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:int, wt_vh_score:float,  
@@ -1268,7 +1268,7 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
         mut_seq = ''.join(mut_seq)
 
         #Score mutant
-        df_pair_mut = pd.DataFrame({'ID': 'Mut', 'vh_seq': mut_seq[:149], 'vl_seq': mut_seq[149:]})
+        df_pair_mut = pd.DataFrame({'ID': ['Mut'], 'vh_seq': [mut_seq[:149]], 'vl_seq': [mut_seq[149:]]})
         mut_vh_seq_abnativ_df, mut_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_mut, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
 
         mut_vh_score = mut_vh_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
