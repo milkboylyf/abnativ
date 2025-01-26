@@ -522,7 +522,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
         # Sequence-level scores
         whole_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(1,299), 'VPaired2')
-        pairing_pred_scores = output_abnativ['pairing_pred'].cpu().detach()
+        pairing_pred_scores = np.squeeze(output_abnativ['pairing_pred'].cpu().detach().numpy())
 
         h_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(1,150), 'VPairedH2')
         l_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(150,299), 'VPairedL2')
