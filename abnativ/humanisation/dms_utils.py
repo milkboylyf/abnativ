@@ -205,7 +205,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         list_vl_dms.append(al_wt_seq_l)
 
     for l, rec in enumerate(seq_records_l):
-        list_ids.append(f'dms_{l+len(seq_records_h)}')
+        list_ids.append(f'dms_{int(l+len(seq_records_h))}')
         list_vh_dms.append(al_wt_seq_h)
         list_vl_dms.append(str(rec.seq))
 
@@ -213,7 +213,9 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
 
     #Scoring all mutations of the DMS
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
-
+    dms_vh_seq_abnativ_df.to_csv('mean.csv')
+    dms_vh_seq_abnativ_df.to_csv('profile.csv')
+    
     #Remove DMS files
     os.remove(fp_mut_sata_h)
     os.remove(fp_mut_sata_l)
