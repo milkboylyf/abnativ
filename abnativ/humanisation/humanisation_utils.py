@@ -503,7 +503,6 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
-        print(dict_rasa)
         pdb_res = dict_rasa[aho_posi][1]
 
         if aho_posi not in dict_rasa:
@@ -793,7 +792,6 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
 
     # Intersection rasa and user allowed aho positions
     allowed_user_aho_positions = allowed_user_aho_positions_h + list(np.array(allowed_user_aho_positions_l)+149)
-    print(allowed_user_aho_positions)
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
 
     # Humanisation
@@ -961,7 +959,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq:str, threshold_abnativ_score:float, 
                                     allowed_aho_positions: list, dms_average_dependence: list,
                                     perc_allowed_decrease_pairing:float, forbidden_mut: list=['C','M'],
-                                    a: float=0.8, b: float=0.2, verbose: bool=False) -> str:
+                                    verbose: bool=False) -> str:
     '''
     Run the sampling on a set of positions allowed_aho_positions flagged for mutation. 
 
@@ -988,10 +986,6 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
             Maximun pairing score decrease allowed for a mutation 
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
-        - a: float
-            Used in multi-objective selection function: aΔVH+bΔVHH
-        - b: float
-            Used in multi-objective selection function: aΔVH+bΔVHH
         - verbose: bool
 
     Returns
@@ -1012,7 +1006,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
     
-    seq_records = [SeqRecord(Seq(al_seq[149:]), id=name_seq)]
+    seq_records = [SeqRecord(Seq(al_seq[149:].replace('-','')), id=name_seq)]
     VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
     if len(VK)>0:
         nat_pssm_l = 'VKappa2'
