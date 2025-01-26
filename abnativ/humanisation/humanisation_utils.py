@@ -473,12 +473,11 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
             aho_pdb_file, ch_id_vh, ch_id_vl, _, _, _, _ = predict_struct_vh_vl(df_seq_paired['vh_seq'].iloc[0].replace('-',''), df_seq_paired['vl_seq'].iloc[0].replace('-',''), 
                                                                                 name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=True, max_check_iter=1)
 
-            sub_dict_rasa_h = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
+            sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
             sub_dict_rasa_l = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vl, name_seq)
 
-            sub_dict_rasa = sub_dict_rasa_h
             for key in sub_dict_rasa_l:
-                sub_dict_rasa[key] =sub_dict_rasa_l[key]
+                sub_dict_rasa[key+149] =sub_dict_rasa_l[key]
 
             if i == 0:
                 saved_values = np.array([value[0] for value in sub_dict_rasa.values()])
@@ -504,6 +503,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
+        print(dict_rasa)
         pdb_res = dict_rasa[aho_posi][1]
 
         if aho_posi not in dict_rasa:
