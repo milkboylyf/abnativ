@@ -322,7 +322,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
     ## MODEL EVALUATION ##
     for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
-        batch = [s_data.to(device) for s_data in batch]
+        batch = move_to_device(batch, device)
         output_abnativ = loaded_model(batch)
 
         # Sequence-level scores
@@ -371,7 +371,15 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
 
 
-
+def move_to_device(data, device):
+    if isinstance(data, torch.Tensor):
+        return data.to(device)
+    elif isinstance(data, list):
+        return [move_to_device(item, device) for item in data]
+    elif isinstance(data, tuple):
+        return tuple(move_to_device(item, device) for item in data)
+    else:
+        raise TypeError(f"Unsupported data type: {type(data)}")
 
 
 def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str='vh_seq', col_vl:str='vl_seq',
@@ -509,7 +517,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
     ## MODEL EVALUATION ##
     for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
-        batch = [s_data.to(device) for s_data in batch]
+        batch = move_to_device(batch, device)
         output_abnativ = loaded_model(batch)
 
         # Sequence-level scores
