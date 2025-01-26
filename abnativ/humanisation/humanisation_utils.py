@@ -1903,10 +1903,10 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     if legend_type=='GFT':
         name_legend='Grafted'
     
-    axs[0].plot(scores_wt_h, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_h} AbNatiV')
+    axs[0].plot(scores_wt_h, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_h} AbNatiV2')
     axs[0].plot(scores_hum_h, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_h} AbNatiV')
     
-    axs[1].plot(scores_wt_l, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_l} AbNatiV')
+    axs[1].plot(scores_wt_l, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_l} AbNatiV2')
     axs[1].plot(scores_hum_l, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_l} AbNatiV')
     
     
@@ -1923,9 +1923,8 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     axs[0].set_xticklabels(both_seqs, fontsize=18)
     axs[0].tick_params(axis='x', which='major', pad=3)
     axs[0].xaxis.set_label_position('top')
-    axs[0].set_ylabel(f'p-AbNatiV2 Heavy\nResidue Score', fontsize = 25, labelpad =14)
+    axs[0].set_ylabel(f'AbNatiV2 Heavy\nResidue Score', fontsize = 25, labelpad =14)
     axs[0].set_xlabel('Sequence', fontsize = 25, labelpad =14)
-    
     axs[0].xaxis.tick_top()
 
     axs[1].xaxis.set_ticks(np.arange(0, len(seq_wt_l), 1.0))
@@ -1940,10 +1939,9 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     axs[1].set_xticklabels(both_seqs, fontsize=18)
     axs[1].tick_params(axis='x', which='major', pad=3)
     axs[1].xaxis.set_label_position('top')
-    axs[1].set_ylabel(f'p-AbNatiV2 Light\nResidue Score', fontsize = 25, labelpad =14)
+    axs[1].set_ylabel(f'AbNatiV2 Light\nResidue Score', fontsize = 25, labelpad =14)
     axs[1].set_xlabel('Sequence', fontsize = 25, labelpad =14)
-    
-    axs[0].xaxis.tick_top()
+    axs[1].xaxis.tick_top()
 
     # Add WT/HUM annotation 
     axs[0].annotate('$\\bf{(WT)}$', xy=(-4.65, 1.01215), xycoords='data', annotation_clip=False, fontsize=18) 
@@ -1952,11 +1950,13 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     axs[1].annotate('$\\bf{(WT)}$', xy=(-4.65, 1.01215), xycoords='data', annotation_clip=False, fontsize=18) 
     axs[1].annotate('$\\bf{(' + legend_type + ')}$', xy=(-5.2, 1.0075), xycoords='data', annotation_clip=False, fontsize=18) 
 
+    pairing_wt = int(df_mean_wt['AbNatiV Pairing Score (%)'][0]*100)
+    pairing_hum = int(df_mean_hum['AbNatiV Pairing Score (%)'][0]*100)
 
-    axs[0].set_title('$\\bf{Heavy-humanness~profiles}$', fontsize=28, pad=10)
+    axs[0].set_title(f'WT: {pairing_wt}' +'% vs HUM:' + f'{pairing_hum}' +'% p-AbNatiV pairing\n\n$\\bf{Heavy~humanness~profiles}$', fontsize=28, pad=10)
     axs[0].set_xlim(-1, len(seq_wt_h))
 
-    axs[1].set_title('$\\bf{Light-humanness~profiles}$', fontsize=28, pad=10)
+    axs[1].set_title('$\\bf{Light~humanness~profiles}$', fontsize=28, pad=10)
     axs[1].set_xlim(-1, len(seq_wt_h))
 
     leg = axs[0].legend()
@@ -2005,7 +2005,7 @@ def score_and_plot_abnativ_profile_with_ref_paired(df_pairs_wt: str, df_pairs_hu
                                     'xtick.bottom': False,'xtick.top': True, 'ytick.left': True, 'xtick.labeltop':True})
     
     nb_plots=2
-    fig, axs = plt.subplots(nb_plots, figsize=(40, 8*nb_plots))
+    fig, axs = plt.subplots(nb_plots, figsize=(35, 8*nb_plots))
 
     # Plot paired
     score_and_subplot_profile_with_ref_paired(axs, df_pairs_wt, df_pairs_hum, name_seq,keep_gaps=keep_gaps,legend_type=legend_type)
