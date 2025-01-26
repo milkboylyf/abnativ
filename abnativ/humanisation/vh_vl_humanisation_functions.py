@@ -242,6 +242,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
+    print({'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq})
     df_pair_wt = pd.DataFrame(data={'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq})
     wt_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
@@ -264,7 +265,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
-                                    verbose=verbose, pdb_dir=pdb_dir, )
+                                    verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease)
 
     # Final AbNatiV score and save
     vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring_paired(df_hum, batch_size=1, mean_score_only=False, do_align=True)
