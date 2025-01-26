@@ -514,7 +514,6 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
             raise ValueError(f'At AHo position {aho_posi}, the residue {abnativ_res} in al_wt_seq (aligned by AbNatiV) does not match the residue {pdb_res} \
                              in the pdb file. Use the structure prediction option to avoid this problem')
         else:
-            print(dict_rasa[aho_posi][0])
             if dict_rasa[aho_posi][0]>=threshold_rasa_score:
                 selected_aho_positions.append(aho_posi)
 
@@ -1062,7 +1061,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
                 to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
                 for allowed_aho_posi in allowed_aho_positions:
                     allowed_posi = allowed_aho_posi-1 
-                    if wt_profile_abnativ_df[f'AbNatiV Heavy-Light Residue Score'][allowed_posi] <= threshold_abnativ_score:
+                    if wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'][allowed_posi] <= threshold_abnativ_score:
                         to_mutate_aho_positions.append(allowed_aho_posi)
                         to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
             
