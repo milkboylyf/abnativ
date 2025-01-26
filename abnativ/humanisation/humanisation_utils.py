@@ -471,7 +471,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
         print(f'\nComputing the averaged RASA over {nb_averaging_rasa} iterations with Immunebuilder2')
         for i in tqdm(range(nb_averaging_rasa)):
             aho_pdb_file, ch_id_vh, ch_id_vl, _, _, _, _ = predict_struct_vh_vl(df_seq_paired['vh_seq'].iloc[0].replace('-',''), df_seq_paired['vl_seq'].iloc[0].replace('-',''), 
-                                                                                name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+                                                                                name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=True, max_check_iter=1)
 
             sub_dict_rasa_h = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
             sub_dict_rasa_l = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vl, name_seq)
