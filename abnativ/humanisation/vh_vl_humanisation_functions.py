@@ -149,12 +149,9 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_light_{name_seq}.pap'), nchar_id=18)
 
         # Model WT/HUM structures
-        if pdb_file is not None : 
-            pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir)
-        else:
-            pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl = aho_pdb_file, ch_id_vh, ch_id_vl
-
+        pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir, is_abnativ2=is_abnativ2)
         predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2)
+        
         print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
         print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
 

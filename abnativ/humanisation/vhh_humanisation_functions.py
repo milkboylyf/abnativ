@@ -127,8 +127,8 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
 
         # Model WT/HUM structures
         pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(al_wt_seq.replace('-',''), id_wt, pdb_dir, is_abnativ2=is_abnativ2)
-
         predict_struct_vhh(seq_hum, id_hum, pdb_dir, is_abnativ2=is_abnativ2)
+        
         print_chimera_mutations_code(al_wt_seq.replace('-',''), seq_hum, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + '_pred_pdb')
 
         if pdb_file is not None:
