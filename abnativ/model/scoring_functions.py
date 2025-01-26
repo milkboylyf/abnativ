@@ -5,10 +5,11 @@
 # ============================================================================
 
 from .abnativ_swiglu_rotary import AbNatiV_Model as AbNatiV2_Model
+from .abnativ_paired_ppred_pretransp import AbNatiV_Paired_Model
 from .abnativ import AbNatiV_Model
 
 
-from .onehotencoder import data_loader_masking_bert_onehot, alphabet
+from .onehotencoder import data_loader_masking_bert_onehot, data_loader_masking_bert_onehot_paired, alphabet
 from .alignment.mybio import anarci_alignments_of_Fv_sequences_iter
 from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
 from ..update import PRETRAINED_MODELS_DIR
@@ -26,6 +27,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
 
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
 
 def plot_abnativ_profile(res_scores, full_seq, name_seq, model_type, fig_fp_save):
     '''
@@ -115,7 +118,7 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     humanness_scores = list()
     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
                        'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
-                       'VPaired2': 0.991477, 'VPairedH2': 0 ,'VPairedL2': 0}
+                       'VPaired2': 0.991477, 'VPairedH2': 0.991477,'VPairedL2': 0.991477}
 
     if '2' in model_type: output_data_to_compute_one = 'mse_pposi'
     else: output_data_to_compute_one = 'recon_error_pposi'
@@ -258,9 +261,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
 
                         # AbNatiV2 models
-                        'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_model.ckpt'), 'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'),
-                        'VKappa2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'), 'VLambda2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'), 
-                        'VPaired2': os.path.join(os.path.dirname(os.path.abspath(__file__)), ''),
+                        'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_model.ckpt'), 
+                        'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'),
                         'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt')
                         }
     
@@ -324,7 +326,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
         output_abnativ = loaded_model(batch)
 
         # Sequence-level scores
-        humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(149), model_type)
+        humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(1,150), model_type)
         cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices, model_type)
         cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices, model_type)
         cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, model_type)
@@ -361,6 +363,214 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                     clean_seq_id = seq_id.replace('/','_')
                     fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
                     plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
+
+    df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
+    df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
+
+    return df_mean, df_profile
+
+
+
+
+
+
+def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str='vh_seq', col_vl:str='vl_seq',
+                        batch_size: int=256, mean_score_only: bool=True,
+                        do_align: bool=True, is_plotting_profiles: bool=False,
+                        output_dir: str='figures_abnativ_scoring', output_id: str='antibody', verbose: bool=True,
+                        run_parall_al:int=False) -> Tuple[pd.DataFrame,pd.DataFrame]:
+    '''
+    Infer on a list of seuqences, the AbNatiV loaded model with the
+    selected model type. Returns a dataframe with the scored sequences.
+    Alignement (AHo numbering) is performed if asked. If not asked, the sequences must have been
+    beforehand aligned on the AHo scheme.
+
+    Parameters
+    ----------
+        - df_pairs: pd.DataFrame
+            Dataframe with paired sequences
+        - col_id: str
+            Name of the column with the sequence IDs
+        - col_vh: str
+            Name of the column with the heavy sequences
+        - col_vl: str:
+            Name of the column with the light sequences
+        - batch_size: int
+        - mean_score_only: bool
+            If True, provide only the mean nativeness score at the sequence level
+        - do_align: bool
+            If True, do the alignment with the AHo numbering by ANARCI #Coming update. A column
+            will be added with the aligned_seq
+        - is_plotting_profiles: bool
+            If True, plot the profile of every sequence
+        - output_dir: str
+            Filepath to the folder whre all files are saved
+        - id: str
+            Preffix of all saved files
+        - verbose: bool
+            If False, do not print anything except exceptions and errors
+        - run_parall_al: int or bool
+            If int, will parralelise the alignment on that int of cpus.
+            If you don't want to parallelise, enter False
+
+    Returns
+    -------
+        - df_mean: pd.DataFrame
+            Dataframe composed of the id, the aligned sequence, the AbNatiV overall score,
+            and in particular the CDR-1, CDR-2, CDR-3, Framework scores for a each sequences of the fasta file
+        - df_profile: pd_DataFrame
+            If not mean_score_only: Dataframe composed of the residue level Abnativ score with the score of each residue at each position.
+            Else: Empty Dataframe
+            For paired sequences the returning profile concatenates the heavy and the light chains together.
+
+    '''
+    # Set the device
+    if torch.cuda.is_available():
+        device_type = 'cuda'
+    else:
+        device_type = 'cpu'
+
+    if verbose: print(f'\nCalculations on device {device_type}\n')
+
+    device = torch.device(device_type)
+
+    model_dir = PRETRAINED_MODELS_DIR
+
+    # AbNatiV2 paired model
+    fr_trained_model = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vpaired2_model.ckpt')
+    
+    # Create folder if not existing
+    if not os.path.exists(output_dir) and is_plotting_profiles:
+        os.makedirs(output_dir)
+
+    ## ALIGNMENT ENSURING DISCARDED PAIRED SEQUENCES WHEN ONLY ONE SEQUENCE PASSES THE ALIGNMENT ##
+    if do_align:
+        # Heavy
+        seq_records_h = [SeqRecord(Seq(df_pairs[col_vh].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_h, isVHH=False, verbose=verbose, 
+                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True)
+        recs_h = VH.to_recs()
+        recs_h.extend(VK.to_recs())
+        recs_h.extend(VL.to_recs())
+
+        # Light
+        seq_records_l = [SeqRecord(Seq(df_pairs[col_vl].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_l, isVHH=False, verbose=verbose, 
+                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True)
+        recs_l = VH.to_recs()
+        recs_l.extend(VK.to_recs())
+        recs_l.extend(VL.to_recs())
+
+        # Pair the alignment
+        sequences = {"H": {}, "L": {}}
+        for record in recs_h:
+            sequences["H"][record.id] = record.seq
+        for record in recs_l:
+            sequences["L"][record.id] = record.seq
+
+        paired_vh, paired_vl, ids = list(), list(), list()
+        for seq_id in sequences["H"].keys():
+            if seq_id in sequences["L"]:
+                ids.append(seq_id)
+                paired_vh.append(sequences['H'][seq_id])
+                paired_vl.append(sequences['L'][seq_id])
+        
+        col_id_al, col_vh_al, col_vl_al = 'ID', 'vh_seq_aligned', 'vl_seq_aligned'
+        d = {col_id_al: ids, col_vh_al: paired_vh, col_vl_al: paired_vl}
+        df_pairs_al = pd.DataFrame(data=d)
+        
+    else:
+        df_pairs_al = df_pairs
+        col_id_al, col_vh_al, col_vl_al = col_id, col_vh, col_vl
+        for k, al_seq in enumerate(df_pairs_al[col_vh]):
+            if len(al_seq)!=149:
+                raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
+        for k, al_seq in enumerate(df_pairs_al[col_vl]):
+            if len(al_seq)!=149:
+                raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
+
+    ## MODEL LOADING ##
+    loaded_model = AbNatiV_Paired_Model.load_from_checkpoint(fr_trained_model, map_location=device)
+    loaded_model.eval()
+
+    loader = data_loader_masking_bert_onehot_paired(df_pairs_al, col_vh_al, col_vl_al, batch_size, perc_masked_residues=0, is_masking=False)
+
+    nb_of_iterations = math.ceil(len(nb_of_iterations)/batch_size)
+
+    scored_data_dict_mean = defaultdict(list)
+    scored_data_dict_mean.update({'seq_id': df_pairs_al[col_id_al], 
+                                  'input_seq_vh': [seq.replace('-','') for seq in df_pairs_al[col_vh_al]], 
+                                  'input_seq_vl': [seq.replace('-','') for seq in df_pairs_al[col_vl_al]],
+                                  'aligned_seq_vh': df_pairs_al[col_vh_al], 
+                                  'aligned_seq_vl': df_pairs_al[col_vl_al],
+                                  'aligned_seq': [h + l for h, l in zip (df_pairs_al[col_vh_al], df_pairs_al[col_vl_al])]})
+
+    scored_data_dict_profile = defaultdict(list)
+
+    ## MODEL EVALUATION ##
+    for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
+        batch = [s_data.to(device) for s_data in batch]
+        output_abnativ = loaded_model(batch)
+
+        # Sequence-level scores
+        whole_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(1,299), 'VPaired2')
+        pairing_pred_scores = list(output_abnativ['pairing_pred'].cpu().detach().numpy())
+
+        h_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(1,150), 'VPairedH2')
+        l_humanness_scores = get_abnativ_nativeness_scores(output_abnativ, range(150,299), 'VPairedL2')
+
+        h_cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices, 'VPairedH2')
+        h_cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices, 'VPairedH2')
+        h_cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices, 'VPairedH2')
+        h_fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices, 'VPairedH2')
+
+        l_cdr1_scores = get_abnativ_nativeness_scores(output_abnativ, cdr1_aho_indices + 149, 'VPairedL2')
+        l_cdr2_scores = get_abnativ_nativeness_scores(output_abnativ, cdr2_aho_indices + 149, 'VPairedL2')
+        l_cdr3_scores = get_abnativ_nativeness_scores(output_abnativ, cdr3_aho_indices + 149, 'VPairedL2')
+        l_fr_scores = get_abnativ_nativeness_scores(output_abnativ, fr_aho_indices + 149, 'VPairedL2')
+
+        scored_data_dict_mean[f'AbNatiV Heavy-Light Score'].extend(whole_humanness_scores)
+        scored_data_dict_mean[f'AbNatiV Pairing Score (%)'].extend(pairing_pred_scores)
+
+        scored_data_dict_mean[f'AbNatiV Heavy Score'].extend(h_humanness_scores)
+        scored_data_dict_mean[f'AbNatiV Light Score'].extend(l_humanness_scores)
+
+        scored_data_dict_mean[f'AbNatiV CDR1-Heavy Score'].extend(h_cdr1_scores)
+        scored_data_dict_mean[f'AbNatiV CDR2-Heavy Score'].extend(h_cdr2_scores)
+        scored_data_dict_mean[f'AbNatiV CDR3-Heavy Score'].extend(h_cdr3_scores)
+        scored_data_dict_mean[f'AbNatiV FR-Heavy Score'].extend(h_fr_scores)
+
+        scored_data_dict_mean[f'AbNatiV CDR1-Light Score'].extend(l_cdr1_scores)
+        scored_data_dict_mean[f'AbNatiV CDR2-Light Score'].extend(l_cdr2_scores)
+        scored_data_dict_mean[f'AbNatiV CDR3-Light Score'].extend(l_cdr3_scores)
+        scored_data_dict_mean[f'AbNatiV FR-Light Score'].extend(l_fr_scores)
+
+        # Residue-level scores
+        if not mean_score_only:
+            for k, input in enumerate(output_abnativ['inputs']):
+                input = input.cpu()
+                seq_id = df_pairs_al[col_id_al][count*batch_size + k]
+                res_scores, full_seq = list(), list()
+                for i, res in enumerate(input):
+                    scored_data_dict_profile['seq_id'].extend([seq_id])
+                    scored_data_dict_profile['AHo position'].extend([i+1])
+                    scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
+                    score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
+                    scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend([score])
+                    res_scores.append(score)
+                    full_seq.append(alphabet[np.argmax(res)])
+                    for n, alpha in enumerate(alphabet):
+                        scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
+                if is_plotting_profiles:
+                    dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+                    if not os.path.exists(dir_save):
+                        os.makedirs(dir_save)
+                    # Plotting
+                    clean_seq_id = seq_id.replace('/','_')
+                    fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_heavy_profile.png')
+                    plot_abnativ_profile(res_scores[:149], full_seq[:149], seq_id, 'H-VPaired2', fig_save_fp)
+                    fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_light_profile.png')
+                    plot_abnativ_profile(res_scores[149:], full_seq[149:], seq_id, 'L-VPaired2', fig_save_fp)
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)

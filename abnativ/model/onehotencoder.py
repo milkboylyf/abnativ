@@ -59,6 +59,33 @@ def data_loader_masking_bert_onehot_fasta(fp_data: str, batch_size: int, perc_ma
     loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=num_workers)
     return loader 
 
+def data_loader_masking_bert_onehot_paired(df_pairs: pd.DataFrame, col_vh:str='vh_seq', col_vl:str='vl_seq', batch_size: int=128, 
+                                           perc_masked_residues: float=0.3, is_masking: bool = True) -> torch.utils.data.DataLoader:
+    ''' 
+    Generate a Torch dataloader iterator from fp_data. Useful for training without loading the whole dataset
+    Useful for training.
+
+    Parameters
+    ----------
+    - df_pairs: pd.DataFrame
+        Dataframe with paired sequences
+    - col_vh: str
+        Name of the column with the heavy sequences
+    - col_vl: str:
+        Name of the column with the light sequences
+    batch_size: int
+    perc_masked_residues: float
+        Ratio of residues to apply the BERT masking on (between 0 and 1).
+    is_masking: bool
+    num_workers: int
+        For loading parallelisation.
+
+    '''
+    iterator = IterableMaskingBertOnehotDatasetPaired(df_pairs, col_vh, col_vl, perc_masked_residues=perc_masked_residues, is_masking=is_masking)
+    loader = torch.utils.data.DataLoader(iterator, batch_size=batch_size, num_workers=0)
+    return loader 
+
+
 
 def data_loader_masking_bert_onehot_csv_paired(fp_seq:str, col_vh_seq:str = 'vh_seq', col_vl_seq:str = 'vl_seq',
                                             chunk_size: int = 100000, batch_size: int=128, perc_masked_residues: float=0.3, 
@@ -172,7 +199,7 @@ class IterableMaskingBertOnehotDatasetFasta(torch.utils.data.IterableDataset):
 
 class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset):
     '''
-    BERT-style masking onehot generator for all paired sequences given a fasta file.
+    BERT-style masking onehot generator for all paired sequences given a csv file.
     The relevant column names can be provided.
     Chunk_size avoids the full memomry to be overloaded.
     Useful for training. 
@@ -216,6 +243,27 @@ class IterableMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset
                 
                 yield vh_tensor, vl_tensor
 
+
+class IterableMaskingBertOnehotDatasetPaired(torch.utils.data.IterableDataset):
+    '''
+    BERT-style masking onehot generator for all paired sequences given a fasta file.
+    The relevant column names can be provided.
+    Chunk_size avoids the full memomry to be overloaded.
+    Useful for training. 
+    '''
+    def __init__(self, df_pairs: pd.DataFrame, col_vh:str='vh_seq', col_vl:str='vl_seq', perc_masked_residues=0.0, is_masking=False):
+        self.df_pairs = df_pairs
+        self.col_vh = col_vh
+        self.col_vl = col_vl
+        
+        self.perc_masked_residues = perc_masked_residues
+        self.is_masking = is_masking
+
+    def __iter__(self) -> torch.utils.data.IterableDataset:
+        for vh_seq, vl_seq in zip(self.df_pairs[self.col_vh], self.df_pairs[self.col_vl]):
+                vh_tensor = torch_masking_BERT_onehot(vh_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                vl_tensor = torch_masking_BERT_onehot(vl_seq, perc_masked_residues=self.perc_masked_residues, is_masking=self.is_masking)
+                yield vh_tensor, vl_tensor
 
 
 class IterableCrossMaskingBertOnehotDatasetCSVPaired(torch.utils.data.IterableDataset):

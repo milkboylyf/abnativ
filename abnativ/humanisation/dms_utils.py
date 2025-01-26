@@ -4,9 +4,10 @@
 #
 # ============================================================================
 
-from ..model.scoring_functions import abnativ_scoring
+from ..model.scoring_functions import abnativ_scoring, abnativ_scoring_paired
 
 import matplotlib.pyplot as plt
+import pandas as pd 
 
 import numpy as np
 import seaborn as sns
@@ -113,7 +114,6 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     
     #Initialise the scanning
     mean_profile_pposi = list()
-    posi=0
     saved_mut_profiles_at_posi = list()
     no_gap_idx = get_no_gap_idx(al_wt_seq)
 
@@ -148,6 +148,112 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
 
     return ng_dsm_map, ng_dms_avg_dep, dms_map, dms_avg_dep
 
+def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alphabet:list, name_seq:str):
+    '''Deep Mutational Scanning study of a given sequence. 
+
+    For a given position, each of the other positions is individually mutated into 
+    all available amino acid residues (19 possibilities). Across all mutated positions 
+    and all available mutations, the differences between the AbNatiV score of the mutants 
+    and of the WT are calculated. These differences are then averaged into a single value 
+    quantifying the position under scrutiny dependence on the mutation 
+    of all other positions within the sequence. 
+
+    Parameters
+    ----------
+        - df_pairs: pd.DataFrame
+            Dataframe with paired sequences. ids in 'ID', vh_seq in 'vh_seq', vl_seq in 'vl_seq'
+        - fp_folder_deep_mutations: str
+            Path where to save the mutated sequences as a single .fa file in a this folder and figures
+        - alphabet: list
+            A list of string with the residues composing the sequences
+        - name_seq: str 
+
+    Returns
+    -------
+        - ng_dms_map: np.array
+            [NO GAPS] a square matrix of length len(al_wt_seq) with:
+                -> rows = how the mutation to this position affect the other ones
+                -> columns = how this position is affected whent he other ones are mutated
+        - ng_dms_avg_dep: list
+            a list of lenght len(dms_map) with the average dependence for each position of dms_map
+        - dms_map: np.array
+            [NO GAPS] a square matrix of length len(al_wt_seq) with:
+                -> rows = how the mutation to this position affect the other ones
+                -> columns = how this position is affected whent he other ones are mutated
+        - dms_avg_dep: list
+            a list of length len(dms_map) with the average dependence for each position of dms_map
+    '''
+
+    #Score WT
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_wt, batch_size=1, mean_score_only=False, do_align=True, verbose=False)
+    wt_vh_bnativ_profile = wt_vh_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'].to_list()
+    al_wt_seq_h = ''.join(wt_vh_seq_abnativ_df['aligned_seq_vh'])
+    al_wt_seq_l = ''.join(wt_vh_seq_abnativ_df['aligned_seq_vl'])
+    al_wt_seq = al_wt_seq_h + al_wt_seq_l
+
+    #Generate all mutations
+    fp_mut_sata_h = deep_mutate_to_txt(al_wt_seq_h, fp_folder_deep_mutations, alphabet, name_seq + '_h')
+    fp_mut_sata_l = deep_mutate_to_txt(al_wt_seq_l, fp_folder_deep_mutations, alphabet, name_seq + '_l')
+
+    seq_records_h =  list(SeqIO.parse(fp_mut_sata_h, 'fasta'))
+    seq_records_l =  list(SeqIO.parse(fp_mut_sata_l, 'fasta'))
+
+    list_ids, list_vh_dms, list_vl_dms = list(), list(), list()
+    for l, rec in enumerate(seq_records_h):
+        list_ids.append(f'dms_{l}')
+        list_vh_dms.append(str(rec.seq))
+        list_vl_dms.append(al_wt_seq_l)
+
+    for l, rec in enumerate(seq_records_l):
+        list_ids.append(f'dms_{l+len(seq_records_h)}')
+        list_vh_dms.append(al_wt_seq_h)
+        list_vl_dms.append(str(rec.seq))
+
+    df_dms = pd.DataFrame(data={'ID': list_ids, 'vh_seq': list_vh_dms, 'vl_seq': list_vl_dms})
+
+    #Scoring all mutations of the DMS
+    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
+
+    #Remove DMS files
+    os.remove(fp_mut_sata_h)
+    os.remove(fp_mut_sata_l)
+    # os.rmdir(fp_folder_deep_mutations)
+    
+    #Initialise the scanning
+    mean_profile_pposi = list()
+    saved_mut_profiles_at_posi = list()
+    no_gap_idx = get_no_gap_idx(al_wt_seq)
+
+    #Iterate other mutants not optimal but do the trick
+    for aho_posi in range(1,len(al_wt_seq)+1):
+        id = aho_posi - 1
+
+        for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
+            split = uniq_id.split('_')
+            posi_being_mutated = int(split[-2])
+            if posi_being_mutated == id:
+                vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV VPaired2 Residue Score'].to_list()
+                saved_mut_profiles_at_posi.append(vh_mut_profile)
+
+        #Saving for each posi a mean of the profiles when being deeply mutated
+        mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
+        #Reset the saved profiles for next position
+        saved_mut_profiles_at_posi = list([vh_mut_profile])
+
+    
+    wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
+    dms_map = np.absolute(mean_profile_pposi - wt_baseline)
+    ng_dsm_map = dms_map[:,no_gap_idx][no_gap_idx,:] #Remove gaps
+    
+    #Computing the median dependence when the other positions are mutated
+    dms_avg_dep = give_averaged_position_dependence_dms(dms_map)
+    ng_dms_avg_dep = give_averaged_position_dependence_dms(ng_dsm_map) #No gaps
+    
+    #Plot the average dependence profile
+    fp_save = os.path.join(fp_folder_deep_mutations, f'{name_seq}_avg_paired_dms_dep.png')
+    plot_dms_average(ng_dms_avg_dep, fp_save)
+
+    return ng_dsm_map, ng_dms_avg_dep, dms_map, dms_avg_dep
 
 def give_averaged_position_dependence_dms(dms_map: np.array) -> list:
     '''Average at each position their dependence when everyother positions 

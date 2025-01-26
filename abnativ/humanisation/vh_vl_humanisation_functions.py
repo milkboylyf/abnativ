@@ -9,12 +9,13 @@ import os
 from ..model.onehotencoder import alphabet
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
-from ..model.scoring_functions import abnativ_scoring, fr_aho_indices
+from ..model.scoring_functions import abnativ_scoring, abnativ_scoring_paired, fr_aho_indices
 
-from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, print_chimera_mutations_code, predict_struct_vh_vl
+from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, print_chimera_mutations_code, predict_struct_vh_vl, humanise_enhanced_sampling_paired
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 
+import pandas as pd
 
 def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', nat_vh:str='VH', nat_vl:str='VKappa', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
                                ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
@@ -98,7 +99,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
     if pdb_file is not None:
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
         try: 
-            renumber_Fv_pdb_file(pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file)
+            renumber_Fv_pdb_file(pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file, check_AHo_CDR_gaps=is_abnativ2)
         except ValueError: 
             print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
                    by writing "None" in the pdb_file option')
@@ -135,8 +136,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=id_vl_hum))
 
         # Final AbNatiV score and save
-        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring(nat_vh, seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
-        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(nat_vl, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=True)
+        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring(nat_vh, seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=False)
+        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(nat_vl, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=False)
 
         vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ.csv'))
         vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_light_abnativ.csv'))
@@ -151,7 +152,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         # Model WT/HUM structures
         pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir, is_abnativ2=is_abnativ2)
         predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2)
-        
+
         print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
         print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
 
@@ -171,4 +172,106 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
         humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), nat_vl, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref, other_seq=al_vh_wt_seq.replace('-',''))
+
+
+
+
+
+def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', nat_vh:str='VH', nat_vl:str='VKappa', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
+                               ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
+                             threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
+    '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
+      to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
+
+    Two sampling methods are available:
+        - enhanced sampling (is_brute=False): iteratively explores
+            the mutational space aiming for rapid convergence to generate a single humanised sequence.
+        - exhaustive sampling (is_brute=True): It assesses all mutation combinations within 
+            the available mutational space (PSSM-allowed mutations) and selects the best sequences (Pareto Front).
+
+    See parameters for further details. 
+    
+    Parameters
+    ----------
+        - vh_wt_seq: str
+            Unaligned heavy sequence string
+        - vl_wt_seq: str
+            Unaligned light sequence string
+        - name_seq: str
+        - nat_vh: str
+            VH model type to compute the VH-nativeness on ['VH', 'VH2']
+        - nat_vl: str
+            VL model type to compute the VL-nativeness on ['VKappa', 'VLambda', 'VL2'] 
+        - output_dir:str
+            Directory where to save files
+        - pdb_file: str
+            Filepath to the pdb file of the wt_seq
+        - ch_id_vh: str
+            Chain id of the heavy chain in the pfb pdb_file
+        - ch_id_vl: str
+            Chain id of the light chain in the pfb pdb_file
+        - allowed_user_aho_positions: list of int
+            List of AHo positions allowed by the user to make mutation on (default: framework positions)
+        - is_brute: bool
+            If True, runs brute method rather than the enhanced sampling method
+        - threshold_abnativ_score: float 
+            Bellow the AbNatiV VH threshold score, a position is considered as a liability
+        - threshold_rasa_score: float 
+            Above this threshold, the residue is considered solvent exposed and is considered for mutation
+        - percentage_pairing_decrease: float
+            Max allowed decrease of pairing when testing mutations
+        - forbidden_mut: list
+            List of residues to ban for mutation i.e. ['C','M']
+        - seq_ref: str 
+            If None, does not plot any references in the profiles. If str, will plot it. 
+        - name_seq_ref: str
+        - verbose: bool
+            
+    Returns
+    -------
+        - dict with keys will be AHo numbers, values will be allowed substitutions 
+            according to the PSSM criteria '''
+    
+    # Create folders
+    if not os.path.exists(output_dir): os.makedirs(output_dir)
+
+    seq_dir = os.path.join(output_dir, name_seq)
+    if not os.path.exists(seq_dir): os.makedirs(seq_dir)
+
+    pdb_dir = os.path.join(seq_dir, 'structures')
+    if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
+
+    # Aligned WT sequence to take into account additional terminal residues added during the alignment process
+    df_pair_wt = pd.DataFrame(data={'ID': name_seq, 'vh_seq': vh_wt_seq, 'vl_seq': vl_wt_seq})
+    wt_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=False, 
+                                                                    do_align=True, is_VHH=True, verbose=False)
+
+    # If provided, renumber PDB file into AHo numbering to compute RASA on
+    if pdb_file is not None:
+        aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
+        try: 
+            renumber_Fv_pdb_file(pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file, check_AHo_CDR_gaps=True)
+        except ValueError: 
+            print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
+                   by writing "None" in the pdb_file option')
+        pdb_file = aho_pdb_file
+
+    # Run AbNatiV humanisation (enhanced pipeline only)
+    if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
+
+    df_wt = pd.DataFrame(d={'ID':wt_abnativ_df['seq_id'][0], 'vh_seq': wt_abnativ_df['aligned_vh_seq'][0].replace('-',''),
+                            'vl_seq': wt_abnativ_df['aligned_vl_seq'][0].replace('-','')})
+    
+    df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
+                                    threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
+                                    verbose=verbose, pdb_dir=pdb_dir, )
+
+    # Final AbNatiV score and save
+    vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring_paired(df_hum, batch_size=1, mean_score_only=False, do_align=True)
+    vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ_paired.csv'))
+
+    # Model WT/HUM structures
+    predict_struct_vh_vl(df_wt['vh_seq'], df_wt['vh=l_seq'], name_seq + '_wt', pdb_dir, is_abnativ2=True)
+    predict_struct_vh_vl(df_hum['vh_seq'], df_hum['vh=l_seq'], name_seq + '_hum', pdb_dir, is_abnativ2=True)
+    
 
