@@ -1870,7 +1870,7 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     # Add CDRs
     if not keep_gaps:
         cdr1_h, cdr2_h, cdr3_h = get_cdr_aho_indices_ng(seq_wt_h)
-        cdr1_l, cdr2_l, cdr3_l = get_cdr_aho_indices_ng(seq_wt_h)
+        cdr1_l, cdr2_l, cdr3_l = get_cdr_aho_indices_ng(seq_wt_l)
     
         scores_wt_h = [scores_wt_h[i] for i in range(149) if seq_wt_h[i] != '-']
         scores_wt_l = [scores_wt_l[i] for i in range(149) if seq_wt_l[i] != '-']
