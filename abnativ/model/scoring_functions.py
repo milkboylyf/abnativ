@@ -478,6 +478,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         col_id_al, col_vh_al, col_vl_al = 'ID', 'vh_seq_aligned', 'vl_seq_aligned'
         d = {col_id_al: ids, col_vh_al: paired_vh, col_vl_al: paired_vl}
         df_pairs_al = pd.DataFrame([d])
+        print(df_pairs_al)
         
     else:
         df_pairs_al = df_pairs
