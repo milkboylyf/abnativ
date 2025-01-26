@@ -200,21 +200,21 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
 
     list_ids, list_vh_dms, list_vl_dms = list(), list(), list()
     for l, rec in enumerate(seq_records_h):
-        list_ids.append(f'dms_{l}')
+        list_ids.append(rec.id)
         list_vh_dms.append(str(rec.seq))
         list_vl_dms.append(al_wt_seq_l)
 
     for l, rec in enumerate(seq_records_l):
-        list_ids.append(f'dms_{l}')
+        list_ids.append(rec.id)
         list_vh_dms.append(al_wt_seq_h)
         list_vl_dms.append(str(rec.seq))
 
     df_dms = pd.DataFrame({'ID': list_ids, 'vh_seq': list_vh_dms, 'vl_seq': list_vl_dms})
 
     #Scoring all mutations of the DMS
-    # dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
-    # dms_vh_seq_abnativ_df.to_csv('mean.csv')
-    # dms_vh_profile_abnativ_df.to_csv('profile.csv')
+    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
+    dms_vh_seq_abnativ_df.to_csv('mean.csv')
+    dms_vh_profile_abnativ_df.to_csv('profile.csv')
 
 
     dms_vh_seq_abnativ_df = pd.read_csv('mean.csv')
@@ -236,6 +236,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
 
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
             split = uniq_id.split('_')
+            print('HERE')
             print(split[-2])
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
