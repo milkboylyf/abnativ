@@ -162,10 +162,7 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
 
     # Renumber to match our cleaning alignement
     aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
-    if is_abnativ2: check_AHo_CDR_gaps=True
-    else: check_AHo_CDR_gaps=False
-
-    renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id, None, is_VHH=True, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=is_abnativ2)
 
     predictor = None
     torch.cuda.empty_cache()
@@ -236,10 +233,7 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
 
     # Renumber to match our own cleaning alignment
     aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
-    if is_abnativ2: check_AHo_CDR_gaps=True
-    else: check_AHo_CDR_gaps=False
-
-    renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
+    renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=is_abnativ2)
 
     return aho_pdb_file_re, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
@@ -1201,8 +1195,6 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
         else: is_abnativ2=False
         pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
 
-    else: 
-        print('UPDATE FO VH/VL')
 
     fp_pareto_mut = os.path.join(output_dir, f'{name_seq}_pareto_mut_brute.fa')
     if verbose: print(f'\n> Select best mutant from the pareto set on ΔVH and nb of mutations space and save them in {fp_pareto_mut}.\n')
