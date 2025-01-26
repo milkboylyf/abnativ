@@ -493,17 +493,21 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
         dict_rasa = sub_dict_rasa
 
     else: 
-        sub_dict_rasa_h = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
+        sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
         sub_dict_rasa_l = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vl, name_seq)
 
-        sub_dict_rasa = sub_dict_rasa_h
         for key in sub_dict_rasa_l:
-            sub_dict_rasa[key] =sub_dict_rasa_l[key]
+            sub_dict_rasa[key+149] =sub_dict_rasa_l[key]
 
+        dict_rasa = sub_dict_rasa
+
+    print('dict_rasa ', dict_rasa)
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
         pdb_res = dict_rasa[aho_posi][1]
+
+        print('iter rasa ', aho_posi)
 
         if aho_posi not in dict_rasa:
             print('\n [ATTENTION] Given pdb structure is not complete, could not calculate the RASA of each residue.\n \
@@ -513,10 +517,13 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
             raise ValueError(f'At AHo position {aho_posi}, the residue {abnativ_res} in al_wt_seq (aligned by AbNatiV) does not match the residue {pdb_res} \
                              in the pdb file. Use the structure prediction option to avoid this problem')
         else:
+            print(dict_rasa[aho_posi][0])
             if dict_rasa[aho_posi][0]>=threshold_rasa_score:
                 # Framework selection
                 if aho_posi in fr_aho_indices:
                     selected_aho_positions.append(aho_posi)
+
+    print(selected_aho_positions)
 
     return selected_aho_positions
 
@@ -786,7 +793,7 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
 
     # Rasa selection of aho positions
     if threshold_rasa_score == 0:
-        allowed_rasa_aho_positions = list(range(1,150))
+        allowed_rasa_aho_positions = list(range(1,299))
     else:
         allowed_rasa_aho_positions = rasa_selection_posi_to_humanise_paired(df_wt, pdb_file, name_seq, ch_id_h, ch_id_l, threshold_rasa_score, pdb_dir=pdb_dir,  nb_averaging_rasa=1)
 
