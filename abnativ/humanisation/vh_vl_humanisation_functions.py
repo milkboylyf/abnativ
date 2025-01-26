@@ -177,8 +177,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
 
 
-def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', nat_vh:str='VH', nat_vl:str='VKappa', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
-                               ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, is_brute: bool=False, threshold_abnativ_score:float=.98,
+def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
+                               ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, threshold_abnativ_score:float=.98,
                              threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], seq_ref: str=None, name_seq_ref: str=None, verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
       to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
@@ -210,10 +210,10 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
             Chain id of the heavy chain in the pfb pdb_file
         - ch_id_vl: str
             Chain id of the light chain in the pfb pdb_file
-        - allowed_user_aho_positions: list of int
+        - allowed_user_aho_positions_h: list of int
             List of AHo positions allowed by the user to make mutation on (default: framework positions)
-        - is_brute: bool
-            If True, runs brute method rather than the enhanced sampling method
+        - allowed_user_aho_positions_l: list of int
+            List of AHo positions allowed by the user to make mutation on (default: framework positions)
         - threshold_abnativ_score: float 
             Bellow the AbNatiV VH threshold score, a position is considered as a liability
         - threshold_rasa_score: float 
@@ -262,7 +262,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     df_wt = pd.DataFrame({'ID':[wt_abnativ_df['seq_id'][0]], 'vh_seq': [wt_abnativ_df['aligned_seq_vh'][0].replace('-','')],
                             'vl_seq': [wt_abnativ_df['aligned_seq_vl'][0].replace('-','')]})
     
-    df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
+    df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, pdb_file, ch_id_vh, ch_id_vl, seq_dir, allowed_user_positions_h, allowed_user_positions_l,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                     verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease)
 

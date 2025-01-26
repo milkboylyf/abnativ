@@ -731,9 +731,9 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
 
 
-def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file: str, ch_id_h: str, ch_id_l:str, seq_dir:str, allowed_user_aho_positions:list,
+def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file: str, ch_id_h: str, ch_id_l:str, seq_dir:str, allowed_user_aho_positions_h:list, allowed_user_aho_positions_l:list,
                           threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, percentage_pairing_decrease:float=0.1,
-                          forbidden_mut: list=['C','M'], a:float=.8,b:float=.2, pdb_dir:str='structures/', verbose: bool=True) -> str: 
+                          forbidden_mut: list=['C','M'], pdb_dir:str='structures/', verbose: bool=True) -> str: 
     ''' Humanise a full paired input WT sequence through AbNatiV with the Enhanced sampling stategy. It iteratively explores
     the mutational space aiming for rapid convergence to generate a single humanised sequence.
      
@@ -752,7 +752,9 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
             Chain id of the pfb light pdb_file
         - seq_dir:str
             Directory where to save files
-        - allowed_user_aho_positions: list of int
+        - allowed_user_aho_positions_h: list of int
+            List of AHo positions allowed by the user to make mutation on
+        - allowed_user_aho_positions_l: list of int
             List of AHo positions allowed by the user to make mutation on
         - threshold_abnativ_score: float 
             Bellow the AbNatiV VH threshold score, a position is considered as a liability
@@ -766,10 +768,6 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
             Maximun pairing score decrease during search
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
-        - a: float
-            Used in multi-objective selection function: aΔVH+bΔVHH
-        - b: float
-            Used in multi-objective selection function: aΔVH+bΔVHH
         - verbose: bool
         - pdb_dir: str
             Where to save the PDBs for the calculation of the RASA
@@ -794,11 +792,13 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
         allowed_rasa_aho_positions = rasa_selection_posi_to_humanise_paired(df_wt, pdb_file, name_seq, ch_id_h, ch_id_l, threshold_rasa_score, pdb_dir=pdb_dir)
 
     # Intersection rasa and user allowed aho positions
+    allowed_user_aho_positions = allowed_user_aho_positions_h + list(np.array(allowed_user_aho_positions_l)+149)
+    print(allowed_user_aho_positions)
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
 
     # Humanisation
     df_hum = enhanced_humanisation_of_selected_posis_paired(df_wt, name_seq, threshold_abnativ_score, allowed_aho_positions, 
-                                                dms_avg_dep, percentage_pairing_decrease, forbidden_mut, a, b, verbose)
+                                                dms_avg_dep, percentage_pairing_decrease, forbidden_mut, verbose)
 
     # Plot
     score_and_plot_abnativ_profile_with_ref_paired(df_wt, df_hum, name_seq+f'_paired', seq_dir)
