@@ -1852,11 +1852,11 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     df_mean_wt, df_profile_wt = abnativ_scoring_paired(df_seq_wt, batch_size=1,mean_score_only=False, do_align=True, verbose=False)
     df_mean_hum, df_profile_hum = abnativ_scoring_paired(df_seq_hum, batch_size=1,mean_score_only=False, do_align=True, verbose=False)
 
-    seq_wt_h = ''.join(df_mean_wt['aligned_seq_h'].tolist())
-    seq_hum_h = ''.join(df_profile_hum['aligned_seq_h'].tolist())
+    seq_wt_h = ''.join(df_mean_wt['aligned_seq_vh'].tolist())
+    seq_hum_h = ''.join(df_profile_hum['aligned_seq_vh'].tolist())
 
-    seq_wt_l = ''.join(df_mean_wt['aligned_seq_l'].tolist())
-    seq_hum_l = ''.join(df_profile_hum['aligned_seq_l'].tolist())
+    seq_wt_l = ''.join(df_mean_wt['aligned_seq_vl'].tolist())
+    seq_hum_l = ''.join(df_profile_hum['aligned_seq_vl'].tolist())
     
     scores_wt = df_profile_wt[f'AbNatiV VPaired2 Residue Score'].tolist()
     scores_hum  = df_profile_hum[f'AbNatiV VPaired2 Residue Score'].tolist()
