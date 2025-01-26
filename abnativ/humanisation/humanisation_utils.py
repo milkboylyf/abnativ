@@ -4,7 +4,7 @@
 #
 # ============================================================================
 
-from ..model.alignment.mybio import print_Alignment_pap
+from ..model.alignment.mybio import print_Alignment_pap, anarci_alignments_of_Fv_sequences_iter
 from ..model.scoring_functions import abnativ_scoring, cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
 from ..model.alignment.structs import Gly_X_Gly_sasa_standard_radiiMax, Term_resMax
 from ..model.alignment.mybio import ThreeToOne, renumber_Fv_pdb_file
@@ -697,7 +697,17 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     # Compute PSSM-allowed mutations at each position
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=False, nat_vhh=nat_vhh)
+    
+    if '2' in nat_to_hum:
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
+        if len(VH)>0:
+            nat_pssm = 'VH2'
+        elif len(VK)>0:
+            nat_pssm = 'VKappa2'
+        elif len(VL)>0:
+            nat_pssm = 'VLambda2'
+
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, is_brute=False, nat_vhh=nat_vhh)
 
     # Check positions with AbNatiV-VH scores  
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
