@@ -464,16 +464,16 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         # Pair the alignment
         sequences = {"H": {}, "L": {}}
         for record in recs_h:
-            sequences["H"][record.id] = record.seq
+            sequences["H"][record.id] = str(record.seq)
         for record in recs_l:
-            sequences["L"][record.id] = record.seq
+            sequences["L"][record.id] = str(record.seq)
 
         paired_vh, paired_vl, ids = list(), list(), list()
         for seq_id in sequences["H"].keys():
             if seq_id in sequences["L"]:
                 ids.append(seq_id)
-                paired_vh.append(sequences['H'][seq_id][0])
-                paired_vl.append(sequences['L'][seq_id][0])
+                paired_vh.append(sequences['H'][seq_id])
+                paired_vl.append(sequences['L'][seq_id])
         
         col_id_al, col_vh_al, col_vl_al = 'ID', 'vh_seq_aligned', 'vl_seq_aligned'
         d = {col_id_al: ids, col_vh_al: paired_vh, col_vl_al: paired_vl}
