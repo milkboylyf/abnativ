@@ -163,6 +163,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
             except:
                 print('Could not print the chimera code for the real pdb. To be adressed.')
 
+        return vh_seq_hum, vl_seq_hum
+    
     else:
         # Run Brute force optimisation
         if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
