@@ -206,7 +206,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
 
     for l, rec in enumerate(seq_records_l):
         new_id = rec.id.split('_')
-        new_id[-2] += 149
+        new_id[-2] = str(int(new_id[-2]) + 149)
         list_ids.append('_'.join(new_id))
         list_vh_dms.append(al_wt_seq_h)
         list_vl_dms.append(str(rec.seq))
