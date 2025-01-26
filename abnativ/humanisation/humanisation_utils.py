@@ -995,18 +995,18 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     '''
     # WT assessment
     wt_seq_abnativ_df, wt_profile_abnativ_df = abnativ_scoring_paired(df_wt, batch_size=1,mean_score_only=False, do_align=True, verbose=False)
-    al_seq = ''.join(wt_seq_abnativ_df['aligned_seq'])
+    al_wt_seq = ''.join(wt_seq_abnativ_df['aligned_seq'])
     wt_score = wt_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
     
     saved_original_wt_score = wt_score
     saved_original_pairing__wt_score = wt_seq_abnativ_df[f'AbNatiV Pairing Score (%)'][0]
-    saved_original_seq = al_seq.replace('-','')
+    saved_original_seq = al_wt_seq.replace('-','')
 
     # Compute PSSM-allowed mutations at each position
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
     
-    seq_records = [SeqRecord(Seq(al_seq[149:].replace('-','')), id=name_seq)]
+    seq_records = [SeqRecord(Seq(al_wt_seq[149:].replace('-','')), id=name_seq)]
     VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
     if len(VK)>0:
         nat_pssm_l = 'VKappa2'
@@ -1020,9 +1020,14 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
         pssm_allowed_substitutions_per_aho_position[int(key)+149] = pssm_allowed_substitutions_per_aho_position_l[key]
 
     # Check positions with AbNatiV-VH scores  
+    print('pssm_substitions_dict ', pssm_allowed_substitutions_per_aho_position)
+    print('allowed_aho_positions ', allowed_aho_positions)
+    print('wt_profile_abnativ_df ', wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'])
+    print(len(wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score']))
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
+        print(wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'][posi])
         if wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'][posi] <= threshold_abnativ_score:
             to_mutate_aho_positions.append(aho_posi)
             to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
