@@ -1025,7 +1025,6 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
-        print(wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'][posi])
         if wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'][posi] <= threshold_abnativ_score:
             to_mutate_aho_positions.append(aho_posi)
             to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
@@ -1272,9 +1271,9 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_vh_score:float,
         ΔVH = mut_vh_score - wt_vh_score
         if verbose: print(f'\n{res_wt} (WT) at posi {posi} tries {mut}, gives ΔVH: {ΔVH}')
 
-        mut_pairing_score = mut_vh_seq_abnativ_df['AbNatiV Pairing Score (%)']
+        mut_pairing_score = mut_vh_seq_abnativ_df['AbNatiV Pairing Score (%)'][0]
         Δpairing = mut_pairing_score - wt_pairing_score
-        if verbose: print(f'\nand gives Δpairing" {Δpairing}')
+        if verbose: print(f'\nand gives Δpairing: {Δpairing}')
 
         #Condition acceptance the mutation
         if ΔVH>=0:
