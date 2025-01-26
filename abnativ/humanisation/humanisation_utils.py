@@ -501,13 +501,10 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
 
         dict_rasa = sub_dict_rasa
 
-    print('dict_rasa ', dict_rasa)
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
         pdb_res = dict_rasa[aho_posi][1]
-
-        print('iter rasa ', aho_posi)
 
         if aho_posi not in dict_rasa:
             print('\n [ATTENTION] Given pdb structure is not complete, could not calculate the RASA of each residue.\n \
@@ -519,11 +516,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
         else:
             print(dict_rasa[aho_posi][0])
             if dict_rasa[aho_posi][0]>=threshold_rasa_score:
-                # Framework selection
-                if aho_posi in fr_aho_indices:
-                    selected_aho_positions.append(aho_posi)
-
-    print(selected_aho_positions)
+                selected_aho_positions.append(aho_posi)
 
     return selected_aho_positions
 
@@ -1003,11 +996,13 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     # WT assessment
     wt_seq_abnativ_df, wt_profile_abnativ_df = abnativ_scoring_paired(df_wt, batch_size=1,mean_score_only=False, do_align=True, verbose=False)
     al_wt_seq = ''.join(wt_seq_abnativ_df['aligned_seq'])
-    wt_score = wt_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
-    
-    saved_original_wt_score = wt_score
-    saved_original_pairing__wt_score = wt_seq_abnativ_df[f'AbNatiV Pairing Score (%)'][0]
     saved_original_seq = al_wt_seq.replace('-','')
+
+    wt_score = wt_seq_abnativ_df[f'AbNatiV Heavy-Light Score'][0]
+    saved_original_wt_score = wt_score
+
+    wt_pairing_score = wt_seq_abnativ_df[f'AbNatiV Pairing Score (%)'][0]
+    saved_original_pairing__wt_score = wt_pairing_score
 
     # Compute PSSM-allowed mutations at each position
     forbidden_mut += ['-']
@@ -1027,10 +1022,6 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
         pssm_allowed_substitutions_per_aho_position[int(key)+149] = pssm_allowed_substitutions_per_aho_position_l[key]
 
     # Check positions with AbNatiV-VH scores  
-    print('pssm_substitions_dict ', pssm_allowed_substitutions_per_aho_position)
-    print('allowed_aho_positions ', allowed_aho_positions)
-    print('wt_profile_abnativ_df ', wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score'])
-    print(len(wt_profile_abnativ_df[f'AbNatiV VPaired2 Residue Score']))
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
@@ -1056,12 +1047,12 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
         # and terminates humanisation (flag_tried_everything)
         for k, aho_posi in enumerate(sorted_to_mutate_aho_positions):
             print(f'AHO position being mutated {aho_posi}')
-            is_posi_mutated, al_mut_seq, mut_vh_score_best, mut_vhh_score_best = single_point_mutation_paired(al_wt_seq, 'Heavy-Light', False, aho_posi, wt_vh_score, 
-                                                                                                            pssm_allowed_substitutions_per_aho_position, 
+            is_posi_mutated, al_mut_seq, mut_score_best, mut_pairing_score_best = single_point_mutation_paired(al_wt_seq, aho_posi, wt_score, 
+                                                                                                            pssm_allowed_substitutions_per_aho_position, wt_pairing_score,
                                                                                                             perc_allowed_decrease_pairing=perc_allowed_decrease_pairing,
                                                                                                             verbose=verbose)
             # Update the new WT sequence
-            al_wt_seq, wt_vh_score, wt_vhh_score = al_mut_seq, mut_vh_score_best, mut_vhh_score_best
+            al_wt_seq, wt_score, wt_pairing_score = al_mut_seq, mut_score_best, mut_pairing_score_best
 
             if is_posi_mutated: 
                 nb_mut_accepted+=1
@@ -1090,7 +1081,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     if verbose: print(f'\n{nb_mut_accepted} position(s) mutated (Could be several time at the same position) out of {ori_nb_pois_to_mutate} positions originally')
     
     print(f'\n{name_seq} WT sequence (VH/VL: {saved_original_wt_score}, Pairing: {saved_original_pairing__wt_score})\n{saved_original_seq}')
-    print(f'\n{name_seq} AbNatiV2 humanised sequence (VH/VL: {wt_vh_score}, Pairing: {wt_vhh_score})\n{final_seq}')
+    print(f'\n{name_seq} AbNatiV2 humanised sequence (VH/VL: {wt_score}, Pairing: {wt_pairing_score})\n{final_seq}')
 
     print('\nHEAVY')
     count_mut = sum(1 for a, b in zip(saved_original_seq, final_seq) if a != b)
