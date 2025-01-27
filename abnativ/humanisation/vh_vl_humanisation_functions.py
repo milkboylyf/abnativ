@@ -273,4 +273,4 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     predict_struct_vh_vl(df_wt['vh_seq'][0], df_wt['vl_seq'][0], name_seq + '_wt', pdb_dir, is_abnativ2=True)
     predict_struct_vh_vl(df_hum['vh_seq'][0], df_hum['vl_seq'][0], name_seq + '_hum', pdb_dir, is_abnativ2=True)
     
-
+    return df_hum['vh_seq'][0], df_hum['vl_seq'][0]
