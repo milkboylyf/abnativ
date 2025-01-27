@@ -167,8 +167,9 @@ def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: lis
     '''
  
     humanness_scores = list()
-    best_thresholds = {'VH2':0.992031, 'VL2':0.995105, 'VPaired2':0.991477, 'VHH2': 0.991318,
-                       'VPairedH2': 0.990583 ,'VPairedL2': 0.994555} 
+    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
+                       'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
+                       'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
     
     #20th {'VH2':0.991376, 'VL2':0.992569}
     #34th / 26th {'VH2':0.991845, 'VL2':0.993050}
