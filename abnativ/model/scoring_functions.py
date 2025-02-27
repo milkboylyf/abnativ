@@ -141,61 +141,60 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     return list(rescaled_scores)
 
 
+# def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: list, 
+#                                       model_type: str, output_data_to_compute_one:str='mse_pposi') -> list:
+#     '''
+#     Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
+#     AbNatiV model.
 
-def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: list, 
-                                      model_type: str, output_data_to_compute_one:str='mse_pposi') -> list:
-    '''
-    Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
-    AbNatiV model.
+#     Parameters
+#     ----------
+#         - output_abnativ : dict
+#             Output dict of sequences evaluated by AbNatiV
+#             i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
+#         - portion_indices : list
+#             Position indices to score
+#             e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
+#         - model_type : str
+#             VH, VHH, VKappa, VLambda
+#         - output_data_to_compute_one: str
+#             Should be 'mse_pposi' for individual models, if paired can be 'mse_pposi_h and 'mse_pposi_l'
 
-    Parameters
-    ----------
-        - output_abnativ : dict
-            Output dict of sequences evaluated by AbNatiV
-            i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
-        - portion_indices : list
-            Position indices to score
-            e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
-        - model_type : str
-            VH, VHH, VKappa, VLambda
-        - output_data_to_compute_one: str
-            Should be 'mse_pposi' for individual models, if paired can be 'mse_pposi_h and 'mse_pposi_l'
-
-    Returns
-    ----------
-        - a list of the rescaled AbNatiV nativenees scores
-    '''
+#     Returns
+#     ----------
+#         - a list of the rescaled AbNatiV nativenees scores
+#     '''
  
-    humanness_scores = list()
-    best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
-                       'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
-                       'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
+#     humanness_scores = list()
+#     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
+#                        'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
+#                        'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
     
-    #20th {'VH2':0.991376, 'VL2':0.992569}
-    #34th / 26th {'VH2':0.991845, 'VL2':0.993050}
-    #35th / 30th {'VH2':0.992031, 'VL2':0.994504}
-    #36th / 29th {'VH2':0.992130, 'VL2':0.994360}
-    #32th / 28th {'VH2':0.991681, 'VL2':0.993954}
-    #30th / 26th {'VH2':0.991934, 'VL2':0.994081}
-    #40th / 34th {'VH2':0.991811, 'VL2':0.994990}
-    #40th / 35th {'VH2':0.991811, 'VL2':0.995105}
+#     #20th {'VH2':0.991376, 'VL2':0.992569}
+#     #34th / 26th {'VH2':0.991845, 'VL2':0.993050}
+#     #35th / 30th {'VH2':0.992031, 'VL2':0.994504}
+#     #36th / 29th {'VH2':0.992130, 'VL2':0.994360}
+#     #32th / 28th {'VH2':0.991681, 'VL2':0.993954}
+#     #30th / 26th {'VH2':0.991934, 'VL2':0.994081}
+#     #40th / 34th {'VH2':0.991811, 'VL2':0.994990}
+#     #40th / 35th {'VH2':0.991811, 'VL2':0.995105}
 
-    # Convert AHo-position into list index
-    portion_indices = np.array(portion_indices) - 1
+#     # Convert AHo-position into list index
+#     portion_indices = np.array(portion_indices) - 1
 
-    # Score
-    for k, profile in enumerate(output_abnativ[output_data_to_compute_one]):
-        score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
-                                      output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
-        humanness_scores.append(math.exp(-score))
+#     # Score
+#     for k, profile in enumerate(output_abnativ[output_data_to_compute_one]):
+#         score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
+#                                       output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
+#         humanness_scores.append(math.exp(-score))
 
-    if model_type not in best_thresholds.keys(): # If scoring your own model
-        rescaled_scores = humanness_scores
+#     if model_type not in best_thresholds.keys(): # If scoring your own model
+#         rescaled_scores = humanness_scores
 
-    else:
-        rescaled_scores = linear_rescaling(humanness_scores, 0.8, best_thresholds[model_type])
+#     else:
+#         rescaled_scores = linear_rescaling(humanness_scores, 0.8, best_thresholds[model_type])
 
-    return list(rescaled_scores)
+#     return list(rescaled_scores)
 
 
 def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, mean_score_only: bool=True,
