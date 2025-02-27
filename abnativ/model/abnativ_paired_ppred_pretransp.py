@@ -830,13 +830,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.encoder = PairedEncoder(hparams['d_embedding_cross'],  hparams['num_heads_cross'], hparams['d_ff_cross'],
                                       vh_encoder, vl_encoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
-    
-    # vh_ckpt = torch.load(hparams["pre_trained_vh_ckpt"], map_location=self.device)
-    # self.encoder.heavy_network.load_state_dict({key.replace('encoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("encoder.")})
-
-    # vl_ckpt = torch.load(hparams["pre_trained_vl_ckpt"], map_location=self.device)
-    # self.encoder.light_network.load_state_dict({key.replace('encoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("encoder.")})
-
 
     # Paired decoder
     vh_decoder = Decoder(hparams['d_embedding'], hparams['kernel'], hparams['stride'], hparams['num_heads'], 
@@ -851,8 +844,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                                       vh_decoder, vl_decoder, hparams['freeze_heavy'], hparams['freeze_light'],
                                       hparams['drop'], hparams['gate_bias'])
     
-    # self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
-    # self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
 
     # Codebooks
     self.vh_vqvae = VectorQuantize(
@@ -872,16 +863,17 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             kmeans_init=True,
             commitment_weight=hparams['commitment_cost']
             )
+    
+    # Freezing
+    if hparams['freeze_heavy']:  # Freeze VH model if requested
+        for param in self.vh_vqvae.parameters():
+            param.requires_grad = False
+        print("VH model frozen.")
 
-    # self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
-    # self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
-
-    if hparams['freeze_heavy']: #Freeze the codebook if asked
-       for param in self.vh_vqvae.parameters():
-          param.requires_grad = False
-    if hparams['freeze_light']:
-       for param in self.vl_vqvae.parameters():
-          param.requires_grad = False
+    if hparams['freeze_light']:  # Freeze VL model if requested
+        for param in self.vl_vqvae.parameters():
+            param.requires_grad = False
+        print("VL model frozen.")
 
     # Pairing prediction
     self.linear_heavy_ppred = nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False)
@@ -914,11 +906,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.imgt_non_human = hparams['fp_imgt_non_human']
     self.ada = hparams['fp_ada']
     self.zeta = hparams['zeta']
-
     if 'fp_test_shuffled_50l_perh' in hparams:
       self.fp_test_shuffled_50l_perh = hparams['fp_test_shuffled_50l_perh']
       self.fp_test_shuffled_50l_perh_binned = hparams['fp_test_shuffled_50l_perh_binned']
-
     self.batch_size = hparams['batch_size']
 
     if "conservation_index" in hparams:
@@ -937,6 +927,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
        self.weight_decay = 0
 
     self.save_hyperparameters()
+    self.hparams=hparams
 
   def on_train_start(self):
     if self.conservation_index:
@@ -950,6 +941,31 @@ class AbNatiV_Paired_Model(pl.LightningModule):
           logging.info(f"Working with aa_freq order: {''.join(aa_freq.keys())}. Ensure this matches the dataloader's aa order.")
           self.aa_freq = torch.tensor(list(aa_freq.values()), dtype=torch.float32).T  # (input_seq_len, alphabet_size)
     
+  def on_train_batch_start(self, batch, batch_idx):
+        """Load pre-trained weights only at step 0"""
+        if self.global_step == 0:
+            vh_ckpt = torch.load(self.hparams["pre_trained_vh_ckpt"], map_location=self.device)
+            vl_ckpt = torch.load(self.hparams["pre_trained_vl_ckpt"], map_location=self.device)
+
+            self.encoder.heavy_network.load_state_dict({key.replace('encoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("encoder.")})
+            self.encoder.light_network.load_state_dict({key.replace('encoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("encoder.")})
+            
+            self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
+            self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
+
+            self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+            self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+
+            if self.hparams['freeze_heavy']:  # Freeze VH model if requested
+                for param in self.vh_vqvae.parameters():
+                    param.requires_grad = False
+                print("VH model frozen.")
+
+            if self.hparams['freeze_light']:  # Freeze VL model if requested
+                for param in self.vl_vqvae.parameters():
+                    param.requires_grad = False
+                print("VL model frozen.")
+
 
   def forward(self, data) -> dict:
     vh_inputs = data[:][0][0][:][:]
