@@ -868,10 +868,18 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     if hparams['freeze_heavy']:  # Freeze VH model if requested
         for param in self.vh_vqvae.parameters():
             param.requires_grad = False
+        for param in self.encoder.heavy_network.parameters():
+            param.requires_grad = False
+        for param in self.decoder.heavy_network.parameters():
+            param.requires_grad = False
         print("VH model frozen.")
 
     if hparams['freeze_light']:  # Freeze VL model if requested
         for param in self.vl_vqvae.parameters():
+            param.requires_grad = False
+        for param in self.encoder.light_network.parameters():
+            param.requires_grad = False
+        for param in self.decoder.light_network.parameters():
             param.requires_grad = False
         print("VL model frozen.")
 
@@ -961,10 +969,18 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             if self.hparams['freeze_heavy']:  # Freeze VH model if requested
                 for param in self.vh_vqvae.parameters():
                     param.requires_grad = False
+                for param in self.encoder.heavy_network.parameters():
+                    param.requires_grad = False
+                for param in self.decoder.heavy_network.parameters():
+                    param.requires_grad = False
                 print("VH model frozen.")
 
             if self.hparams['freeze_light']:  # Freeze VL model if requested
                 for param in self.vl_vqvae.parameters():
+                    param.requires_grad = False
+                for param in self.encoder.light_network.parameters():
+                    param.requires_grad = False
+                for param in self.decoder.light_network.parameters():
                     param.requires_grad = False
                 print("VL model frozen.")
 
