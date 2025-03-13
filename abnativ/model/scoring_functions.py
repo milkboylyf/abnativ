@@ -126,11 +126,19 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     # Convert AHo-position into list index
     portion_indices = np.array(portion_indices) - 1
 
-    # Score
-    for k, profile in enumerate(output_abnativ[output_data_to_compute_one]):
-        score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
-                                      output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
-        humanness_scores.append(math.exp(-score))
+    # Move tensors to NumPy before looping
+    output_profiles = output_abnativ[output_data_to_compute_one].detach().cpu().numpy()
+    input_profiles = output_abnativ['inputs'].detach().cpu().numpy()
+
+    # Extract relevant portions in batch
+    output_profiles_portion = output_profiles[:, portion_indices]
+    input_profiles_portion = input_profiles[:, portion_indices]
+
+    # Compute scores in a vectorized manner
+    scores = np.array([norm_by_length_no_gap(out, inp) for out, inp in zip(output_profiles_portion, input_profiles_portion)])
+
+    # Apply exponential transformation
+    humanness_scores.extend(np.exp(-scores))
 
     if model_type not in best_thresholds.keys(): # If scoring your own model
         rescaled_scores = humanness_scores
