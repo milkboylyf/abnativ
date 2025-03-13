@@ -600,31 +600,73 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         scored_data_dict_mean[f'AbNatiV FR-Light Score'].extend(l_fr_scores)
 
         # Residue-level scores
+        # if not mean_score_only:
+        #     for k, input in enumerate(output_abnativ['inputs']):
+        #         input = input.cpu()
+        #         seq_id = df_pairs_al[col_id_al][count*batch_size + k]
+        #         res_scores, full_seq = list(), list()
+        #         for i, res in enumerate(input):
+        #             scored_data_dict_profile['seq_id'].extend([seq_id])
+        #             scored_data_dict_profile['AHo position'].extend([i+1])
+        #             scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
+        #             score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
+        #             scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend([score])
+        #             res_scores.append(score)
+        #             full_seq.append(alphabet[np.argmax(res)])
+        #             for n, alpha in enumerate(alphabet):
+        #                 scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
+        #         if is_plotting_profiles:
+        #             dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+        #             if not os.path.exists(dir_save):
+        #                 os.makedirs(dir_save)
+        #             # Plotting
+        #             clean_seq_id = seq_id.replace('/','_')
+        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_heavy_profile.png')
+        #             plot_abnativ_profile(res_scores[:149], full_seq[:149], seq_id, 'H-VPaired2', fig_save_fp)
+        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_light_profile.png')
+        #             plot_abnativ_profile(res_scores[149:], full_seq[149:], seq_id, 'L-VPaired2', fig_save_fp)
+
         if not mean_score_only:
-            for k, input in enumerate(output_abnativ['inputs']):
-                input = input.cpu()
-                seq_id = df_pairs_al[col_id_al][count*batch_size + k]
-                res_scores, full_seq = list(), list()
-                for i, res in enumerate(input):
-                    scored_data_dict_profile['seq_id'].extend([seq_id])
-                    scored_data_dict_profile['AHo position'].extend([i+1])
-                    scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
-                    score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
-                    scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend([score])
-                    res_scores.append(score)
-                    full_seq.append(alphabet[np.argmax(res)])
-                    for n, alpha in enumerate(alphabet):
-                        scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
-                if is_plotting_profiles:
-                    dir_save = os.path.join(output_dir, f'{output_id}_profiles')
-                    if not os.path.exists(dir_save):
-                        os.makedirs(dir_save)
-                    # Plotting
-                    clean_seq_id = seq_id.replace('/','_')
+            # Move tensors to NumPy in one step
+            batch_inputs = output_abnativ['inputs'].cpu().numpy()
+            batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
+            batch_errors = np.exp(-output_abnativ['recon_error_pposi'].detach().cpu().numpy())  # Precompute exp(-error)
+
+            batch_size, seq_len, _ = batch_recon.shape  # Get dimensions
+
+            seq_ids = df_pairs_al[col_id_al][count * batch_size : count * batch_size + batch_size]
+
+            # Get max indices for amino acids (faster than looping)
+            aa_indices = np.argmax(batch_inputs, axis=2)
+            aa_chars = np.array(alphabet)[aa_indices]
+
+            # Flatten arrays for efficient DataFrame creation
+            seq_id_expanded = np.repeat(seq_ids, seq_len)
+            position_expanded = np.tile(np.arange(1, seq_len + 1), batch_size)
+            aa_expanded = aa_chars.flatten()
+            scores_expanded = batch_errors.flatten()
+
+            scored_data_dict_profile['seq_id'].extend(seq_id_expanded)
+            scored_data_dict_profile['AHo position'].extend(position_expanded)
+            scored_data_dict_profile['aa'].extend(aa_expanded)
+            scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend(scores_expanded)
+
+            # Store reconstruction probabilities for each amino acid
+            for i, aa in enumerate(alphabet):
+                scored_data_dict_profile[aa].extend(batch_recon[:, :, i].flatten())
+
+            if is_plotting_profiles:
+                dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+                os.makedirs(dir_save, exist_ok=True)  # Efficient directory creation
+
+                for k, seq_id in enumerate(seq_ids):
+                    clean_seq_id = seq_id.replace('/', '_')
                     fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_heavy_profile.png')
-                    plot_abnativ_profile(res_scores[:149], full_seq[:149], seq_id, 'H-VPaired2', fig_save_fp)
+                    plot_abnativ_profile(batch_errors[k, :149], aa_chars[k, :149], seq_id, 'H-VPaired2', fig_save_fp)
+
                     fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_light_profile.png')
-                    plot_abnativ_profile(res_scores[149:], full_seq[149:], seq_id, 'L-VPaired2', fig_save_fp)
+                    plot_abnativ_profile(batch_errors[k, 149:], aa_chars[k, 149:], seq_id, 'L-VPaired2', fig_save_fp)
+
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
