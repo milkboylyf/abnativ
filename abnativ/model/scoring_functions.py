@@ -340,29 +340,67 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
         scored_data_dict_mean[f'AbNatiV FR-{name_type} Score'].extend(fr_scores)
 
         # Residue-level scores
+        # if not mean_score_only:
+        #     for k, input in enumerate(output_abnativ['inputs']):
+        #         input = input.cpu()
+        #         seq_id = list_ids[count*batch_size + k]
+        #         res_scores, full_seq = list(), list()
+        #         for i, res in enumerate(input):
+        #             scored_data_dict_profile['seq_id'].extend([seq_id])
+        #             scored_data_dict_profile['AHo position'].extend([i+1])
+        #             scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
+        #             score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
+        #             scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend([score])
+        #             res_scores.append(score)
+        #             full_seq.append(alphabet[np.argmax(res)])
+        #             for n, alpha in enumerate(alphabet):
+        #                 scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
+        #         if is_plotting_profiles:
+        #             dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+        #             if not os.path.exists(dir_save):
+        #                 os.makedirs(dir_save)
+        #             # Plotting
+        #             clean_seq_id = seq_id.replace('/','_')
+        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
+        #             plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
+
         if not mean_score_only:
-            for k, input in enumerate(output_abnativ['inputs']):
-                input = input.cpu()
-                seq_id = list_ids[count*batch_size + k]
-                res_scores, full_seq = list(), list()
-                for i, res in enumerate(input):
-                    scored_data_dict_profile['seq_id'].extend([seq_id])
-                    scored_data_dict_profile['AHo position'].extend([i+1])
-                    scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
-                    score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
-                    scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend([score])
-                    res_scores.append(score)
-                    full_seq.append(alphabet[np.argmax(res)])
-                    for n, alpha in enumerate(alphabet):
-                        scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
-                if is_plotting_profiles:
-                    dir_save = os.path.join(output_dir, f'{output_id}_profiles')
-                    if not os.path.exists(dir_save):
-                        os.makedirs(dir_save)
-                    # Plotting
-                    clean_seq_id = seq_id.replace('/','_')
+            batch_inputs = output_abnativ['inputs'].cpu().numpy()  # Move tensor to NumPy array
+            batch_recon = output_abnativ['x_recon'].cpu().detach().numpy()
+            batch_errors = np.exp(-output_abnativ['recon_error_pposi'].cpu().numpy())  # Compute exp(-error)
+
+            batch_size, seq_len, _ = batch_recon.shape  # Get batch size and sequence length
+
+            seq_ids = list_ids[count * batch_size : count * batch_size + batch_size]  # Slice corresponding seq_ids
+
+            # Get max indices for amino acids
+            aa_indices = np.argmax(batch_inputs, axis=2)  # Shape: (batch_size, seq_len)
+            aa_chars = np.array(alphabet)[aa_indices]  # Convert indices to characters
+
+            # Flatten arrays for efficient DataFrame creation
+            seq_id_expanded = np.repeat(seq_ids, seq_len)
+            position_expanded = np.tile(np.arange(1, seq_len + 1), batch_size)
+            aa_expanded = aa_chars.flatten()
+            scores_expanded = batch_errors.flatten()
+
+            scored_data_dict_profile['seq_id'].extend(seq_id_expanded)
+            scored_data_dict_profile['AHo position'].extend(position_expanded)
+            scored_data_dict_profile['aa'].extend(aa_expanded)
+            scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend(scores_expanded)
+
+            # Store reconstruction probabilities for each amino acid (one-hot encoded)
+            for i, aa in enumerate(alphabet):
+                scored_data_dict_profile[aa].extend(batch_recon[:, :, i].flatten())
+
+            if is_plotting_profiles:
+                dir_save = os.path.join(output_dir, f'{output_id}_profiles')
+                os.makedirs(dir_save, exist_ok=True)  # Efficient directory creation
+
+                for k, seq_id in enumerate(seq_ids):
+                    clean_seq_id = seq_id.replace('/', '_')
                     fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
-                    plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
+                    plot_abnativ_profile(batch_errors[k], aa_chars[k], seq_id, name_type, fig_save_fp)
+
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
