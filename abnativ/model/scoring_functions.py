@@ -282,9 +282,10 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
     if do_align:
         if '2' in model_type:
             VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al, 
-                                                                                   check_AHo_CDR_gaps=True)
+                                                                                   check_AHo_CDR_gaps=True, del_cyst_misalign=False)
         else:
-            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al)
+            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, 
+                                                                                   run_parallel=run_parall_al, del_cyst_misalign=False)
         
         recs = VH.to_recs()
         recs.extend(VK.to_recs())
@@ -502,7 +503,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         # Heavy
         seq_records_h = [SeqRecord(Seq(df_pairs[col_vh].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
         VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_h, isVHH=False, verbose=verbose, 
-                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True)
+                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True,
+                                                                               del_cyst_misalign=False)
         recs_h = VH.to_recs()
         recs_h.extend(VK.to_recs())
         recs_h.extend(VL.to_recs())
@@ -510,7 +512,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         # Light
         seq_records_l = [SeqRecord(Seq(df_pairs[col_vl].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
         VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_l, isVHH=False, verbose=verbose, 
-                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True)
+                                                                               run_parallel=run_parall_al, check_AHo_CDR_gaps=True,
+                                                                               del_cyst_misalign=False)
         recs_l = VH.to_recs()
         recs_l.extend(VK.to_recs())
         recs_l.extend(VL.to_recs())
