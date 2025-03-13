@@ -366,7 +366,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
         if not mean_score_only:
             batch_inputs = output_abnativ['inputs'].cpu().numpy()  # Move tensor to NumPy array
-            batch_recon = output_abnativ['x_recon'].cpu().detach().numpy()
+            batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
             batch_errors = np.exp(-output_abnativ['recon_error_pposi'].cpu().numpy())  # Compute exp(-error)
 
             batch_size, seq_len, _ = batch_recon.shape  # Get batch size and sequence length
