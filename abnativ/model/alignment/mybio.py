@@ -2066,7 +2066,7 @@ def clean_anarci_alignment(
         check_AHo_CDR_gaps=False
     if check_AHo_CDR_gaps: # alignment made with use_extended_AHo_header
         cdr1start,cdr1end = al.HD.index('25'),al.HD.index('44')+1 # plust to framework residue per site
-        cdr2start,cdr2end = al.HD.index('55'),al.HD.index('71')+1 # plust to framework residue per site
+        cdr2start,cdr2end = al.HD.index('54'),al.HD.index('71')+1 # plust to framework residue per site
         cdr3start,cdr3end = al.HD.index('106'),al.HD.index('140')+1 # plust to framework residue per site
         DEstart,DEend = al.HD.index('83'),al.HD.index('87')+1 # plust to framework residue per site
     al_clean = al.copy(deep=False)
