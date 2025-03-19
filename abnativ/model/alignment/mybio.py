@@ -2424,7 +2424,6 @@ class Anarci_alignment(OrderedDict):
                     else :
                         self.consensus= VH_consensus_no_gaps
                         self.conservation_index=VH_conservation_index
-                    sys.stderr.write("  *To Note: Anarci_al in seeding setting consensus to hard-coded VH_consensus_no_gaps and VH_conservation_index which are human, for chain_type H (note VHH may have different consensus!)\n")
             elif self.chain_type =='K' :
                 if use_extended_AHo_header :
                     self.consensus= VKappa_consensus_extended
@@ -2432,7 +2431,6 @@ class Anarci_alignment(OrderedDict):
                 else :
                     self.consensus= VKappa_consensus_no_gaps
                     self.conservation_index=VKappa_conservation_index
-                sys.stderr.write("  *To Note: Anarci_al in seeding setting consensus to hard-coded VKappa_consensus_no_gaps and VKappa_conservation_index which are human for chain_type K (kappa light)\n")
             elif self.chain_type =='L' :
                 if use_extended_AHo_header :
                     self.consensus= VLambda_consensus_extended
@@ -2440,7 +2438,6 @@ class Anarci_alignment(OrderedDict):
                 else :
                     self.consensus= VLambda_consensus_no_gaps
                     self.conservation_index=VLambda_conservation_index 
-                sys.stderr.write("  *To Note: Anarci_al in seeding setting consensus to hard-coded VLambda_consensus_no_gaps and VLambda_conservation_index which are human for chain_type L (lambda light)\n")
             self.HD_to_seq_region()
         sys.stderr.flush()
         return
