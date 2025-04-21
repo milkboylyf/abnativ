@@ -3,6 +3,7 @@
 # AbNatiV model, Pytorch version
 #
 # ============================================================================
+# fmt: off
 
 import os
 from typing import Tuple
@@ -46,7 +47,19 @@ from einops.layers.torch import Rearrange
 # Additionally, plot the following:
 # - Receiver Operating Characteristic (ROC) curves
 # - Area Under the Curve (AUC) scores
-from .analysis_functions import calculate_pssm_aucs_paired, get_abnativ_scores_per_batch, evaluate_paired_pssm, evaluate_pairing_pred
+from .analysis_functions import calculate_pssm_aucs_paired_with_mismatch, get_abnativ_scores_per_batch, evaluate_paired_pssm_with_mismatch, evaluate_pairing_pred_with_mismatch
+
+def binary_focal_loss(probs: torch.Tensor, targets: torch.Tensor, gamma=2.0):
+    """
+    Focal loss for probabilities.
+    """
+    bce_loss = nn.BCELoss(reduction='none')
+    loss = bce_loss(probs, targets)
+
+    pt = torch.where(targets == 1, probs, 1 - probs)
+    focal_weight = (1 - pt) ** gamma
+    focal_loss = focal_weight * loss
+    return focal_loss
 
 
 class RotaryEncoding(nn.Module):
@@ -889,10 +902,10 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.linear_heavy_ppred = nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False)
     self.linear_light_ppred = nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False)
     self.lr = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 1)
-    self.bce_loss = nn.BCELoss()
 
     # TRAINING
     self.learning_rate = hparams['learning_rate']
+    self.bce_loss = nn.BCELoss()
 
     # LOSS 
     if "loss" in hparams: self.loss = hparams['loss']
@@ -914,6 +927,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.fp_test_50l_perh_matching = hparams['fp_test_50l_perh_matching']
     self.fp_test_50l_perh_binned = hparams['fp_test_50l_perh_binned']
+
+    self.fp_test_mismatch = hparams['fp_test_mismatch']
 
     self.fp_mouse = hparams['fp_mouse']
     self.fp_rat = hparams['fp_rat']
@@ -941,8 +956,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     else:
        self.weight_decay = 0
 
-    self.save_hyperparameters()
-    self.hparams=hparams
+    self.save_hyperparameters(hparams)
 
   def on_train_start(self):
     if self.conservation_index:
@@ -997,6 +1011,13 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     vl_inputs = data[:][1][0][:][:]
     vl_m_inputs = data[:][1][1][:][:]
 
+    vh_mismatch_inputs = data[:][2][0][:][:]
+    vh_mismatch_m_inputs = data[:][2][1][:][:]
+
+    vl_mismatch_inputs = data[:][3][0][:][:]
+    vl_mismatch_m_inputs = data[:][3][1][:][:]
+    
+
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
     vh_vq_outputs = self.vh_vqvae(vh_x)
     vl_vq_outputs = self.vh_vqvae(vl_x)
@@ -1029,19 +1050,54 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     from_shuff_vh_x, shuffled_vl_x = self.encoder(vh_m_inputs, shuffled_vl_m_inputs)
     from_shuff_vh_vq_outputs = self.vh_vqvae(from_shuff_vh_x)
     shuffled_vl_vq_outputs = self.vh_vqvae(shuffled_vl_x)
-    from_shuff_vh_x_recon, shuffled_vl_x_recon, from_shuff_vh_pre_proj, shuffled_vl_pre_proj = self.decoder(from_shuff_vh_vq_outputs['quantize_projected_out'], shuffled_vl_vq_outputs['quantize_projected_out'])
+    from_shuff_vh_x_recon, shuffled_vl_x_recon, from_shuff_vh_pre_proj, shuffled_vl_pre_proj = self.decoder(
+        from_shuff_vh_vq_outputs['quantize_projected_out'],
+        shuffled_vl_vq_outputs['quantize_projected_out']
+    )
 
-    # Pairing prediction
-    dot_paired = torch.flatten(self.linear_heavy_ppred(vh_x_pre_proj) * self.linear_light_ppred(vl_x_pre_proj), start_dim=1)
+    # Pairing prediction (positive)
+    dot_paired = torch.flatten(
+        self.linear_heavy_ppred(vh_x_pre_proj) * self.linear_light_ppred(vl_x_pre_proj),
+        start_dim=1
+    )
     paired_pred = torch.sigmoid(self.lr(dot_paired))
-    target_paired = torch.ones((batch_size,1), device=paired_pred.device)
+    target_paired = torch.ones((batch_size, 1), device=paired_pred.device)
 
-    # Contrastive prediction
-    dot_NOT_paired = torch.flatten(self.linear_heavy_ppred(from_shuff_vh_pre_proj) * self.linear_light_ppred(shuffled_vl_pre_proj), start_dim=1)
+    # Shuffled negative prediction
+    dot_NOT_paired = torch.flatten(
+        self.linear_heavy_ppred(from_shuff_vh_pre_proj) * self.linear_light_ppred(shuffled_vl_pre_proj),
+        start_dim=1
+    )
     NOT_paired_pred = torch.sigmoid(self.lr(dot_NOT_paired))
-    target_NOT_paired = torch.zeros((batch_size,1), device=paired_pred.device)
+    target_NOT_paired = torch.zeros((batch_size, 1), device=paired_pred.device)
 
-    ppred_loss = self.bce_loss(torch.cat((paired_pred,NOT_paired_pred)), torch.cat((target_paired,target_NOT_paired)))
+    # Humatch mismatch prediction
+    from_mismatch_vh_x, mismatch_vl_x = self.encoder(vh_mismatch_m_inputs, vl_mismatch_m_inputs)
+    from_mismatch_vh_vq_outputs = self.vh_vqvae(from_mismatch_vh_x)
+    mismatch_vl_vq_outputs = self.vh_vqvae(mismatch_vl_x)
+    from_mismatch_vh_x_recon, mismatch_vl_x_recon, from_mismatch_vh_pre_proj, mismatch_vl_pre_proj = self.decoder(
+        from_mismatch_vh_vq_outputs['quantize_projected_out'],
+        mismatch_vl_vq_outputs['quantize_projected_out']
+    )
+
+    dot_mismatch_paired = torch.flatten(
+        self.linear_heavy_ppred(from_mismatch_vh_pre_proj) * self.linear_light_ppred(mismatch_vl_pre_proj),
+        start_dim=1
+    )
+    mismatch_pred = torch.sigmoid(self.lr(dot_mismatch_paired))
+    target_mismatch = torch.zeros((batch_size, 1), device=paired_pred.device)
+
+    # weighted focal losses
+    pos_loss = binary_focal_loss(paired_pred, target_paired, gamma=self.gamma)
+    shuf_loss = binary_focal_loss(NOT_paired_pred, target_NOT_paired, gamma=self.gamma)
+    mismatch_loss = binary_focal_loss(mismatch_pred, target_mismatch, gamma=self.gamma)
+
+    ppred_loss = (
+        self.hparams["weight_positive"] * pos_loss.mean()
+        + self.hparams["weight_shuffled"] * shuf_loss.mean()
+        + self.hparams["weight_mismatch"] * mismatch_loss.mean()
+    )
+
 
     return {
         'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
@@ -1303,7 +1359,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     df_mean_epoch.to_csv(f"{output_dir}/val_scores.csv")
 
     ### VALIDATION vs others ###
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1314,7 +1370,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1325,7 +1381,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1336,7 +1392,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Val-Rat', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_epoch, 
@@ -1349,9 +1405,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
     # IMGT TEST
-    df_mean_imgt_human = evaluate_paired_pssm(self, 'None', self.imgt_human, self.batch_size)
+    df_mean_imgt_human = evaluate_paired_pssm_with_mismatch(self, 'None', self.imgt_human, self.batch_size)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_imgt_human, 
@@ -1363,7 +1419,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.log('PR IMGT Human-Non-Human', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
     # ADA TEST
-    df_mean_ada = evaluate_paired_pssm(self, 'None', self.ada, self.batch_size)
+    df_mean_ada = evaluate_paired_pssm_with_mismatch(self, 'None', self.ada, self.batch_size)
     ada_scores = df_mean_ada["AbNatiV None Score"]
     df_ada_immuno = pd.read_csv(self.ada)
     immunogenicities = df_ada_immuno['Immunogenicity']
@@ -1374,10 +1430,10 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
     ### DIVERSE vs others ###
-    df_mean_diverse_test = evaluate_paired_pssm(self, 'None', self.fp_diverse_test, self.batch_size)
+    df_mean_diverse_test = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_diverse_test, self.batch_size)
 
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_diverse_test, 
@@ -1388,7 +1444,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Diverse-PSSM', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_diverse_test, 
@@ -1399,7 +1455,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('PR Diverse-Mouse', torch.tensor(pr_auc), on_epoch=True, logger=True)
 
-    pr_auc, roc_auc = calculate_pssm_aucs_paired(
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
       model=self, 
       model_type='None', 
       df_mean_val=df_mean_diverse_test, 
@@ -1413,18 +1469,18 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     ## PAIRING PERFORMANCES OF THE PAIRING VQ-VAE RECONSRUCTION ##
     # Pairing info 
-    scores_p_heavy_true = evaluate_paired_pssm(self, 'None', self.fp_test_1l_perh_matching, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
-    scores_p_heavy_random = evaluate_paired_pssm(self, 'None', self.fp_test_1l_perh_binned, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    scores_p_heavy_true = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test_1l_perh_matching, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    scores_p_heavy_random = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test_1l_perh_binned, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
     c_correct_pairing = np.sum(np.array(scores_p_heavy_true)[:len(scores_p_heavy_random)] > np.array(scores_p_heavy_random))/len(scores_p_heavy_random)
 
-    self.log('[VQ-VAE Reconstruction] Correct pairgin prediction Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+    self.log('[VQ-VAE Reconstruction] Correct pairing prediction Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
     mean_diff = np.mean(np.abs(np.array(scores_p_heavy_true)[:len(scores_p_heavy_random)] - np.array(scores_p_heavy_random)))
     self.log('[VQ-VAE Reconstruction] Mean Abs Diff Paired-Unpaired', torch.tensor(mean_diff), on_epoch=True, logger=True)
 
     # Pairing info per 50 (binned)
-    scores_p_heavy_random_50_matching = evaluate_paired_pssm(self, 'None', self.fp_test_50l_perh_matching, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
-    scores_p_heavy_random_50 = evaluate_paired_pssm(self, 'None', self.fp_test_50l_perh_binned, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    scores_p_heavy_random_50_matching = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test_50l_perh_matching, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
+    scores_p_heavy_random_50 = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test_50l_perh_binned, self.batch_size, aho_posi_whole=range(1,150))["AbNatiV None Score"]
     max_heavy_seqs = 1000
 
     scores_p_heavy_random_50_mean = list()
@@ -1432,38 +1488,58 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         scores_p_heavy_random_50_mean.append(np.mean(scores_p_heavy_random_50[i:i+50]))
 
     c_correct_pairing = np.sum(np.array(scores_p_heavy_random_50_matching[:max_heavy_seqs]) > np.array(scores_p_heavy_random_50_mean))/len(scores_p_heavy_random_50_mean)
-    self.log('[VQ-VAE Reconstruction] Correct pairgin prediction Test 50L per H (on 1000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+    self.log('[VQ-VAE Reconstruction] Correct pairing prediction Test 50L per H (on 1000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+
+    ## PAIRED vs MISMATCH ##
+    df_mean_paired_test = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test, self.batch_size)
+    df_mean_mismatch_test = evaluate_paired_pssm_with_mismatch(self, 'None', self.fp_test_mismatch, self.batch_size)
+    paired_scores = df_mean_paired_test["AbNatiV None Score"]
+    mismatch_scores = df_mean_mismatch_test["AbNatiV None Score"]
+    mean_diff = np.mean(paired_scores) - np.mean(mismatch_scores)
+    self.log("Score separation Paired-Mismatch (mean)", torch.tensor(mean_diff), on_epoch=True, logger=True)
+
+    pr_auc, roc_auc = calculate_pssm_aucs_paired_with_mismatch(
+        model=self,
+        model_type='None',
+        df_mean_val=df_mean_paired_test,
+        fp_pssm=self.fp_test_mismatch,
+        batch_size=self.batch_size,
+        output_dir=output_dir
+    )
+    self.log("PR AUC Paired vs Mismatch", torch.tensor(pr_auc), on_epoch=True, logger=True)
+    self.log("ROC AUC Paired vs Mismatch", torch.tensor(roc_auc), on_epoch=True, logger=True)
 
 
     ## PAIRING PERFORMANCES OF THE PAIRING PREDICTION HEAD ##
     # Pairing prediction head per 1 (binned)
-    paired_pred_test_matching = evaluate_pairing_pred(self, 'None', self.fp_test_1l_perh_matching, self.batch_size)
-    paired_pred_shuffled = evaluate_pairing_pred(self, 'None', self.fp_test_1l_perh_binned, self.batch_size)
+    paired_pred_test_matching = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test_1l_perh_matching, self.batch_size)
+    paired_pred_shuffled = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test_1l_perh_binned, self.batch_size)
 
     c_correct_pairing = np.sum(np.array(paired_pred_test_matching)[:len(paired_pred_shuffled)] > np.array(paired_pred_shuffled))/len(paired_pred_test_matching)
-    self.log('[Prediction head] Correct pairgin prediction Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+    self.log('[Prediction head] Correct pairing prediction Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
     # Pairing prediction head per 50 (binned)
-    paired_pred_test_50matching = evaluate_pairing_pred(self, 'None', self.fp_test_50l_perh_matching, self.batch_size)
-    paired_pred_50_shuffled_binned = evaluate_pairing_pred(self, 'None', self.fp_test_50l_perh_binned, self.batch_size)
+    paired_pred_test_50matching = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test_50l_perh_matching, self.batch_size)
+    paired_pred_50_shuffled_binned = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test_50l_perh_binned, self.batch_size)
 
     scores_paring_pred_heavy_random_50_mean_perbine = list()
     for i in range(0, len(paired_pred_50_shuffled_binned), 50):
         scores_paring_pred_heavy_random_50_mean_perbine.append(np.mean(paired_pred_50_shuffled_binned[i:i+50]))
 
     c_correct_pairing = np.sum(np.squeeze(np.array(paired_pred_test_50matching[:max_heavy_seqs])) > np.array(scores_paring_pred_heavy_random_50_mean_perbine))/len(scores_paring_pred_heavy_random_50_mean_perbine)
-    self.log('[Prediction head] Correct pairgin prediction Test 50L per H (on 1000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
+    self.log('[Prediction head] Correct pairing prediction Test 50L per H (on 1000H) [Vgene BINNED]', torch.tensor(c_correct_pairing), on_epoch=True, logger=True)
 
     # Compute confusion matrix
     label_pred_pairing_test_matching = list(np.array(paired_pred_test_matching) > 0.5)
     label_pred_pairing_test_shuffle = list(np.array(paired_pred_shuffled) > 0.5)
 
-    conf_mat = confusion_matrix([True]*len(label_pred_pairing_test_matching)+[False]*len(label_pred_pairing_test_shuffle), 
+    tp, fn, fp, tn = confusion_matrix([True]*len(label_pred_pairing_test_matching)+[False]*len(label_pred_pairing_test_shuffle), 
                             label_pred_pairing_test_matching+label_pred_pairing_test_shuffle,
-                            labels=[True,False])/(len(label_pred_pairing_test_matching)+len(label_pred_pairing_test_shuffle))
+                            labels=[True,False]).ravel()
     
-    self.log('[Prediction head] FN rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(conf_mat[0][1]), on_epoch=True, logger=True)
-    self.log('[Prediction head] FP rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(conf_mat[1][0]), on_epoch=True, logger=True)
+    self.log('[Prediction head] FN rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(fn/len(label_pred_pairing_test_matching)), on_epoch=True, logger=True)
+    self.log('[Prediction head] FP rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(fp/len(label_pred_pairing_test_shuffle)), on_epoch=True, logger=True)
+
 
 
 
@@ -1502,3 +1578,4 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     return
 
+# fmt: on

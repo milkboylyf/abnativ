@@ -26,6 +26,7 @@ from .onehotencoder import (
     alphabet,
     data_loader_masking_bert_onehot_csv_paired,
     data_loader_masking_bert_onehot_fasta,
+    data_loader_masking_bert_onehot_csv_paired_with_mismatch,
 )
 
 
@@ -43,6 +44,7 @@ fontsizes = {
     "title": 20,
     "legend": 16,
 }
+
 
 def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
     # Load the original dataset
@@ -69,20 +71,14 @@ def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
 
         # Calculate ROC curve and AUC
         fpr, tpr, _ = roc_curve(true_labels, combined_scores)
-        roc_auc = auc(fpr, tpr) 
-        roc_aucs.append(roc_auc)       
+        roc_auc = auc(fpr, tpr)
+        roc_aucs.append(roc_auc)
 
         label = new_labels[i]
         color = labelled_colors[label.lower()]
 
         # Plot ROC curve
-        plt.plot(
-            fpr,
-            tpr,
-            label=f"{label}: {roc_auc:.3f} AUC",
-            color=color,
-            lw=3
-        )
+        plt.plot(fpr, tpr, label=f"{label}: {roc_auc:.3f} AUC", color=color, lw=3)
 
     # Plot the diagonal line
     plt.plot([0, 1], [0, 1], color="navy", lw=2, linestyle="--")
@@ -92,7 +88,7 @@ def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
     plt.ylim([0.0, 1.05])
     # Set plot limits and labels
     sns.despine()
-    
+
     plt.xlabel("False Positive Rate", fontsize=16)
     plt.ylabel("True Positive Rate", fontsize=16)
     plt.title(title)
@@ -105,7 +101,7 @@ def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
             os.makedirs(output_dir, exist_ok=True)
 
         # Save the plot as a PNG file
-        plt.savefig(output_filepath, dpi=400, bbox_inches='tight')   
+        plt.savefig(output_filepath, dpi=400, bbox_inches="tight")
     else:
         plt.show()
 
@@ -114,7 +110,7 @@ def process_ROC(dataframes, labels, output_filepath, title, model_type=None):
     return roc_aucs
 
 
-def process_PR(dataframes, labels, output_filepath=None, title="", model_type='None'):
+def process_PR(dataframes, labels, output_filepath=None, title="", model_type="None"):
     # Load the original dataset
     original_df = dataframes[0]
     original_scores = original_df[f"AbNatiV {model_type} Score"]
@@ -131,7 +127,6 @@ def process_PR(dataframes, labels, output_filepath=None, title="", model_type='N
 
     pr_aucs = []
 
-
     for i, new_df in enumerate(new_dataframes):
         new_scores = new_df[f"AbNatiV {model_type} Score"]
 
@@ -139,9 +134,10 @@ def process_PR(dataframes, labels, output_filepath=None, title="", model_type='N
         combined_scores = pd.concat([original_scores, new_scores])
         true_labels = pd.Series([1] * len(original_scores) + [0] * len(new_scores))
 
-        
         # Calculate AUC
-        precision, recall, thresholds = precision_recall_curve(true_labels, combined_scores)
+        precision, recall, thresholds = precision_recall_curve(
+            true_labels, combined_scores
+        )
         pr_auc = auc(recall, precision)
         pr_aucs.append(pr_auc)
 
@@ -156,36 +152,43 @@ def process_PR(dataframes, labels, output_filepath=None, title="", model_type='N
         color = labelled_colors[label.lower()]
         # Plot ROC curve
         plt.plot(
-            recall,
-            precision,
-            label=f"{label}: {pr_auc:.3f} AUC",
-            color=color,
-            lw=3
+            recall, precision, label=f"{label}: {pr_auc:.3f} AUC", color=color, lw=3
         )
 
-        plt.scatter(recall[best_index], precision[best_index], color='black', label=f'Best Threshold {best_threshold:.4f} (F1 = {best_f1:.2f})')
+        plt.scatter(
+            recall[best_index],
+            precision[best_index],
+            color="black",
+            label=f"Best Threshold {best_threshold:.4f} (F1 = {best_f1:.2f})",
+        )
         print(label)
-        print(f'Best Threshold {best_threshold}\n(F1 = {best_f1:.2f})\n')
-        baseline = round(len(true_labels[true_labels==1]) / len(true_labels), 3)
+        print(f"Best Threshold {best_threshold}\n(F1 = {best_f1:.2f})\n")
+        baseline = round(len(true_labels[true_labels == 1]) / len(true_labels), 3)
         if baseline not in baselines:
             baselines[baseline] = []
-        baselines[baseline].append(label)     
+        baselines[baseline].append(label)
 
-    for baseline,labels in baselines.items():
+    for baseline, labels in baselines.items():
         if len(baselines) > 1:
             label = f'Baseline {" - ".join(labels)}: {baseline:.3f} AUC'
         else:
-            label = f'Baseline: {baseline:.3f} AUC'
-        color = labelled_colors[labels[0].lower()] if len(baselines) > 1 else (128/255, 128/255, 128/255, 0.5)
-        plt.plot([0, 1], [baseline, baseline], linestyle="--", color=color, label=label, lw=2)
+            label = f"Baseline: {baseline:.3f} AUC"
+        color = (
+            labelled_colors[labels[0].lower()]
+            if len(baselines) > 1
+            else (128 / 255, 128 / 255, 128 / 255, 0.5)
+        )
+        plt.plot(
+            [0, 1], [baseline, baseline], linestyle="--", color=color, label=label, lw=2
+        )
 
     # Set plot limits and labels
     plt.xlim([-0.025, 1.025])
     plt.ylim([-0.025, 1.025])
-    
+
     # Set plot limits and labels
     sns.despine(right=True, top=True)
-    
+
     plt.xlabel("Recall", fontsize=fontsizes["x_label"])
     plt.ylabel("Precision", fontsize=fontsizes["y_label"])
     wrapped_title = "\n".join(textwrap.wrap(title, width=20))
@@ -199,13 +202,14 @@ def process_PR(dataframes, labels, output_filepath=None, title="", model_type='N
             os.makedirs(output_dir, exist_ok=True)
 
         # Save the plot as a PNG file
-        plt.savefig(output_filepath, dpi=400, bbox_inches='tight')   
+        plt.savefig(output_filepath, dpi=400, bbox_inches="tight")
     else:
         plt.show()
 
     plt.close()
 
-    return pr_aucs   
+    return pr_aucs
+
 
 # Copied from scoring_functions to avoid circular imports!
 # TODO: tidy and refactor
@@ -293,7 +297,11 @@ def get_abnativ_nativeness_scores(
 
 
 def get_abnativ_scores_per_batch(
-    model: pl.LightningModule, model_type: str, batch: int, scored_data_dict_mean: dict, aho_posi_whole=range(1,150)
+    model: pl.LightningModule,
+    model_type: str,
+    batch: int,
+    scored_data_dict_mean: dict,
+    aho_posi_whole=range(1, 150),
 ) -> dict:
     """
     Evaluate a batch of sequences using an AbNatiV model and update the score dictionary with nativeness scores.
@@ -402,7 +410,11 @@ def move_to_device(data, device):
 
 
 def evaluate_paired_pssm(
-    model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int, aho_posi_whole=range(1,299)
+    model: pl.LightningModule,
+    model_type: str,
+    fp_pssm: str,
+    batch_size: int,
+    aho_posi_whole=range(1, 299),
 ):
     """
     Evaluate PSSM scores from the specified file path using the provided model and return the results as a pandas DataFrame.
@@ -439,7 +451,61 @@ def evaluate_paired_pssm(
             model_type=model_type,
             batch=batch,
             scored_data_dict_mean=scored_data_dict_mean,
-            aho_posi_whole=aho_posi_whole
+            aho_posi_whole=aho_posi_whole,
+        )
+
+    df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
+
+    return df_mean
+
+
+def evaluate_paired_pssm_with_mismatch(
+    model: pl.LightningModule,
+    model_type: str,
+    fp_pssm: str,
+    batch_size: int,
+    aho_posi_whole=range(1, 299),
+):
+    """
+    Evaluate PSSM scores from the specified file path using the provided model and return the results as a pandas DataFrame.
+    For paired sequences when loading the inputs. (using a paired csv file)
+    Parameters
+    ----------
+        - model : pl.LightningModule
+            The model used to evaluate the PSSM scores.
+        - model_type : str
+            VH, VHH, VKappa, VLambda
+        - fp_pssm : str
+            File path to the PSSM data in FASTA format.
+        - batch_size : int
+            Batch size for loading the PSSM data.
+
+    Returns
+    -------
+        - pd.DataFrame
+            A DataFrame containing the evaluated PSSM scores.
+    """
+    scored_data_dict_mean = defaultdict(list)
+
+    pssm_loader = data_loader_masking_bert_onehot_csv_paired_with_mismatch(
+        fp_pssm,
+        fp_pssm,
+        batch_size=batch_size,
+        perc_masked_residues=0,
+        is_masking=False,
+    )
+
+    # TODO: Consider better device handling
+    device = next(model.parameters()).device
+
+    for batch in pssm_loader:
+        batch = move_to_device(batch, device)
+        output_abnativ = get_abnativ_scores_per_batch(
+            model=model,
+            model_type=model_type,
+            batch=batch,
+            scored_data_dict_mean=scored_data_dict_mean,
+            aho_posi_whole=aho_posi_whole,
         )
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
@@ -448,7 +514,11 @@ def evaluate_paired_pssm(
 
 
 def evaluate_pairing_pred(
-    model: pl.LightningModule, model_type: str, fp_pssm: str, batch_size: int, aho_posi_whole=range(1,299)
+    model: pl.LightningModule,
+    model_type: str,
+    fp_pssm: str,
+    batch_size: int,
+    aho_posi_whole=range(1, 299),
 ):
     """
     Evaluate Pairing preiction for the top prediciton head
@@ -480,12 +550,67 @@ def evaluate_pairing_pred(
         batch = move_to_device(batch, device)
         output_abnativ = model(batch)
 
-        saved_pairing_pred+=list(output_abnativ['pairing_pred'].cpu().detach().numpy())
+        saved_pairing_pred += list(
+            output_abnativ["pairing_pred"].cpu().detach().numpy()
+        )
 
     return saved_pairing_pred
 
+
+def evaluate_pairing_pred_with_mismatch(
+    model: pl.LightningModule,
+    model_type: str,
+    fp_pssm: str,
+    batch_size: int,
+    aho_posi_whole=range(1, 299),
+):
+    """
+    Evaluate Pairing preiction for the top prediciton head
+    Parameters
+    ----------
+        - model : pl.LightningModule
+            The model used to evaluate the PSSM scores.
+        - model_type : str
+            VH, VHH, VKappa, VLambda
+        - fp_pssm : str
+            File path to the PSSM data in FASTA format.
+        - batch_size : int
+            Batch size for loading the PSSM data.
+
+    Returns
+    -------
+        -  list
+    """
+
+    pssm_loader = data_loader_masking_bert_onehot_csv_paired_with_mismatch(
+        fp_pssm,
+        fp_pssm,
+        batch_size=batch_size,
+        perc_masked_residues=0,
+        is_masking=False,
+    )
+
+    # TODO: Consider better device handling
+    device = next(model.parameters()).device
+
+    saved_pairing_pred = list()
+    for batch in pssm_loader:
+        batch = move_to_device(batch, device)
+        output_abnativ = model(batch)
+
+        saved_pairing_pred += list(
+            output_abnativ["pairing_pred"].cpu().detach().numpy()
+        )
+
+    return saved_pairing_pred
+
+
 def evaluate_portion_score(
-    model: pl.LightningModule, model_type: str, fp_database: str, batch_size: int ,aho_selected_portion: list
+    model: pl.LightningModule,
+    model_type: str,
+    fp_database: str,
+    batch_size: int,
+    aho_selected_portion: list,
 ):
     """
     Evaluate portion of sequence of scores from the specified file path using the provided model and return the results as a pandas DataFrame.
@@ -522,9 +647,10 @@ def evaluate_portion_score(
         output_abnativ = model(batch)
 
         selected_scores = get_abnativ_nativeness_scores(
-        output_abnativ, aho_selected_portion, model_type)
+            output_abnativ, aho_selected_portion, model_type
+        )
 
-        scored_data_dict['AbNatiV selected portion score'].extend(selected_scores)
+        scored_data_dict["AbNatiV selected portion score"].extend(selected_scores)
 
     df = pd.DataFrame.from_dict(scored_data_dict)
 
@@ -584,7 +710,7 @@ def calculate_pssm_aucs(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/PR_val_pssm.png",
         title="PR Validation-PSSM generated",
-        model_type=model_type
+        model_type=model_type,
     )
 
     roc_aucs = process_ROC(
@@ -592,7 +718,7 @@ def calculate_pssm_aucs(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/ROC_val_pssm.png",
         title="ROC Validation-PSSM generated",
-        model_type=model_type
+        model_type=model_type,
     )
 
     return pr_aucs, roc_aucs
@@ -641,6 +767,8 @@ def calculate_pssm_aucs_paired(
     # Random sample 10k examples from validation scores
     if len(df_mean_val) > 10000:
         df_mean_val = df_mean_val.sample(n=10000, random_state=11)
+    if len(fp_pssm) > 10000:
+        fp_pssm = fp_pssm.sample(n=10000, random_state=11)
 
     # Evaluate PSSM scores from the provided file path and save the results in 'pssm_scores.csv' within the specified directory.
     df_mean_pssm = evaluate_paired_pssm(model, model_type, fp_pssm, batch_size)
@@ -651,7 +779,7 @@ def calculate_pssm_aucs_paired(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/PR_val_pssm.png",
         title="PR Validation-PSSM generated",
-        model_type=model_type
+        model_type=model_type,
     )
 
     roc_aucs = process_ROC(
@@ -659,7 +787,78 @@ def calculate_pssm_aucs_paired(
         labels=["Validation", "PSSM-generated"],
         output_filepath=f"{output_dir}/ROC_val_pssm.png",
         title="ROC Validation-PSSM generated",
-        model_type=model_type
+        model_type=model_type,
+    )
+
+    return pr_aucs, roc_aucs
+
+
+def calculate_pssm_aucs_paired_with_mismatch(
+    model: pl.LightningModule,
+    model_type: str,
+    df_mean_val: pd.DataFrame,
+    fp_pssm: str,
+    batch_size: int,
+    output_dir: str,
+) -> Tuple[int, int]:
+    """
+    Evaluate PSSM scores, save the results, and calculate PR and ROC AUCs. For paired sequences.
+
+    This function performs the following steps:
+    1. Randomly samples 10,000 examples from the validation scores if the dataset is larger.
+    2. Evaluates PSSM scores from the provided file path.
+    3. Saves the evaluated PSSM scores to 'pssm_scores.csv' in the specified directory.
+    4. Processes and plots Precision-Recall (PR) curves for validation and PSSM-generated data.
+    5. Processes and plots Receiver Operating Characteristic (ROC) curves for validation and PSSM-generated data.
+    6. Returns the PR and ROC AUC scores.
+
+    Parameters
+    ----------
+        - model : pl.LightningModule
+            The model used to evaluate the PSSM scores.
+        - model_type : str
+            The type of model being used. Possible values are 'VH', 'VHH', 'VKappa', 'VLambda'.
+        - df_mean_val : pd.DataFrame
+            A DataFrame containing the mean validation scores.
+        - fp_pssm : str
+            File path to the PSSM data in FASTA format.
+        - batch_size : int
+            Batch size for loading the PSSM data.
+        - output_dir : str
+            The directory where the results will be saved.
+
+    Returns
+    -------
+    tuple
+        A tuple containing the PR AUC scores and ROC AUC scores.
+    """
+
+    # Random sample 10k examples from validation scores
+    if len(df_mean_val) > 10000:
+        df_mean_val = df_mean_val.sample(n=10000, random_state=11)
+    if len(fp_pssm) > 10000:
+        fp_pssm = fp_pssm.sample(n=10000, random_state=11)
+
+    # Evaluate PSSM scores from the provided file path and save the results in 'pssm_scores.csv' within the specified directory.
+    df_mean_pssm = evaluate_paired_pssm_with_mismatch(
+        model, model_type, fp_pssm, batch_size
+    )
+    df_mean_pssm.to_csv(f"{output_dir}/pssm_scores.csv")
+
+    pr_aucs = process_PR(
+        dataframes=[df_mean_val, df_mean_pssm],
+        labels=["Validation", "PSSM-generated"],
+        output_filepath=f"{output_dir}/PR_val_pssm.png",
+        title="PR Validation-PSSM generated",
+        model_type=model_type,
+    )
+
+    roc_aucs = process_ROC(
+        dataframes=[df_mean_val, df_mean_pssm],
+        labels=["Validation", "PSSM-generated"],
+        output_filepath=f"{output_dir}/ROC_val_pssm.png",
+        title="ROC Validation-PSSM generated",
+        model_type=model_type,
     )
 
     return pr_aucs, roc_aucs
