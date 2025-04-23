@@ -1005,19 +1005,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
   def forward(self, data) -> dict:
-    vh_inputs = data[:][0][0][:][:]
-    vh_m_inputs = data[:][0][1][:][:]
-
-    vl_inputs = data[:][1][0][:][:]
-    vl_m_inputs = data[:][1][1][:][:]
-
-    vh_mismatch_inputs = data[:][2][0][:][:]
-    vh_mismatch_m_inputs = data[:][2][1][:][:]
-
-    vl_mismatch_inputs = data[:][3][0][:][:]
-    vl_mismatch_m_inputs = data[:][3][1][:][:]
-    
-
+    vh_inputs, vh_m_inputs = data[0]
+    vl_inputs, vl_m_inputs = data[1]
+    vh_mismatch_inputs, vh_mismatch_m_inputs = data[2]
+    vl_mismatch_inputs, vl_mismatch_m_inputs = data[3]
+        
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
     vh_vq_outputs = self.vh_vqvae(vh_x)
     vl_vq_outputs = self.vl_vqvae(vl_x)
@@ -1087,10 +1079,10 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     mismatch_pred = torch.sigmoid(self.lr(dot_mismatch_paired))
     target_mismatch = torch.zeros((batch_size, 1), device=paired_pred.device)
 
-    # weighted focal losses
-    pos_loss = binary_focal_loss(paired_pred, target_paired, gamma=self.gamma)
-    shuf_loss = binary_focal_loss(NOT_paired_pred, target_NOT_paired, gamma=self.gamma)
-    mismatch_loss = binary_focal_loss(mismatch_pred, target_mismatch, gamma=self.gamma)
+    # weighted BCE losses (if focal, use binary_focal_loss())
+    pos_loss = self.bce_loss(paired_pred, target_paired)
+    shuf_loss = self.bce_loss(NOT_paired_pred, target_NOT_paired)
+    mismatch_loss = self.bce_loss(mismatch_pred, target_mismatch)
 
     ppred_loss = (
         self.hparams["weight_positive"] * pos_loss.mean()
