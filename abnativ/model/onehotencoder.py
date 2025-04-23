@@ -306,7 +306,6 @@ class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
                 )
 
                 mismatch_row = self.mismatch_df.iloc[row_index]
-                mismatch_row = next(self.mismatch_cycle)
                 mismatch_vh_tensor = torch_masking_BERT_onehot(
                     getattr(mismatch_row, self.col_vh_seq), self.perc_masked_residues, self.is_masking
                 )
