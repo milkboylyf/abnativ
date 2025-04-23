@@ -257,6 +257,68 @@ def data_loader_masking_bert_onehot_csv_paired_with_mismatch(
     return loader
 
 
+# class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
+#     torch.utils.data.IterableDataset
+# ):
+#     def __init__(
+#         self,
+#         fp_seq: str,
+#         mismatch_fp: str,
+#         perc_masked_residues: float = 0.0,
+#         is_masking: bool = False,
+#         col_vh_seq: str = "vh_seq",
+#         col_vl_seq: str = "vl_seq",
+#         chunk_size: int = 100_000,
+#     ):
+#         self.fp_seq = fp_seq
+#         self.mismatch_fp = mismatch_fp
+#         self.perc_masked_residues = perc_masked_residues
+#         self.is_masking = is_masking
+#         self.col_vh_seq = col_vh_seq
+#         self.col_vl_seq = col_vl_seq
+#         self.chunk_size = chunk_size
+
+#         self.total_rows = sum(1 for _ in open(fp_seq)) - 1
+#         self.total_mismatch_rows = sum(1 for _ in open(mismatch_fp)) - 1
+
+#         self.mismatch_df = pd.read_csv(self.mismatch_fp)
+
+#     def __iter__(self):
+#         worker_info = torch.utils.data.get_worker_info()
+#         start, end = 0, self.total_rows
+#         if worker_info:
+#             per_worker = int(math.ceil(self.total_rows / worker_info.num_workers))
+#             start = worker_info.id * per_worker
+#             end = min(start + per_worker, self.total_rows)
+
+#         row_index = start
+#         for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
+#             for _, row in chunk.iterrows():
+
+#                 if row_index >= end:
+#                     break
+
+#                 vh_tensor = torch_masking_BERT_onehot(
+#                     row[self.col_vh_seq], self.perc_masked_residues, self.is_masking
+#                 )
+#                 vl_tensor = torch_masking_BERT_onehot(
+#                     row[self.col_vl_seq], self.perc_masked_residues, self.is_masking
+#                 )
+
+#                 mismatch_row = self.mismatch_df.iloc[row_index]
+#                 mismatch_vh_tensor = torch_masking_BERT_onehot(
+#                     getattr(mismatch_row, self.col_vh_seq), self.perc_masked_residues, self.is_masking
+#                 )
+#                 mismatch_vl_tensor = torch_masking_BERT_onehot(
+#                     getattr(mismatch_row, self.col_vl_seq), self.perc_masked_residues, self.is_masking
+#                 )
+
+#                 row_index += 1
+
+#                 yield (vh_tensor, vl_tensor, mismatch_vh_tensor, mismatch_vl_tensor)
+    
+
+
 class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
     torch.utils.data.IterableDataset
 ):
@@ -281,42 +343,54 @@ class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
         self.total_rows = sum(1 for _ in open(fp_seq)) - 1
         self.total_mismatch_rows = sum(1 for _ in open(mismatch_fp)) - 1
 
-        self.mismatch_df = pd.read_csv(self.mismatch_fp)
-
     def __iter__(self):
         worker_info = torch.utils.data.get_worker_info()
-        start, end = 0, self.total_rows
-        if worker_info:
+        if worker_info is None:
+            iter_start = 0
+            iter_end = self.total_rows
+        else:
             per_worker = int(math.ceil(self.total_rows / worker_info.num_workers))
-            start = worker_info.id * per_worker
-            end = min(start + per_worker, self.total_rows)
+            worker_id = worker_info.id
+            iter_start = worker_id * per_worker
+            iter_end = min(iter_start + per_worker, self.total_rows)
 
-        row_index = start
+        mismatch_df = pd.read_csv(self.mismatch_fp)
+        mismatch_index = 0
+
         for chunk in pd.read_csv(self.fp_seq, chunksize=self.chunk_size):
-            for _, row in chunk.iterrows():
+            vh_seqs = chunk[self.col_vh_seq]
+            vl_seqs = chunk[self.col_vl_seq]
 
-                if row_index >= end:
+            for i, (vh_seq, vl_seq) in enumerate(zip(vh_seqs, vl_seqs)):
+                global_row_index = i + chunk.index.start
+                if global_row_index < iter_start:
+                    continue
+                if global_row_index >= iter_end:
                     break
 
                 vh_tensor = torch_masking_BERT_onehot(
-                    row[self.col_vh_seq], self.perc_masked_residues, self.is_masking
+                    vh_seq, self.perc_masked_residues, self.is_masking
                 )
                 vl_tensor = torch_masking_BERT_onehot(
-                    row[self.col_vl_seq], self.perc_masked_residues, self.is_masking
+                    vl_seq, self.perc_masked_residues, self.is_masking
                 )
 
-                mismatch_row = self.mismatch_df.iloc[row_index]
+                # Fetch paired mismatch vh and vl
+                mismatch_row = mismatch_df.iloc[mismatch_index % len(mismatch_df)]
+                mismatch_vh_seq = mismatch_row[self.col_vh_seq]
+                mismatch_vl_seq = mismatch_row[self.col_vl_seq]
+
                 mismatch_vh_tensor = torch_masking_BERT_onehot(
-                    getattr(mismatch_row, self.col_vh_seq), self.perc_masked_residues, self.is_masking
+                    mismatch_vh_seq, self.perc_masked_residues, self.is_masking
                 )
                 mismatch_vl_tensor = torch_masking_BERT_onehot(
-                    getattr(mismatch_row, self.col_vl_seq), self.perc_masked_residues, self.is_masking
+                    mismatch_vl_seq, self.perc_masked_residues, self.is_masking
                 )
 
-                row_index += 1
+                mismatch_index += 1
 
                 yield (vh_tensor, vl_tensor, mismatch_vh_tensor, mismatch_vl_tensor)
-    
+
 
 
 class IterableMaskingBertOnehotDataset(torch.utils.data.IterableDataset):
