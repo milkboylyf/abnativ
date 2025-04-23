@@ -258,7 +258,6 @@ def data_loader_masking_bert_onehot_csv_paired_with_mismatch(
 
 
 
-
 class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
     torch.utils.data.IterableDataset
 ):
@@ -280,12 +279,15 @@ class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
         self.col_vl_seq = col_vl_seq
         self.chunk_size = chunk_size
 
-        self.seq_df = pd.read_csv(self.fp_seq)
-        self.mismatch_df = pd.read_csv(self.mismatch_fp)
+        # self.seq_df = pd.read_csv(self.fp_seq)
+        # self.mismatch_df = pd.read_csv(self.mismatch_fp)
 
         self.total_rows = len(self.seq_df)
 
     def __iter__(self):
+        seq_df = pd.read_csv(self.fp_seq)
+        mismatch_df = pd.read_csv(self.mismatch_fp)
+
         worker_info = torch.utils.data.get_worker_info()
         start, end = 0, self.total_rows
         if worker_info:
@@ -296,17 +298,17 @@ class IterableMaskingBertOnehotDatasetCSVPairedWithMismatch(
         for i in range(start, end):
 
             vh_tensor = torch_masking_BERT_onehot(
-                getattr(self.seq_df.iloc[i], self.col_vh_seq), self.perc_masked_residues, self.is_masking
+                getattr(seq_df.iloc[i], self.col_vh_seq), self.perc_masked_residues, self.is_masking
             )
             vl_tensor = torch_masking_BERT_onehot(
-                getattr(self.seq_df.iloc[i], self.col_vl_seq), self.perc_masked_residues, self.is_masking
+                getattr(seq_df.iloc[i], self.col_vl_seq), self.perc_masked_residues, self.is_masking
             )
 
             mismatch_vh_tensor = torch_masking_BERT_onehot(
-                getattr(self.mismatch_df.iloc[i], self.col_vh_seq), self.perc_masked_residues, self.is_masking
+                getattr(mismatch_df.iloc[i], self.col_vh_seq), self.perc_masked_residues, self.is_masking
             )
             mismatch_vl_tensor = torch_masking_BERT_onehot(
-                getattr(self.mismatch_df.iloc[i], self.col_vl_seq), self.perc_masked_residues, self.is_masking
+                getattr(mismatch_df.iloc[i], self.col_vl_seq), self.perc_masked_residues, self.is_masking
             )
  
             yield (vh_tensor, vl_tensor, mismatch_vh_tensor, mismatch_vl_tensor)
