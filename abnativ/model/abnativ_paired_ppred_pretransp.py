@@ -1020,7 +1020,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
     vh_vq_outputs = self.vh_vqvae(vh_x)
-    vl_vq_outputs = self.vh_vqvae(vl_x)
+    vl_vq_outputs = self.vl_vqvae(vl_x)
     vh_x_recon, vl_x_recon, vh_x_pre_proj, vl_x_pre_proj = self.decoder(vh_vq_outputs['quantize_projected_out'], vl_vq_outputs['quantize_projected_out'])
 
     # Loss computing 
@@ -1049,7 +1049,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     from_shuff_vh_x, shuffled_vl_x = self.encoder(vh_m_inputs, shuffled_vl_m_inputs)
     from_shuff_vh_vq_outputs = self.vh_vqvae(from_shuff_vh_x)
-    shuffled_vl_vq_outputs = self.vh_vqvae(shuffled_vl_x)
+    shuffled_vl_vq_outputs = self.vl_vqvae(shuffled_vl_x)
     from_shuff_vh_x_recon, shuffled_vl_x_recon, from_shuff_vh_pre_proj, shuffled_vl_pre_proj = self.decoder(
         from_shuff_vh_vq_outputs['quantize_projected_out'],
         shuffled_vl_vq_outputs['quantize_projected_out']
@@ -1074,7 +1074,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # Humatch mismatch prediction
     from_mismatch_vh_x, mismatch_vl_x = self.encoder(vh_mismatch_m_inputs, vl_mismatch_m_inputs)
     from_mismatch_vh_vq_outputs = self.vh_vqvae(from_mismatch_vh_x)
-    mismatch_vl_vq_outputs = self.vh_vqvae(mismatch_vl_x)
+    mismatch_vl_vq_outputs = self.vl_vqvae(mismatch_vl_x)
     from_mismatch_vh_x_recon, mismatch_vl_x_recon, from_mismatch_vh_pre_proj, mismatch_vl_pre_proj = self.decoder(
         from_mismatch_vh_vq_outputs['quantize_projected_out'],
         mismatch_vl_vq_outputs['quantize_projected_out']
