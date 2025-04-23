@@ -1005,6 +1005,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
   def forward(self, data) -> dict:
+    print('AbNatiV2 Aubin')
     vh_inputs, vh_m_inputs = data[0]
     vl_inputs, vl_m_inputs = data[1]
     vh_mismatch_inputs, vh_mismatch_m_inputs = data[2]
