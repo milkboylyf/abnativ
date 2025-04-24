@@ -973,6 +973,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
   def on_train_batch_start(self, batch, batch_idx):
         """Load pre-trained weights only at step 0"""
         if self.global_step == 0:
+            print('LOADING THE PRE-TRAINED MODELS')
             vh_ckpt = torch.load(self.hparams["pre_trained_vh_ckpt"], map_location=self.device)
             vl_ckpt = torch.load(self.hparams["pre_trained_vl_ckpt"], map_location=self.device)
 
@@ -1088,7 +1089,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         self.hparams["weight_positive"] * pos_loss.mean()
         + self.hparams["weight_shuffled"] * shuf_loss.mean()
         + self.hparams["weight_mismatch"] * mismatch_loss.mean()
-    )
+    ) / (self.hparams["weight_positive"] + self.hparams["weight_shuffled"] + self.hparams["weight_mismatch"])
 
 
     return {
