@@ -957,6 +957,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
        self.weight_decay = 0
 
     self.save_hyperparameters(hparams)
+    self._pretrained_loaded = False
 
   def on_train_start(self):
     if self.conservation_index:
@@ -972,8 +973,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
   def on_train_batch_start(self, batch, batch_idx):
         """Load pre-trained weights only at step 0"""
-        if self.global_step == 0:
+        print(f"Epoch {self.current_epoch} | global_step: {self.global_step} | batch_idx: {batch_idx}")
+        if not self._pretrained_loaded:
             print('LOADING THE PRE-TRAINED MODELS')
+            self._pretrained_loaded = True
+
             vh_ckpt = torch.load(self.hparams["pre_trained_vh_ckpt"], map_location=self.device)
             vl_ckpt = torch.load(self.hparams["pre_trained_vl_ckpt"], map_location=self.device)
 
