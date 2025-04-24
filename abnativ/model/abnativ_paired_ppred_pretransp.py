@@ -527,7 +527,7 @@ class CrossAttentionBlock(nn.Module):
 
     # SWIGLU
     vh_x = vh_x + self.transition_heavy(vh_x, vl_x) # (batch_size, input_seq_len, d_embedding) + residual 
-    vl_x = vl_x + self.transition_heavy(vl_x, vh_x)
+    vl_x = vl_x + self.transition_light(vl_x, vh_x)
 
     return vh_x, vl_x
 
@@ -983,8 +983,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             self.decoder.heavy_network.load_state_dict({key.replace('decoder.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("decoder.")})
             self.decoder.light_network.load_state_dict({key.replace('decoder.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("decoder.")})
 
-            self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
-            self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+            self.vh_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vh_ckpt["state_dict"].items() if key.startswith("vqvae.")})
+            self.vl_vqvae.load_state_dict({key.replace('vqvae.',''): value for key, value in vl_ckpt["state_dict"].items() if key.startswith("vqvae.")})
 
             if self.hparams['freeze_heavy']:  # Freeze VH model if requested
                 for param in self.vh_vqvae.parameters():
