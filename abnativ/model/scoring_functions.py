@@ -117,7 +117,7 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
  
     humanness_scores = list()
     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
-                       'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
+                       'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318, 'VHH2.1': 0.991318,
                        'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
 
     if '2' in model_type: output_data_to_compute_one = 'mse_pposi'
@@ -271,7 +271,9 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                         # AbNatiV2 models
                         'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_model.ckpt'), 
                         'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'),
-                        'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt')
+                        'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt'),
+                        'VHH2.1': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2.1_model.ckpt'),
+                                             
                         }
     
     # Create folder if not existing

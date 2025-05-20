@@ -974,7 +974,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
   def on_train_batch_start(self, batch, batch_idx):
         """Load pre-trained weights only at step 0"""
         print(f"Epoch {self.current_epoch} | global_step: {self.global_step} | batch_idx: {batch_idx}")
-        if not self._pretrained_loaded:
+        if self.global_step == 0:
             print('LOADING THE PRE-TRAINED MODELS')
             self._pretrained_loaded = True
 
