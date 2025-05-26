@@ -922,21 +922,22 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.fp_test = hparams['fp_test']
 
-    self.fp_test_1l_perh_matching = hparams['fp_test_1l_perh_matching']
-    self.fp_test_1l_perh_binned = hparams['fp_test_1l_perh_binned']
+    if 'fp_test_1l_perh_matching' in hparams:
+        self.fp_test_1l_perh_matching = hparams['fp_test_1l_perh_matching']
+        self.fp_test_1l_perh_binned = hparams['fp_test_1l_perh_binned']
 
-    self.fp_test_50l_perh_matching = hparams['fp_test_50l_perh_matching']
-    self.fp_test_50l_perh_binned = hparams['fp_test_50l_perh_binned']
+        self.fp_test_50l_perh_matching = hparams['fp_test_50l_perh_matching']
+        self.fp_test_50l_perh_binned = hparams['fp_test_50l_perh_binned']
 
-    self.fp_test_mismatch = hparams['fp_test_mismatch']
+        self.fp_test_mismatch = hparams['fp_test_mismatch']
 
-    self.fp_mouse = hparams['fp_mouse']
-    self.fp_rat = hparams['fp_rat']
+        self.fp_mouse = hparams['fp_mouse']
+        self.fp_rat = hparams['fp_rat']
 
-    self.imgt_human = hparams['fp_imgt_human']
-    self.imgt_non_human = hparams['fp_imgt_non_human']
+        self.imgt_human = hparams['fp_imgt_human']
+        self.imgt_non_human = hparams['fp_imgt_non_human']
 
-    self.ada = hparams['fp_ada']
+        self.ada = hparams['fp_ada']
     
     self.batch_size = hparams['batch_size']
     self.zeta = hparams['zeta']
