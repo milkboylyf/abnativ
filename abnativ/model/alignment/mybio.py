@@ -5410,6 +5410,7 @@ def compute_parallel(mat_inds, matrix_for_distance, number_of_mutations, max_j, 
         results = parallel(delayed(compute_distance_chunk)(mat_inds, matrix_for_distance, number_of_mutations, j, N, return_number_of_mutations) for j in tqdm(range(max_j)))
     return results
 
+
 def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=distance_blosum_normalised, alphabet_dict=blosum_alph, RegionOfInterest_indices=None, only_first_N_sequences=False, return_number_of_mutations=False, quiet=False, n_jobs=1):
     '''
     this function calculate a distance matrix in a way rather optimised for speed
@@ -5438,13 +5439,6 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     N = len(mat_inds)
 
     # Allocate minimum required memory
-    if only_first_N_sequences and only_first_N_sequences < N:
-        max_pairs = only_first_N_sequences * N  # All N-first-pairs
-    else:
-        max_pairs = N * (N - 1) // 2  # Flattened upper triangle
-
-    distance_similarity = numpy.empty(max_pairs, dtype=numpy.float16)
-
     if return_number_of_mutations:
         number_of_mutations = numpy.ones(matrix_for_distance.shape, dtype=numpy.float16)
         numpy.fill_diagonal(number_of_mutations, 0)
@@ -5459,33 +5453,34 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     print('\n\n->>> Compute distance')
     results = compute_parallel(mat_inds, matrix_for_distance, number_of_mutations, max_j, N, return_number_of_mutations, n_jobs)
 
-    # Flatten the results
-    n = 0
-    for j in range(max_j):
-        indices = slice(n, n + N - 1 - j)
-        distance_similarity[indices] = results[j]
-        n += N - 1 - j
-
     if only_first_N_sequences and only_first_N_sequences < N:
         Md = numpy.zeros((only_first_N_sequences, N), dtype=numpy.float16)
-        # Fill the full matrices for the first N sequences
-        index = 0
-        for i in range(only_first_N_sequences):
-            for k in range(i + 1, N):
-                Md[i, k] = distance_similarity[index]
-                index += 1
+
+        for j, chunk in enumerate(results):
+            if j >= only_first_N_sequences:
+                break
+            Md[j, j+1:] = chunk  # Fill upper triangle
 
         # Transform it into full matrix
         Md[:, :only_first_N_sequences] += Md[:, :only_first_N_sequences].T
 
     else:
-        print('->Doing distance squareform')
+        print("-> Doing distance squareform")
+
+        # Flatten results into 1D array, safely
+        distance_similarity = numpy.empty(N * (N - 1) // 2, dtype=numpy.float16)
+        index = 0
+        for chunk in results:
+            distance_similarity[index:index + len(chunk)] = chunk
+            index += len(chunk)
+
         Md = squareform(distance_similarity)
 
     if not quiet:
         print("distance matrix and distance_n_mutations computed for %d sequences [only_first_N_sequences=%s], took %s s" % (len(aligned_seqs), str(only_first_N_sequences), str(time.time() - sta)))  # for 4-mer 1.6*10^5 sequences took 388.76327562332153 on circe
 
     return Md
+
 
 def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = False, nb_N_gaps: int=1,
                                       add_Nterm_missing = None, add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=True,  verbose: bool=True,
