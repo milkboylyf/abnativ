@@ -16,7 +16,7 @@ import logging
 from datetime import datetime
 from einops import rearrange
 from scipy.stats import pearsonr
-
+from sklearn.metrics import roc_curve, auc, precision_recall_curve
 from sklearn.metrics import confusion_matrix
 
 # Configure logging
@@ -1537,6 +1537,28 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
     self.log('[Prediction head] FN rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(fn/len(label_pred_pairing_test_matching)), on_epoch=True, logger=True)
     self.log('[Prediction head] FP rate Test 1:1 (on 10000H) [Vgene BINNED]', torch.tensor(fp/len(label_pred_pairing_test_shuffle)), on_epoch=True, logger=True)
+
+
+
+
+    ## ADD MISMATCH ##
+    label_paired_pred_mismatch = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test_mismatch, self.batch_size)
+    nb_bellow_05_mismatch = sum(np.array(label_paired_pred_mismatch) < 0.5)
+
+    self.log('[Prediction head] Ratio mismatch < 0.5 (on 50000H)', torch.tensor(nb_bellow_05_mismatch/len(label_paired_pred_mismatch)), on_epoch=True, logger=True)
+
+    # Compute AUC Mismatch - Test 
+    label_paired_pred_all_test = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_test, self.batch_size)
+    
+    combined_scores = pd.concat([label_paired_pred_all_test, label_paired_pred_mismatch])
+    true_labels = pd.Series([1] * len(label_paired_pred_all_test) + [0] * len(label_paired_pred_mismatch))
+    precision, recall, thresholds = precision_recall_curve(
+        true_labels, combined_scores
+    )
+    pr_auc = auc(recall, precision)
+
+    self.log('[Prediction head] PR-AUC Test vs mismatch (on 50000H)', torch.tensor(pr_auc), on_epoch=True, logger=True)
+
 
 
 
