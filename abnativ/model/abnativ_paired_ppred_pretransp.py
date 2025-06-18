@@ -1115,8 +1115,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
 
     criterion = nn.CrossEntropyLoss()
+    targets = targets.to(lr_out.device)
     ppred_loss = criterion(lr_out, targets)
-    pairing_pred = lr_out[:, 0]
+    paired_pred = lr_out[:, 0]
 
 
     return {
