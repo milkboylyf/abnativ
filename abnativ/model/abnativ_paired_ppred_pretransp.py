@@ -899,8 +899,14 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         print("VL model frozen.")
 
     # Pairing prediction
-    self.linear_heavy_ppred = nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False)
-    self.linear_light_ppred = nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False)
+    self.linear_heavy_ppred = nn.Sequential(
+       nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False),
+       nn.LayerNorm(hparams['d_ppred_lr'])
+    )
+    self.linear_light_ppred = nn.Sequential(
+       nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False),
+       nn.LayerNorm(hparams['d_ppred_lr'])
+    )
     self.lr = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 1)
 
     # TRAINING
@@ -1120,7 +1126,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         'loss_pbe': loss_pbe,
 
         'pairing_pred': paired_pred,
-        'ppred_loss': ppred_loss
+        'ppred_loss': ppred_loss,
+
+        'pos_loss': pos_loss.mean(),
+        'shuf_loss': shuf_loss.mean(),
+        'mismatch_loss': mismatch_loss.mean()
     }
 
   def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):
@@ -1231,6 +1241,10 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     total_loss = loss_vqvae + self.zeta * ppred_loss
     self.log("train_loss_vqvae_pairing", total_loss, on_step=True, on_epoch=True,prog_bar=True, logger=True)
+
+    self.log("pos_loss", vqvae_output['pos_loss'], on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    self.log("shuf_loss", vqvae_output['shuf_loss'], on_step=True, on_epoch=True,prog_bar=True, logger=True)
+    self.log("mismatch_loss", vqvae_output['mismatch_loss'], on_step=True, on_epoch=True,prog_bar=True, logger=True)
 
     return total_loss
 
