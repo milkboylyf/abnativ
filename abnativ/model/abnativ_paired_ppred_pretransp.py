@@ -1117,7 +1117,9 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     criterion = nn.CrossEntropyLoss()
     targets = targets.to(lr_out.device)
     ppred_loss = criterion(lr_out, targets)
-    paired_pred = lr_out[:len(dot_paired), 0]
+
+    probs = torch.softmax(lr_out, dim=1)    
+    paired_pred = probs[:len(dot_paired), 0]  
 
 
     return {
