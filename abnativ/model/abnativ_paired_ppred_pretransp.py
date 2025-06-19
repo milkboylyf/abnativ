@@ -901,11 +901,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     # Pairing prediction
     self.linear_heavy_ppred = nn.Sequential(
        nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False),
-       nn.LayerNorm(hparams['d_ppred_lr'])
+    #    nn.LayerNorm(hparams['d_ppred_lr'])
     )
     self.linear_light_ppred = nn.Sequential(
        nn.Linear(hparams['d_embedding'], hparams['d_ppred_lr'], bias=False),
-       nn.LayerNorm(hparams['d_ppred_lr'])
+    #    nn.LayerNorm(hparams['d_ppred_lr'])
     )
     self.lr = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 1)
     # self.lr3 = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 3)
