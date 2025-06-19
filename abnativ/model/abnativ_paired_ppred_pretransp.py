@@ -908,7 +908,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
        nn.LayerNorm(hparams['d_ppred_lr'])
     )
     self.lr = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 1)
-    self.lr3 = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 3)
+    # self.lr3 = nn.Linear(hparams['d_ppred_lr']*vh_encoder.l_red, 3)
 
     # TRAINING
     self.learning_rate = hparams['learning_rate']
@@ -1104,22 +1104,22 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     ) / (self.hparams["weight_positive"] + self.hparams["weight_shuffled"] + self.hparams["weight_mismatch"])
 
 
-    # Multi-class setup
-    paired_concat = torch.cat([dot_paired, dot_NOT_paired, dot_mismatch_paired], dim=0)
-    lr_out = self.lr3(paired_concat)
-    targets = torch.cat([
-                        torch.full((dot_paired.size(0),), 1, dtype=torch.long),
-                        torch.full((dot_NOT_paired.size(0),), 0, dtype=torch.long),
-                        torch.full((dot_mismatch_paired.size(0),), 2, dtype=torch.long),
-                            ], dim=0)
+    # # Multi-class setup
+    # paired_concat = torch.cat([dot_paired, dot_NOT_paired, dot_mismatch_paired], dim=0)
+    # lr_out = self.lr3(paired_concat)
+    # targets = torch.cat([
+    #                     torch.full((dot_paired.size(0),), 1, dtype=torch.long),
+    #                     torch.full((dot_NOT_paired.size(0),), 0, dtype=torch.long),
+    #                     torch.full((dot_mismatch_paired.size(0),), 2, dtype=torch.long),
+    #                         ], dim=0)
     
 
-    criterion = nn.CrossEntropyLoss()
-    targets = targets.to(lr_out.device)
-    ppred_loss = criterion(lr_out, targets)
+    # criterion = nn.CrossEntropyLoss()
+    # targets = targets.to(lr_out.device)
+    # ppred_loss = criterion(lr_out, targets)
 
-    probs = torch.softmax(lr_out, dim=1)    
-    paired_pred = probs[:len(dot_paired), 0]  
+    # probs = torch.softmax(lr_out, dim=1)    
+    # paired_pred = probs[:len(dot_paired), 0]  
 
 
     return {
