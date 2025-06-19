@@ -1104,20 +1104,20 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     ) / (self.hparams["weight_positive"] + self.hparams["weight_shuffled"] + self.hparams["weight_mismatch"])
 
 
-    # Multi-class setup
-    paired_concat = torch.cat([dot_paired, dot_NOT_paired, dot_mismatch_paired], dim=0)
-    lr_out = self.lr3(paired_concat)
-    targets = torch.cat([
-                        torch.full((dot_paired.size(0),), 1, dtype=torch.long),
-                        torch.full((dot_NOT_paired.size(0),), 0, dtype=torch.long),
-                        torch.full((dot_mismatch_paired.size(0),), 2, dtype=torch.long),
-                            ], dim=0)
+    # # Multi-class setup
+    # paired_concat = torch.cat([dot_paired, dot_NOT_paired, dot_mismatch_paired], dim=0)
+    # lr_out = self.lr3(paired_concat)
+    # targets = torch.cat([
+    #                     torch.full((dot_paired.size(0),), 1, dtype=torch.long),
+    #                     torch.full((dot_NOT_paired.size(0),), 0, dtype=torch.long),
+    #                     torch.full((dot_mismatch_paired.size(0),), 2, dtype=torch.long),
+    #                         ], dim=0)
     
 
-    criterion = nn.CrossEntropyLoss()
-    targets = targets.to(lr_out.device)
-    ppred_loss = criterion(lr_out, targets)
-    paired_pred = lr_out[:len(dot_paired), 0]
+    # criterion = nn.CrossEntropyLoss()
+    # targets = targets.to(lr_out.device)
+    # ppred_loss = criterion(lr_out, targets)
+    # paired_pred = lr_out[:len(dot_paired), 0]
 
 
     return {
@@ -1263,6 +1263,8 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     self.log("shuf_loss", vqvae_output['shuf_loss'], on_step=True, on_epoch=True,prog_bar=True, logger=True)
     self.log("mismatch_loss", vqvae_output['mismatch_loss'], on_step=True, on_epoch=True,prog_bar=True, logger=True)
 
+    self.log('pairing_pred', vqvae_output['pairing_pred'].mean(), on_step=True, on_epoch=True,prog_bar=True, logger=True)
+
     return total_loss
 
   def on_train_epoch_start(self) -> None:
@@ -1311,10 +1313,19 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     x_recon_seq = torch.argmax(model_output["x_recon"], dim=-1)
     mean_accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
 
+    mean_ppred_loss = torch.mean(model_output['ppred_loss'])
+    mean_pairing_pred = torch.mean(model_output['pairing_pred'])
+
+    mean_total_loss = mean_loss + self.zeta * mean_ppred_loss
+
+
     mean_output = {
+      "mean_total_loss": mean_total_loss,
       "mean_loss": mean_loss,
       "mean_recon_error": mean_recon_error,
       "mean_accuracy": mean_accuracy,
+      "mean_ppred_loss": mean_ppred_loss,
+      "mean_pairing_pred": mean_pairing_pred
     }
 
     score_to_keep = "AbNatiV None Score"
@@ -1338,9 +1349,13 @@ class AbNatiV_Paired_Model(pl.LightningModule):
       if out["epoch"] == self.current_epoch
     ]
 
+    val_mean_total_loss = torch.Tensor([out["mean_total_loss"] for out in model_outputs])
+    total_val_mean_total_loss = torch.mean(val_mean_total_loss)
+    self.log('val_total_loss', total_val_mean_total_loss, on_epoch=True, logger=True)
+
     val_losses = torch.Tensor([out["mean_loss"] for out in model_outputs])
     total_val_loss = torch.mean(val_losses)
-    self.log('val_loss', total_val_loss, on_epoch=True, logger=True)
+    self.log('val_vqvae_loss', total_val_loss, on_epoch=True, logger=True)
 
     val_accuracies = torch.Tensor([out['mean_recon_error'] for out in model_outputs])
     total_val_accuracy = torch.mean(val_accuracies)
@@ -1349,6 +1364,14 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     accuracies = torch.Tensor([out['mean_accuracy'] for out in model_outputs])
     total_val_accuracy = torch.mean(accuracies)
     self.log('val_accuracy', total_val_accuracy, on_epoch=True, logger=True)
+
+    val_ppred_loss = torch.Tensor([out['mean_ppred_loss'] for out in model_outputs])
+    total_val_ppred_loss = torch.mean(val_ppred_loss)
+    self.log('val_ppred_loss', total_val_ppred_loss, on_epoch=True, logger=True)
+
+    val_mean_pairing_pred = torch.Tensor([out['mean_pairing_pred'] for out in model_outputs])
+    total_mean_pairing_pred = torch.mean(val_mean_pairing_pred)
+    self.log('val_mean_pairing_pred', total_mean_pairing_pred, on_epoch=True, logger=True)
 
     # Extract the specified keys from each dictionary in model_outputs
     with open(f'{output_dir}/val_model_outputs.pkl', 'wb') as f:
