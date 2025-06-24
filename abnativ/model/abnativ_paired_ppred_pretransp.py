@@ -1022,9 +1022,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
   def forward(self, data) -> dict:
     vh_inputs, vh_m_inputs = data[0]
     vl_inputs, vl_m_inputs = data[1]
-    vh_mismatch_inputs, vh_mismatch_m_inputs = data[2]
-    vl_mismatch_inputs, vl_mismatch_m_inputs = data[3]
-        
+
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
     vh_vq_outputs = self.vh_vqvae(vh_x)
     vl_vq_outputs = self.vl_vqvae(vl_x)
@@ -1048,111 +1046,127 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     recon_error_pbe = (vh_recon_error_pbe + vl_recon_error_pbe)/2
 
     mse_pposi = self.calculate_MSE_recon_error_pposi(inputs, x_recon)
-
-    # Shuffling lights for contrastive learning 
-    batch_size = vl_m_inputs.size(0)
-    shuffled_indices = torch.randperm(batch_size)
-    shuffled_vl_m_inputs = vl_m_inputs[shuffled_indices]
-
-    from_shuff_vh_x, shuffled_vl_x = self.encoder(vh_m_inputs, shuffled_vl_m_inputs)
-    from_shuff_vh_vq_outputs = self.vh_vqvae(from_shuff_vh_x)
-    shuffled_vl_vq_outputs = self.vl_vqvae(shuffled_vl_x)
-    from_shuff_vh_x_recon, shuffled_vl_x_recon, from_shuff_vh_pre_proj, shuffled_vl_pre_proj = self.decoder(
-        from_shuff_vh_vq_outputs['quantize_projected_out'],
-        shuffled_vl_vq_outputs['quantize_projected_out']
-    )
-
+    
     # Pairing prediction (positive)
     dot_paired = torch.flatten(
         self.linear_heavy_ppred(vh_x_pre_proj) * self.linear_light_ppred(vl_x_pre_proj),
         start_dim=1
     )
     paired_pred = torch.sigmoid(self.lr(dot_paired))
-    target_paired = torch.ones((batch_size, 1), device=paired_pred.device)
+    target_paired = torch.ones((self.batch_size, 1), device=paired_pred.device)
 
-    # Shuffled negative prediction
-    dot_NOT_paired = torch.flatten(
-        self.linear_heavy_ppred(from_shuff_vh_pre_proj) * self.linear_light_ppred(shuffled_vl_pre_proj),
-        start_dim=1
-    )
-    NOT_paired_pred = torch.sigmoid(self.lr(dot_NOT_paired))
-    target_NOT_paired = torch.zeros((batch_size, 1), device=paired_pred.device)
-
-    # Humatch mismatch prediction
-    from_mismatch_vh_x, mismatch_vl_x = self.encoder(vh_mismatch_m_inputs, vl_mismatch_m_inputs)
-    from_mismatch_vh_vq_outputs = self.vh_vqvae(from_mismatch_vh_x)
-    mismatch_vl_vq_outputs = self.vl_vqvae(mismatch_vl_x)
-    from_mismatch_vh_x_recon, mismatch_vl_x_recon, from_mismatch_vh_pre_proj, mismatch_vl_pre_proj = self.decoder(
-        from_mismatch_vh_vq_outputs['quantize_projected_out'],
-        mismatch_vl_vq_outputs['quantize_projected_out']
-    )
-
-    dot_mismatch_paired = torch.flatten(
-        self.linear_heavy_ppred(from_mismatch_vh_pre_proj) * self.linear_light_ppred(mismatch_vl_pre_proj),
-        start_dim=1
-    )
-    mismatch_pred = torch.sigmoid(self.lr(dot_mismatch_paired))
-    target_mismatch = torch.zeros((batch_size, 1), device=paired_pred.device)
-
-    # weighted BCE losses (if focal, use binary_focal_loss())
-    pos_loss = self.bce_loss(paired_pred, target_paired)
-    shuf_loss = self.bce_loss(NOT_paired_pred, target_NOT_paired)
-    mismatch_loss = self.bce_loss(mismatch_pred, target_mismatch)
-
-    ppred_loss = (
-        self.hparams["weight_positive"] * pos_loss.mean()
-        + self.hparams["weight_shuffled"] * shuf_loss.mean()
-        + self.hparams["weight_mismatch"] * mismatch_loss.mean()
-    ) / (self.hparams["weight_positive"] + self.hparams["weight_shuffled"] + self.hparams["weight_mismatch"])
-
-
-    # # Multi-class setup
-    # paired_concat = torch.cat([dot_paired, dot_NOT_paired, dot_mismatch_paired], dim=0)
-    # lr_out = self.lr3(paired_concat)
-    # targets = torch.cat([
-    #                     torch.full((dot_paired.size(0),), 1, dtype=torch.long),
-    #                     torch.full((dot_NOT_paired.size(0),), 0, dtype=torch.long),
-    #                     torch.full((dot_mismatch_paired.size(0),), 2, dtype=torch.long),
-    #                         ], dim=0)
     
+  
+    if self.training:
 
-    # criterion = nn.CrossEntropyLoss()
-    # targets = targets.to(lr_out.device)
-    # ppred_loss = criterion(lr_out, targets)
+        # Shuffling lights for contrastive learning 
+        shuffled_indices = torch.randperm(self.batch_size)
+        shuffled_vl_m_inputs = vl_m_inputs[shuffled_indices]
 
-    # probs = torch.softmax(lr_out, dim=1)    
-    # paired_pred = probs[:len(dot_paired), 0]  
+        from_shuff_vh_x, shuffled_vl_x = self.encoder(vh_m_inputs, shuffled_vl_m_inputs)
+        from_shuff_vh_vq_outputs = self.vh_vqvae(from_shuff_vh_x)
+        shuffled_vl_vq_outputs = self.vl_vqvae(shuffled_vl_x)
+        from_shuff_vh_x_recon, shuffled_vl_x_recon, from_shuff_vh_pre_proj, shuffled_vl_pre_proj = self.decoder(
+            from_shuff_vh_vq_outputs['quantize_projected_out'],
+            shuffled_vl_vq_outputs['quantize_projected_out']
+        )
+
+        # Shuffled negative prediction
+        dot_NOT_paired = torch.flatten(
+            self.linear_heavy_ppred(from_shuff_vh_pre_proj) * self.linear_light_ppred(shuffled_vl_pre_proj),
+            start_dim=1
+        )
+        NOT_paired_pred = torch.sigmoid(self.lr(dot_NOT_paired))
+        target_NOT_paired = torch.zeros((self.batch_size, 1), device=paired_pred.device)
+
+        # Humatch mismatch prediction
+        vh_mismatch_inputs, vh_mismatch_m_inputs = data[2]
+        vl_mismatch_inputs, vl_mismatch_m_inputs = data[3]
+        
+        from_mismatch_vh_x, mismatch_vl_x = self.encoder(vh_mismatch_m_inputs, vl_mismatch_m_inputs)
+        from_mismatch_vh_vq_outputs = self.vh_vqvae(from_mismatch_vh_x)
+        mismatch_vl_vq_outputs = self.vl_vqvae(mismatch_vl_x)
+        from_mismatch_vh_x_recon, mismatch_vl_x_recon, from_mismatch_vh_pre_proj, mismatch_vl_pre_proj = self.decoder(
+            from_mismatch_vh_vq_outputs['quantize_projected_out'],
+            mismatch_vl_vq_outputs['quantize_projected_out']
+        )
+
+        dot_mismatch_paired = torch.flatten(
+            self.linear_heavy_ppred(from_mismatch_vh_pre_proj) * self.linear_light_ppred(mismatch_vl_pre_proj),
+            start_dim=1
+        )
+        mismatch_pred = torch.sigmoid(self.lr(dot_mismatch_paired))
+        target_mismatch = torch.zeros((self.batch_size, 1), device=paired_pred.device)
+
+        # weighted BCE losses (if focal, use binary_focal_loss())
+        pos_loss = self.bce_loss(paired_pred, target_paired)
+        shuf_loss = self.bce_loss(NOT_paired_pred, target_NOT_paired)
+        mismatch_loss = self.bce_loss(mismatch_pred, target_mismatch)
+
+        ppred_loss = (
+            self.hparams["weight_positive"] * pos_loss.mean()
+            + self.hparams["weight_shuffled"] * shuf_loss.mean()
+            + self.hparams["weight_mismatch"] * mismatch_loss.mean()
+        ) / (self.hparams["weight_positive"] + self.hparams["weight_shuffled"] + self.hparams["weight_mismatch"])
 
 
-    return {
-        'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
-        'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
-        'vh_recon_error_pposi': vh_recon_error_pposi, # (batch_size, input_seq_len)
-        'vh_recon_error_pbe': vh_recon_error_pbe, # (batch_size)
-        'vh_loss_pbe': vh_loss_pbe, # (batch_size)
-        **{f"vh_{key}": value for key, value in vh_vq_outputs.items()},
+        return {
+            'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
+            'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'vh_recon_error_pposi': vh_recon_error_pposi, # (batch_size, input_seq_len)
+            'vh_recon_error_pbe': vh_recon_error_pbe, # (batch_size)
+            'vh_loss_pbe': vh_loss_pbe, # (batch_size)
+            **{f"vh_{key}": value for key, value in vh_vq_outputs.items()},
 
-        'vl_inputs': vl_inputs, # (batch_size, input_seq_len, alphabet_size)
-        'vl_x_recon': vl_x_recon, # (batch_size, input_seq_len, alphabet_size)
-        'vl_recon_error_pposi': vl_recon_error_pposi, # (batch_size, input_seq_len)
-        'vl_recon_error_pbe': vl_recon_error_pbe, # (batch_size)
-        'vl_loss_pbe': vl_loss_pbe, # (batch_size)
-        **{f"vl_{key}": value for key, value in vl_vq_outputs.items()},
+            'vl_inputs': vl_inputs, # (batch_size, input_seq_len, alphabet_size)
+            'vl_x_recon': vl_x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'vl_recon_error_pposi': vl_recon_error_pposi, # (batch_size, input_seq_len)
+            'vl_recon_error_pbe': vl_recon_error_pbe, # (batch_size)
+            'vl_loss_pbe': vl_loss_pbe, # (batch_size)
+            **{f"vl_{key}": value for key, value in vl_vq_outputs.items()},
 
-        'inputs': inputs,
-        'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
-        'mse_pposi': mse_pposi, # (batch_size, input_seq_len)
-        'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
-        'recon_error_pbe': recon_error_pbe,
-        'loss_pbe': loss_pbe,
+            'inputs': inputs,
+            'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'mse_pposi': mse_pposi, # (batch_size, input_seq_len)
+            'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
+            'recon_error_pbe': recon_error_pbe,
+            'loss_pbe': loss_pbe,
 
-        'pairing_pred': paired_pred,
-        'ppred_loss': ppred_loss,
+            'pairing_pred': paired_pred,
+            'ppred_loss': ppred_loss,
 
-        'pos_loss': pos_loss.mean(),
-        'shuf_loss': shuf_loss.mean(),
-        'mismatch_loss': mismatch_loss.mean()
-    }
+            'pos_loss': pos_loss.mean(),
+            'shuf_loss': shuf_loss.mean(),
+            'mismatch_loss': mismatch_loss.mean()
+        }
+    
+    else:
+       return {
+            'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
+            'vh_x_recon': vh_x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'vh_recon_error_pposi': vh_recon_error_pposi, # (batch_size, input_seq_len)
+            'vh_recon_error_pbe': vh_recon_error_pbe, # (batch_size)
+            'vh_loss_pbe': vh_loss_pbe, # (batch_size)
+            **{f"vh_{key}": value for key, value in vh_vq_outputs.items()},
+
+            'vl_inputs': vl_inputs, # (batch_size, input_seq_len, alphabet_size)
+            'vl_x_recon': vl_x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'vl_recon_error_pposi': vl_recon_error_pposi, # (batch_size, input_seq_len)
+            'vl_recon_error_pbe': vl_recon_error_pbe, # (batch_size)
+            'vl_loss_pbe': vl_loss_pbe, # (batch_size)
+            **{f"vl_{key}": value for key, value in vl_vq_outputs.items()},
+
+            'inputs': inputs,
+            'x_recon': x_recon, # (batch_size, input_seq_len, alphabet_size)
+            'mse_pposi': mse_pposi, # (batch_size, input_seq_len)
+            'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
+            'recon_error_pbe': recon_error_pbe,
+            'loss_pbe': loss_pbe,
+
+            'pairing_pred': paired_pred,
+       }
+       
+       
 
   def calculate_MSE_recon_error_pposi(self, inputs, x_recon, conservation_index=False, focal=False, alpha=False):
     recon_error_pres_pposi = F.mse_loss(x_recon, inputs, reduction='none')
