@@ -269,10 +269,10 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                         'VKappa': os.path.join(model_dir, 'vkappa_model.ckpt'), 'VLambda': os.path.join(model_dir, 'vlambda_model.ckpt'),
 
                         # AbNatiV2 models
-                        'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_model.ckpt'), 
-                        'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_model.ckpt'),
+                        'VH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vh2_1_model.ckpt'), 
+                        'VL2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vl2_1_model.ckpt'),
                         'VHH2': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2_model.ckpt'),
-                        'VHH2.1': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vhh2.1_model.ckpt'),
+                     
                                              
                         }
     
@@ -494,7 +494,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
     model_dir = PRETRAINED_MODELS_DIR
 
     # AbNatiV2 paired model
-    fr_trained_model = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vpaired2_model.ckpt')
+    fr_trained_model = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trained_models/vpaired2_1_model.ckpt')
     
     # Create folder if not existing
     if not os.path.exists(output_dir) and is_plotting_profiles:
