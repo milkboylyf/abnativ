@@ -117,8 +117,8 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
  
     humanness_scores = list()
     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
-                       'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318, 'VHH2.1': 0.991318,
-                       'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
+                       'VH2': 0.993624, 'VL2': 0.995629, 'VHH2': 0.992695, 
+                       'VPaired2': 0.992099, 'VPairedH2': 0.992537, 'VPairedL2': 0.993066}
 
     if '2' in model_type: output_data_to_compute_one = 'mse_pposi'
     else: output_data_to_compute_one = 'recon_error_pposi'
