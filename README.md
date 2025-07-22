@@ -191,14 +191,14 @@ To score input antibody sequences, use the `abnativ paired_score` command line. 
 
 In addition to a hummanness paired score, the model gives a paired likelihood score (probability that the heavy and light chains form a compatible pair).
 
-NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. If working with nanobodies, precise `-isVHH`, it considers the VHH seed for the alignment. `-align` and `-plot` will slow down the scoring.
+NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. `-align` and `-plot` will slow down the scoring.
 
 <details>
     <summary>See <strong>abnativ paired_score</strong> command line description</summary>
 
 ```
-abnativ paired_score [-h] [-nat NATIVENESS_TYPE] [-mean] [-i INPUT_FILEPATH_CSV] [-vh VH] [-vl VL]
-                            [-cid COL_ID] [-cvh COL_VH] [-cvl COL_VL] [-odir OUTPUT_DIRECTORY]
+abnativ paired_score [-h] [-i INPUT_FILEPATH_CSV] [-vh VH] [-vl VL]
+                            [-cid COL_ID] [-cvh COL_VH] [-cvl COL_VL] [-mean] [-odir OUTPUT_DIRECTORY]
                             [-oid OUTPUT_ID] [-align] [-ncpu NCPU] [-plot]
 
 Use the paired AbNatiV2 model to score a set of input antibody sequences
