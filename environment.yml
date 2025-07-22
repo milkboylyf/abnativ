@@ -1,10 +1,11 @@
+name: abnativ
 channels:
   - nodefaults
   - bioconda
   - conda-forge
   - pytorch
 dependencies:
-  - python == 3.8
+  - python>=3.8
   - anarci 
   - hmmer 
   - pdbfixer
@@ -29,5 +30,6 @@ dependencies:
     - seaborn
     - tqdm
     - wandb
+
 
 

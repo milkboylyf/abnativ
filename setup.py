@@ -21,7 +21,7 @@ with open(os.path.join(here, 'environment.yml'), encoding='utf-8') as f:
 
 setup(
     name='abnativ',
-    version='0.3.0',
+    version='2.0.0',
     description='AbNatiV: a VQ-VAE-based assessment of the nativeness of antibodies.',
     licence='MIT licence',
     author='Aubin Ramon',
