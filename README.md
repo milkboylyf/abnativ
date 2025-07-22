@@ -260,7 +260,7 @@ Additionally, AbNatiV nativeness scoring can be used directly via its in-built f
 ```bash
 from abnativ.model.scoring_functions import abnativ_scoring_paired
 
-abnativ_p_scores_df, abnativ_p_profiles_df  = abnativ_paired_scoring(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str='vh_seq', col_vl:str='vl_seq', batch_size=128,
+abnativ_p_scores_df, abnativ_p_profiles_df  = abnativ_paired_scoring(df_pairs=pd.DataFrame, col_id='ID', col_vh='vh_seq', col_vl='vl_seq', batch_size=128,
                                     mean_score_only=False, do_align=True, output_dir='test', 
                                     output_id='test_vh', run_parall_al=4)
 ```
