@@ -19,7 +19,7 @@ dependencies:
     - immunebuilder
     - matplotlib
     - mlflow
-    - numpy
+    - numpy<2
     - pandas
     - paretoset
     - pytorch-lightning 

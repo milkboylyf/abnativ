@@ -9,8 +9,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 import torch
-from pkg_resources import resource_filename
-from tqdm import tqdm
 import pytorch_lightning as pl
 from sklearn.metrics import roc_curve, auc, precision_recall_curve
 import textwrap

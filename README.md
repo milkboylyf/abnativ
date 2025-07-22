@@ -67,46 +67,43 @@ cd abnativ
 If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
 
 
-### Installation from PyPI (manual)
+### Installation 
 
-> :warning:  **python 3.8 is required**  :warning:
+> **Compatible with python 3.12 (>=3.8)**
 
-Ensure that you have the correct dependancies already installed before installing from the PyPI repository. For `x86_64 (Step 1a)` is pretty straight forward since all the packages are on `conda`, however, for `arm64`/`Apple Silicon (M1/2/3) (Step 1b)` it requires a few extra steps since the packages are not on conda.
+We recommend running NanoMelt on a `GPU` for optimal performance.
 
+**Step 1. Ensure all conda dependencies are installed**
 
-The following non-PyPI packages are required:
-
-* `pdbfixer` - availible from `conda-forge`
-* `ANARCI` - availible from `conda-forge/x86_64` 
-
-**Step 1a. x86_64**
 ```bash
-# Ensure that conda dependancies are installed
-conda install -c conda-forge pdbfixer
-conda install -c bioconda anarci
+conda install -c conda-forge openmm pdbfixer biopython
 ```
 
-**Step 1b. Apple Silicon**
-
-Hmmer and ANARCI need to be installed manually. The easiest way to do this is to use `brew` for `hmmer` and manually installing from github for `ANACRI`. It is also possible to manually install `hmmer` from source if needed. If `hmmer` is already installed, ensure that the `hmmer` binary directory is in `PATH` so that the build tools can find it.
+**Step 2. Install ANARCI**
 
 ```bash
-brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
+# For Linux (x86_64)
+conda install -c bioconda anarci
 
-conda install -c conda-forge pdbfixer
-conda install -c conda-forge biopython">=1.79.0,<1.80.0" -y
+# For Apple Silicon (arm64), due to limited support, the following steps are recommended
+conda install -c biocore hmmer
 git clone https://github.com/oxpig/ANARCI.git
 cd ANARCI
 python setup.py install
+cd ..
 ```
 
-**Step 2. Install AbNatiV**
+**Step 3. Install AbNatiV**
+```bash
+# Install from repository
+git clone https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ.git
+cd abnativ
+pip install .
+
+# Download model weights
+abnativ update 
 ```
-# Install from PyPI
-pip install abnativ
-# Download the pretrained models
-abnativ update
-```
+
 
 ## AbNatiV command-line interface
 
