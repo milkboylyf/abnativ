@@ -4,8 +4,8 @@
 #
 # ============================================================================
 
-from .abnativ_swiglu_rotary import AbNatiV_Model as AbNatiV2_Model
-from .abnativ_paired_ppred_pretransp import AbNatiV_Paired_Model
+from .abnativ2_unpaired import AbNatiV_Model as AbNatiV2_Model
+from .abnativ2_paired import AbNatiV_Paired_Model
 from .abnativ import AbNatiV_Model
 
 
