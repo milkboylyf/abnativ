@@ -17,7 +17,7 @@ https://www.nature.com/articles/s42256-023-00778-3
 
 > UPDATES (July 25):\
    &emsp;&emsp; 1. AbNatiV2 unpaired and paired models are now available,\
-   &emsp;&emsp; 2. AbNatiV is now compatible with python 3.12.\
+   &emsp;&emsp; 2. It is now compatible with python 3.12.
 
 AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies,
 i.e., their likelihood of belonging to the distribution
@@ -40,12 +40,9 @@ and a residue-level nativeness profile for a given input sequence.
    &emsp;&emsp; 3. `VLambda`: human immune-system derived lambda light chains,\
    &emsp;&emsp; 4. `VHH`: camelid immune-system derived single-domain antibody sequences.
 
-* To use AbNatiV2 (unpaired), employ:\
-   &emsp;&emsp; 1. `VH2`,\
-   &emsp;&emsp; 2. `VL2`,\
-   &emsp;&emsp; 3. `VHH2`.
+* To use AbNatiV2 (unpaired), employ: `VH2`, `VL2`, and `VHH2`.
 
-* To use AbNatiV2 (paired), employ the new in-built function <abnativ_scoring_paired>.
+* To use AbNatiV2 (paired), employ the new in-built function `abnativ_scoring_paired`.
 
 * AbNatiV can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL), version 1 only available:\
   &emsp;&emsp; 1. <strong>nanobodies</strong>: it employs a dual-control strategy aiming to increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
