@@ -26,6 +26,7 @@ dependencies:
     - PyYAML
     - torch 
     - python-parallel
+    - protein-topmodel
     - scipy
     - seaborn
     - tqdm
