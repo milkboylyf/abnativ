@@ -6,6 +6,7 @@ import argparse
 import sys
 from . import update
 from . import scoring
+from . import paired_scoring
 from . import training
 from . import vhh_humanisation
 from . import vh_vl_humanisation
@@ -18,11 +19,13 @@ AbNatiV provides three commands:
     - update: updates the default AbNatiV models to the latest version or specifies a tag to checkout
     - train: train AbNatiV on a new input dataset of antibody sequences
     - score: use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
+    - score: use the paired AbNatiV2 model to score a set of input antibody sequences
     - hum_vhh: humanise a VHH sequence by combining AbNatiV VH and VHH assessments (dual-control strategy)
     - hum_vh_vl: humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness
 
 see also
 %(prog)s <command> score -h
+%(prog)s <command> paired_score -h
 %(prog)s <command> train -h
 %(prog)s <command> hum_vhh -h
 %(prog)s <command> hum_vh_vl -h
@@ -116,6 +119,57 @@ def main():
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
 
     score_parser.set_defaults(func=lambda args: scoring.run(args))
+
+    # PAIRED_SCORING
+    score_parser = subparser.add_parser("paired_score", description="Use the paired AbNatiV2 model to score a set of input antibody sequences",
+                                        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
+    score_parser.add_argument('-nat', '--nativeness_type', help='To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, \
+                              otherwise add directly the path to your own AbNatiV trained checkpoint .ckpt', type=str,
+                                default='VH')
+
+    score_parser.add_argument('-mean', '--mean_score_only', help='Generate only a file with a score per sequence. \
+                              If not, generate a second file with a nativeness score per positin with a probability score \
+                              for each aa at each position.', action="store_true")
+
+    score_parser.add_argument('-i', '--input_filepath_csv', help='Filepath to the csv file .csv to score sequences. \
+                              Leave empty if running directly a sequence without a csv file.', type=str,
+                              default='to_score.fa')
+    
+    score_parser.add_argument('-vh', '--vh', help='VH sequence to score directly. \
+                              Leave empty if running directly a csv file.', type=str,
+                              default='no_seq.')
+    
+    score_parser.add_argument('-vl', '--vl', help='VL sequence to score directly. \
+                              Leave empty if running directly a csv file.', type=str,
+                              default='no_seq.')
+    
+    score_parser.add_argument('-cid', '--col_id', help='Name of the ID column of the csv file. \
+                              Leave empty if running directly a sequence without a csv file.', type=str,
+                              default='ID')
+    
+    score_parser.add_argument('-cvh', '--col_vh', help='Name of the vh column of the csv file. \
+                              Leave empty if running directly a sequence without a csv file.', type=str,
+                              default='vh_seq')
+    
+    score_parser.add_argument('-cvl', '--col_vl', help='Name of the vl column of the csv file. \
+                              Leave empty if running directly a sequence without a csv file.', type=str,
+                              default='vl_seq')
+
+    score_parser.add_argument('-odir', '--output_directory', help='Filepath of the folder where all files are saved', type=str,
+                              default='abnativ_scoring')
+
+    score_parser.add_argument('-oid', '--output_id', help='Prefix of all the saved filenames (e.g., name sequence)', type=str,
+                              default='antibody_vh')
+
+    score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
+                              This step can takes a lot of time if the number of sequences is huge.', action="store_true")
+    
+    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
+
+    score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
+
+    score_parser.set_defaults(func=lambda args: paired_scoring.run(args))
 
     # VHH HUMANISATION
     hum_vhh_parser = subparser.add_parser("hum_vhh", description="Use AbNatiV to humanise nanobody sequences by combining AbNatiV VH and VHH assessments (dual-control stategy).",

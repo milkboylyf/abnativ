@@ -15,6 +15,10 @@ https://www.nature.com/articles/s42256-023-00778-3
 
 ## Presentation
 
+> UPDATES (July 25):\
+   &emsp;&emsp; 1. AbNatiV2 unpaired and paired models are now available,\
+   &emsp;&emsp; 2. AbNatiV is now compatible with python 3.12.\
+
 AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies,
 i.e., their likelihood of belonging to the distribution
 of immune-system derived human antibodies or camelid nanobodies,
@@ -36,7 +40,14 @@ and a residue-level nativeness profile for a given input sequence.
    &emsp;&emsp; 3. `VLambda`: human immune-system derived lambda light chains,\
    &emsp;&emsp; 4. `VHH`: camelid immune-system derived single-domain antibody sequences.
 
-* AbNatiV can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL):\
+* To use AbNatiV2 (unpaired), employ:\
+   &emsp;&emsp; 1. `VH2`,\
+   &emsp;&emsp; 2. `VL2`,\
+   &emsp;&emsp; 3. `VHH2`.
+
+* To use AbNatiV2 (paired), employ the new in-built function <abnativ_scoring_paired>.
+
+* AbNatiV can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL), version 1 only available:\
   &emsp;&emsp; 1. <strong>nanobodies</strong>: it employs a dual-control strategy aiming to increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
   &emsp;&emsp; 2. <strong>paired VH/VL</strong>: it directly increases the VH-humanness and VL-humanneess of both sequences.
 
@@ -102,7 +113,7 @@ abnativ update
 
 ## AbNatiV command-line interface
 
-### 1 - Antibody nativeness scoring
+### 1.1 - Antibody nativeness scoring (unpaired)
 
 To score input antibody sequences, use the `abnativ score` command line. You can plot nativeness profiles using the `-plot` option.
 
@@ -171,8 +182,93 @@ Additionally, AbNatiV nativeness scoring can be used directly via its in-built f
 ```bash
 from abnativ.model.scoring_functions import abnativ_scoring
 
-abnativ_scores_df = abnativ_scoring(model_type='VH',seq_records=seq_records, batch_size=128,
+abnativ_scores_df, abnativ_profiles_df  = abnativ_scoring(model_type='VH',seq_records=seq_records, batch_size=128,
                                     mean_score_only=False, do_align=True, is_VHH=False, output_dir='test', 
+                                    output_id='test_vh', run_parall_al=4)
+```
+
+
+### 1.2 - Antibody nativeness scoring (paired)
+
+To score input antibody sequences, use the `abnativ paired_score` command line. You can plot nativeness profiles using the `-plot` option.
+
+In addition to a hummanness paired score, the model gives a paired likelihood score (probability that the heavy and light chains form a compatible pair).
+
+NB: Input antibody sequences need to be aligned to be processed by AbNatiV (AHo scheme). AbNatiV can directly align them with the option `-align`. If working with nanobodies, precise `-isVHH`, it considers the VHH seed for the alignment. `-align` and `-plot` will slow down the scoring.
+
+<details>
+    <summary>See <strong>abnativ paired_score</strong> command line description</summary>
+
+```
+abnativ paired_score [-h] [-nat NATIVENESS_TYPE] [-mean] [-i INPUT_FILEPATH_CSV] [-vh VH] [-vl VL]
+                            [-cid COL_ID] [-cvh COL_VH] [-cvl COL_VL] [-odir OUTPUT_DIRECTORY]
+                            [-oid OUTPUT_ID] [-align] [-ncpu NCPU] [-plot]
+
+Use the paired AbNatiV2 model to score a set of input antibody sequences
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -nat NATIVENESS_TYPE, --nativeness_type NATIVENESS_TYPE
+                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH,
+                        otherwise add directly the path to your own AbNatiV trained checkpoint .ckpt
+                        (default: VH)
+  -mean, --mean_score_only
+                        Generate only a file with a score per sequence. If not, generate a second file
+                        with a nativeness score per positin with a probability score for each aa at each
+                        position. (default: False)
+  -i INPUT_FILEPATH_CSV, --input_filepath_csv INPUT_FILEPATH_CSV
+                        Filepath to the csv file .csv to score sequences. Leave empty if running directly
+                        a sequence without a csv file. (default: to_score.fa)
+  -vh VH, --vh VH       VH sequence to score directly. Leave empty if running directly a csv file.
+                        (default: no_seq.)
+  -vl VL, --vl VL       VL sequence to score directly. Leave empty if running directly a csv file.
+                        (default: no_seq.)
+  -cid COL_ID, --col_id COL_ID
+                        Name of the ID column of the csv file. Leave empty if running directly a sequence
+                        without a csv file. (default: ID)
+  -cvh COL_VH, --col_vh COL_VH
+                        Name of the vh column of the csv file. Leave empty if running directly a sequence
+                        without a csv file. (default: vh_seq)
+  -cvl COL_VL, --col_vl COL_VL
+                        Name of the vl column of the csv file. Leave empty if running directly a sequence
+                        without a csv file. (default: vl_seq)
+  -odir OUTPUT_DIRECTORY, --output_directory OUTPUT_DIRECTORY
+                        Filepath of the folder where all files are saved (default: abnativ_scoring)
+  -oid OUTPUT_ID, --output_id OUTPUT_ID
+                        Prefix of all the saved filenames (e.g., name sequence) (default: antibody_vh)
+  -align, --do_align    Do the alignment and the cleaning of the given sequences before scoring. This step
+                        can takes a lot of time if the number of sequences is huge. (default: False)
+  -ncpu NCPU, --ncpu NCPU
+                        If ncpu>1 will parallelise the algnment process (default: 1)
+  -plot, --is_plotting_profiles
+                        Plot profile for every input sequence and save them in
+                        {output_directory}/{output_id}_profiles. (default: False)
+```
+</details>
+
+
+\
+Testing files are presented in `/test`, with examples of output files.
+
+Examples of `abnativ paired_score` usage:
+
+```bash
+# Align and Compute the AbNatiV VH-humanness scores (sequence and residue levels) for a set of sequences in a fasta file
+# In directory test/test_paired_scoring are saved test_paired_abnativ_seq_scores.csv and test_paired_abnativ_res_scores.csv
+# Profile figures are saved in test/test_vh_profiles for each sequence
+abnativ paired_score -i test/4_paired_sequences.csv -cid 'ID' -cvh 'vh_seq' -cvl 'vl_seq' -odir test/test_paired_scoring2 -oid test_paired -align -ncpu 4
+
+# For a VH/VL sequence
+abnativ paired_score -vh QVQLKESGPGLVAPSQSLSITCTVSGFSVTNYGVHWVRQPPGKGLEWLGVIWAGGITNYNSAFMSRLSISKDNSKSQVFLKMNSLQIDDTAMYYCASRGGHYGYALDYWGQGTSVTVSS -vl SIVMTQTPKFLLVSAGDRVTITCKASQSVSNDVTWYQQKAGQSPKLLIYSASNRYSGVPDRFTGSGYGTAFTFTISTVQAEDLAVYFCQQDYSSFGGGTKLEIK -odir test/test_paired_scoring2 -oid test_paired_single -align -plot
+```
+
+Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. It takes as inputs a list of SeqRecords (seq_records, see BioPython). For instance:
+
+```bash
+from abnativ.model.scoring_functions import abnativ_scoring_paired
+
+abnativ_p_scores_df, abnativ_p_profiles_df  = abnativ_paired_scoring(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str='vh_seq', col_vl:str='vl_seq', batch_size=128,
+                                    mean_score_only=False, do_align=True, output_dir='test', 
                                     output_id='test_vh', run_parall_al=4)
 ```
 
