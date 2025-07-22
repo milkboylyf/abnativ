@@ -40,9 +40,9 @@ and a residue-level nativeness profile for a given input sequence.
    &emsp;&emsp; 3. `VLambda`: human immune-system derived lambda light chains,\
    &emsp;&emsp; 4. `VHH`: camelid immune-system derived single-domain antibody sequences.
 
-* To use AbNatiV2 (unpaired), employ: `VH2`, `VL2`, and `VHH2`.
+* To use AbNatiV2 (<strong><ins>unpaired</ins></strong>), employ: `VH2`, `VL2`, and `VHH2`.
 
-* To use AbNatiV2 (paired), employ the new in-built function `abnativ_scoring_paired`.
+* To use AbNatiV2 (<strong><ins>paired</ins></strong>), employ the new in-built function `abnativ_scoring_paired`.
 
 * AbNatiV can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL), version 1 only available:\
   &emsp;&emsp; 1. <strong>nanobodies</strong>: it employs a dual-control strategy aiming to increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
