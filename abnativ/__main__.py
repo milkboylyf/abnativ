@@ -124,14 +124,6 @@ def main():
     score_parser = subparser.add_parser("paired_score", description="Use the paired AbNatiV2 model to score a set of input antibody sequences",
                                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    score_parser.add_argument('-nat', '--nativeness_type', help='To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH, \
-                              otherwise add directly the path to your own AbNatiV trained checkpoint .ckpt', type=str,
-                                default='VH')
-
-    score_parser.add_argument('-mean', '--mean_score_only', help='Generate only a file with a score per sequence. \
-                              If not, generate a second file with a nativeness score per positin with a probability score \
-                              for each aa at each position.', action="store_true")
-
     score_parser.add_argument('-i', '--input_filepath_csv', help='Filepath to the csv file .csv to score sequences. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='to_score.fa')
@@ -155,6 +147,10 @@ def main():
     score_parser.add_argument('-cvl', '--col_vl', help='Name of the vl column of the csv file. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='vl_seq')
+    
+    score_parser.add_argument('-mean', '--mean_score_only', help='Generate only a file with a score per sequence. \
+                              If not, generate a second file with a nativeness score per positin with a probability score \
+                              for each aa at each position.', action="store_true")
 
     score_parser.add_argument('-odir', '--output_directory', help='Filepath of the folder where all files are saved', type=str,
                               default='abnativ_scoring')

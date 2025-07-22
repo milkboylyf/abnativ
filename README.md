@@ -205,14 +205,6 @@ Use the paired AbNatiV2 model to score a set of input antibody sequences
 
 optional arguments:
   -h, --help            show this help message and exit
-  -nat NATIVENESS_TYPE, --nativeness_type NATIVENESS_TYPE
-                        To load the AbNatiV default trained models type VH, VKappa, VLambda, or VHH,
-                        otherwise add directly the path to your own AbNatiV trained checkpoint .ckpt
-                        (default: VH)
-  -mean, --mean_score_only
-                        Generate only a file with a score per sequence. If not, generate a second file
-                        with a nativeness score per positin with a probability score for each aa at each
-                        position. (default: False)
   -i INPUT_FILEPATH_CSV, --input_filepath_csv INPUT_FILEPATH_CSV
                         Filepath to the csv file .csv to score sequences. Leave empty if running directly
                         a sequence without a csv file. (default: to_score.fa)
@@ -229,6 +221,10 @@ optional arguments:
   -cvl COL_VL, --col_vl COL_VL
                         Name of the vl column of the csv file. Leave empty if running directly a sequence
                         without a csv file. (default: vl_seq)
+  -mean, --mean_score_only
+                        Generate only a file with a score per sequence. If not, generate a second file
+                        with a nativeness score per positin with a probability score for each aa at each
+                        position. (default: False)
   -odir OUTPUT_DIRECTORY, --output_directory OUTPUT_DIRECTORY
                         Filepath of the folder where all files are saved (default: abnativ_scoring)
   -oid OUTPUT_ID, --output_id OUTPUT_ID
