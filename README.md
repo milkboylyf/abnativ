@@ -15,7 +15,7 @@ https://www.nature.com/articles/s42256-023-00778-3
 
 ## Presentation
 
-> UPDATES (July 25):\
+> <strong>UPDATES (July 25)</strong>:\
    &emsp;&emsp; 1. AbNatiV2 unpaired and paired models are now available,\
    &emsp;&emsp; 2. It is now compatible with python 3.12.
 
