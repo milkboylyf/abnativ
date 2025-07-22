@@ -149,61 +149,6 @@ def get_abnativ_nativeness_scores(output_abnativ: dict, portion_indices: list, m
     return list(rescaled_scores)
 
 
-# def get_abnativ_nativeness_scores_mse(output_abnativ: dict, portion_indices: list, 
-#                                       model_type: str, output_data_to_compute_one:str='mse_pposi') -> list:
-#     '''
-#     Give the AbNatiV nativeness scores for given positions (could be full) of the outputs of the
-#     AbNatiV model.
-
-#     Parameters
-#     ----------
-#         - output_abnativ : dict
-#             Output dict of sequences evaluated by AbNatiV
-#             i.e. {'fp':'/my/path/to/the/dataset.txt', 'recon_error_pbe': [0.2,0.3,0.4]}
-#         - portion_indices : list
-#             Position indices to score
-#             e.g., range(1,150) for the all sequence / range(27,43) for the CDR-1 (AHo numbering)
-#         - model_type : str
-#             VH, VHH, VKappa, VLambda
-#         - output_data_to_compute_one: str
-#             Should be 'mse_pposi' for individual models, if paired can be 'mse_pposi_h and 'mse_pposi_l'
-
-#     Returns
-#     ----------
-#         - a list of the rescaled AbNatiV nativenees scores
-#     '''
- 
-#     humanness_scores = list()
-#     best_thresholds = {'VH': 0.988047, 'VKappa': 0.992496, 'VLambda': 0.985580, 'VHH': 0.990973,
-#                        'VH2': 0.992031, 'VL2': 0.995105, 'VHH2': 0.991318,
-#                        'VPaired2': 0.991023, 'VPairedH2': 0.991736, 'VPairedL2': 0.992662}
-    
-#     #20th {'VH2':0.991376, 'VL2':0.992569}
-#     #34th / 26th {'VH2':0.991845, 'VL2':0.993050}
-#     #35th / 30th {'VH2':0.992031, 'VL2':0.994504}
-#     #36th / 29th {'VH2':0.992130, 'VL2':0.994360}
-#     #32th / 28th {'VH2':0.991681, 'VL2':0.993954}
-#     #30th / 26th {'VH2':0.991934, 'VL2':0.994081}
-#     #40th / 34th {'VH2':0.991811, 'VL2':0.994990}
-#     #40th / 35th {'VH2':0.991811, 'VL2':0.995105}
-
-#     # Convert AHo-position into list index
-#     portion_indices = np.array(portion_indices) - 1
-
-#     # Score
-#     for k, profile in enumerate(output_abnativ[output_data_to_compute_one]):
-#         score = norm_by_length_no_gap(profile[portion_indices].cpu().detach().numpy(),
-#                                       output_abnativ['inputs'][k][portion_indices].cpu().detach().numpy())
-#         humanness_scores.append(math.exp(-score))
-
-#     if model_type not in best_thresholds.keys(): # If scoring your own model
-#         rescaled_scores = humanness_scores
-
-#     else:
-#         rescaled_scores = linear_rescaling(humanness_scores, 0.8, best_thresholds[model_type])
-
-#     return list(rescaled_scores)
-
 
 def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, mean_score_only: bool=True,
                     do_align: bool=True, is_VHH: bool=False, is_plotting_profiles: bool=False,
@@ -351,30 +296,6 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
         scored_data_dict_mean[f'AbNatiV FR-{name_type} Score'].extend(fr_scores)
 
         # Residue-level scores
-        # if not mean_score_only:
-        #     for k, input in enumerate(output_abnativ['inputs']):
-        #         input = input.cpu()
-        #         seq_id = list_ids[count*batch_size + k]
-        #         res_scores, full_seq = list(), list()
-        #         for i, res in enumerate(input):
-        #             scored_data_dict_profile['seq_id'].extend([seq_id])
-        #             scored_data_dict_profile['AHo position'].extend([i+1])
-        #             scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
-        #             score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
-        #             scored_data_dict_profile[f'AbNatiV {name_type} Residue Score'].extend([score])
-        #             res_scores.append(score)
-        #             full_seq.append(alphabet[np.argmax(res)])
-        #             for n, alpha in enumerate(alphabet):
-        #                 scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
-        #         if is_plotting_profiles:
-        #             dir_save = os.path.join(output_dir, f'{output_id}_profiles')
-        #             if not os.path.exists(dir_save):
-        #                 os.makedirs(dir_save)
-        #             # Plotting
-        #             clean_seq_id = seq_id.replace('/','_')
-        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
-        #             plot_abnativ_profile(res_scores, full_seq, seq_id, name_type, fig_save_fp)
-
         if not mean_score_only:
             batch_inputs = output_abnativ['inputs'].cpu().numpy()  # Move tensor to NumPy array
             batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
@@ -411,7 +332,6 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                     clean_seq_id = seq_id.replace('/', '_')
                     fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_profile.png')
                     plot_abnativ_profile(batch_errors[k], aa_chars[k], seq_id, name_type, fig_save_fp)
-
 
     df_mean = pd.DataFrame.from_dict(scored_data_dict_mean)
     df_profile = pd.DataFrame.from_dict(scored_data_dict_profile)
@@ -605,32 +525,6 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         scored_data_dict_mean[f'AbNatiV FR-Light Score'].extend(l_fr_scores)
 
         # Residue-level scores
-        # if not mean_score_only:
-        #     for k, input in enumerate(output_abnativ['inputs']):
-        #         input = input.cpu()
-        #         seq_id = df_pairs_al[col_id_al][count*batch_size + k]
-        #         res_scores, full_seq = list(), list()
-        #         for i, res in enumerate(input):
-        #             scored_data_dict_profile['seq_id'].extend([seq_id])
-        #             scored_data_dict_profile['AHo position'].extend([i+1])
-        #             scored_data_dict_profile['aa'].extend([alphabet[np.argmax(res)]])
-        #             score = math.exp(-output_abnativ['recon_error_pposi'][k][i])
-        #             scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend([score])
-        #             res_scores.append(score)
-        #             full_seq.append(alphabet[np.argmax(res)])
-        #             for n, alpha in enumerate(alphabet):
-        #                 scored_data_dict_profile[alpha].extend([output_abnativ['x_recon'].cpu().detach().numpy()[k][i][n]])
-        #         if is_plotting_profiles:
-        #             dir_save = os.path.join(output_dir, f'{output_id}_profiles')
-        #             if not os.path.exists(dir_save):
-        #                 os.makedirs(dir_save)
-        #             # Plotting
-        #             clean_seq_id = seq_id.replace('/','_')
-        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_heavy_profile.png')
-        #             plot_abnativ_profile(res_scores[:149], full_seq[:149], seq_id, 'H-VPaired2', fig_save_fp)
-        #             fig_save_fp = os.path.join(dir_save, f'{clean_seq_id}_abnativ_paired_light_profile.png')
-        #             plot_abnativ_profile(res_scores[149:], full_seq[149:], seq_id, 'L-VPaired2', fig_save_fp)
-
         if not mean_score_only:
             # Move tensors to NumPy in one step
             batch_inputs = output_abnativ['inputs'].cpu().numpy()
