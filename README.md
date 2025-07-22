@@ -52,23 +52,6 @@ and a residue-level nativeness profile for a given input sequence.
 
 ## Setup AbNatiV
 
-### Automatic conda environment creation (recommended)
-
-The following will create a new conda environment will all of the required packages installed. This option is best for use when AbNatiV is going to be used in a standalone fashion.
-
-```bash
-git clone https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ.git
-cd abnativ
-
-# This will automatically create the conda environment and install AbNatiV
-./setup_env.sh
-```
-
-If a more complex environment is required, manual installation should be preferred as the automation script may lead to some issues.
-
-
-### Installation 
-
 > **Compatible with python 3.12 (>=3.8)**
 
 We recommend running NanoMelt on a `GPU` for optimal performance.
