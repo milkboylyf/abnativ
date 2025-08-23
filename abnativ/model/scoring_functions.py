@@ -3,6 +3,8 @@
 # Scoring functions for the AbNatiV model.
 #
 # ============================================================================
+import os
+os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"   # allow CPU fallback for missing MPS ops
 
 from .abnativ2_unpaired import AbNatiV_Model as AbNatiV2_Model
 from .abnativ2_paired import AbNatiV_Paired_Model
@@ -22,7 +24,6 @@ from tqdm import tqdm
 import math
 import numpy as np
 import pandas as pd
-import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
@@ -200,6 +201,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
     # Set the device
     if torch.cuda.is_available():
         device_type = 'cuda'
+    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        device_type = 'mps'
     else:
         device_type = 'cpu'
 
@@ -402,6 +405,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
     # Set the device
     if torch.cuda.is_available():
         device_type = 'cuda'
+    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        device_type = 'mps'
     else:
         device_type = 'cpu'
 
