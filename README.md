@@ -85,8 +85,8 @@ conda install -c bioconda anarci
 Hmmer and ANARCI need to be installed manually. The easiest way to do this is to use `brew` for `hmmer` and manually installing from github for `ANACRI`. It is also possible to manually install `hmmer` from source if needed. If `hmmer` is already installed, ensure that the `hmmer` binary directory is in `PATH` so that the build tools can find it.
 
 ```bash
-brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
-
+#No longer true: brew install hmmer # Hmmer is not availible on conda for arm64 - use brew instead
+conda install -c conda-forge hmmer
 conda install -c conda-forge pdbfixer
 conda install -c conda-forge biopython">=1.79.0,<1.80.0" -y
 git clone https://github.com/oxpig/ANARCI.git
