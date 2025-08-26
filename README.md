@@ -79,6 +79,7 @@ cd ..
 **Step 3. Install AbNatiV**
 ```bash
 # Install from repository
+# For Apple Silicon (arm64) M1 you might have to be careful in the numpy version and put "numpy<2" in the environment.yml file
 git clone https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ.git
 cd abnativ
 pip install .
