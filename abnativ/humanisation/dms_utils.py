@@ -116,6 +116,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     mean_profile_pposi = list()
     saved_mut_profiles_at_posi = list()
     no_gap_idx = get_no_gap_idx(al_wt_seq)
+    print(len(dms_vh_seq_abnativ_df))
     print(len(dms_vh_profile_abnativ_df))
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
