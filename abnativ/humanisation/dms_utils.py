@@ -116,29 +116,79 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     mean_profile_pposi = list()
     saved_mut_profiles_at_posi = list()
     no_gap_idx = get_no_gap_idx(al_wt_seq)
-    print(len(dms_vh_seq_abnativ_df))
-    print(len(dms_vh_profile_abnativ_df))
-    #Iterate other mutants not optimal but do the trick
-    for aho_posi in range(1,len(al_wt_seq)+1):
-        id = aho_posi - 1
 
-        for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
-            split = uniq_id.split('_')
-            posi_being_mutated = int(split[-2])
-            if posi_being_mutated == id:
-                vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
-                if len(vh_mut_profile) > 150:
-                    print(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id])
-                saved_mut_profiles_at_posi.append(vh_mut_profile)
-                print(uniq_id)
-                print(len(vh_mut_profile))
+    # #Iterate other mutants not optimal but do the trick
+    # for aho_posi in range(1,len(al_wt_seq)+1):
+    #     id = aho_posi - 1
 
-        #Saving for each posi a mean of the profiles when being deeply mutated
-        mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
-        #Reset the saved profiles for next position
-        saved_mut_profiles_at_posi = list([vh_mut_profile])
+    #     for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
+    #         split = uniq_id.split('_')
+    #         posi_being_mutated = int(split[-2])
+    #         if posi_being_mutated == id:
+    #             vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
+    #             if len(vh_mut_profile) > 150:
+    #                 print(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id])
+    #             saved_mut_profiles_at_posi.append(vh_mut_profile)
+    #             print(uniq_id)
+    #             print(len(vh_mut_profile))
 
-    
+    #     #Saving for each posi a mean of the profiles when being deeply mutated
+    #     mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
+    #     #Reset the saved profiles for next position
+    #     saved_mut_profiles_at_posi = list([vh_mut_profile])
+
+
+    col = f"AbNatiV {nat} Residue Score"
+
+    # 1) Pre-aggregate the profile table: one row per seq_id with a list of scores
+    prof = (
+        dms_vh_profile_abnativ_df
+        .groupby('seq_id', sort=False)[col]
+        .apply(list)
+        .reset_index()
+        .rename(columns={col: 'profile'})
+    )
+    prof['length'] = prof['profile'].str.len()
+
+    # 2) Print any seqs with profile length > 150 (same effect as your inner if)
+    for sid in prof.loc[prof['length'].gt(150), 'seq_id']:
+        print(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == sid])
+
+    # 3) Extract the (0-based) mutated position from seq_id once, then join to profiles
+    mut_pos = (
+        dms_vh_seq_abnativ_df[['seq_id']].drop_duplicates()
+        .assign(mut_pos=dms_vh_seq_abnativ_df['seq_id']
+                .str.rsplit('_', n=2).str[-2].astype(int))
+    )
+    pp = mut_pos.merge(prof, on='seq_id', how='inner')
+
+    # 4) For each (pos, seq_id) print seq_id and profile length (to match your prints)
+    for row in pp[['mut_pos', 'seq_id', 'length']].itertuples(index=False):
+        print(row.seq_id)
+        print(int(row.length))
+
+    # 5) Build: pos -> list of np arrays (profiles)
+    pos2profiles = (
+        pp.groupby('mut_pos', sort=False)['profile']
+        .apply(lambda L: [np.asarray(x, dtype=float) for x in L])
+        .to_dict()
+    )
+
+    # 6) Mean profile per position.
+    # Your original code "reset" kept the *last* profile as a seed;
+    # we mimic that by using a fallback when a position has 0 matches.
+    fallback = np.asarray(prof['profile'].iloc[-1], dtype=float)
+
+    mean_profile_pposi = []
+    for pos in range(len(al_wt_seq)):          # pos is 0-based (id)
+        stack = pos2profiles.get(pos)
+        if not stack:
+            stack = [fallback]                  # replicate your "seed with last" behavior
+        # (optional) sanity check they’re same length:
+        # assert len({a.shape for a in stack}) == 1
+        mean_profile_pposi.append(np.mean(np.vstack(stack), axis=0))
+
+        
 
     
     wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
