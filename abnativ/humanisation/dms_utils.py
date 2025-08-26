@@ -122,11 +122,12 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
         id = aho_posi - 1
 
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
-            
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
+                if len(vh_mut_profile) > 150:
+                    print(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id])
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
                 print(uniq_id)
                 print(len(vh_mut_profile))
