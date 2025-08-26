@@ -106,7 +106,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     
     #Scoring all mutations of the DMS
     seq_records =  list(SeqIO.parse(fp_mut_sata, 'fasta'))
-    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
+    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=800, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
 
     #Remove DMS files
     os.remove(fp_mut_sata)
