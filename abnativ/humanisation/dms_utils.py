@@ -106,7 +106,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     
     #Scoring all mutations of the DMS
     seq_records =  list(SeqIO.parse(fp_mut_sata, 'fasta'))
-    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=800, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
+    dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
 
     #Remove DMS files
     os.remove(fp_mut_sata)
@@ -117,11 +117,6 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     saved_mut_profiles_at_posi = list()
     no_gap_idx = get_no_gap_idx(al_wt_seq)
 
-    print(dms_vh_seq_abnativ_df['seq_id'])
-    print(len(dms_vh_seq_abnativ_df['seq_id']))
-    print(len(set(dms_vh_seq_abnativ_df['seq_id'])))
-    print(len(dms_vh_profile_abnativ_df))
-    print(len(set(dms_vh_profile_abnativ_df['seq_id'])))
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
         id = aho_posi - 1
@@ -131,11 +126,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
-                if len(vh_mut_profile) > 150:
-                    print(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id])
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
-                print(uniq_id)
-                print(len(vh_mut_profile))
 
         #Saving for each posi a mean of the profiles when being deeply mutated
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
