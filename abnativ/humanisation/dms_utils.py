@@ -96,7 +96,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
 
     #Score WT
     seq_records = [SeqRecord(Seq(seq), id='single_seq')]
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=1,mean_score_only=False, 
+    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, batch_size=1, mean_score_only=False, 
                                                                     do_align=True, is_VHH=is_VHH, verbose=False)
     wt_vh_bnativ_profile = wt_vh_profile_abnativ_df[f'AbNatiV {nat} Residue Score'].to_list()
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
@@ -127,6 +127,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
             if posi_being_mutated == id:
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
+                print(len(vh_mut_profile))
 
         #Saving for each posi a mean of the profiles when being deeply mutated
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
