@@ -120,6 +120,8 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     print(dms_vh_seq_abnativ_df['seq_id'])
     print(len(dms_vh_seq_abnativ_df['seq_id']))
     print(len(set(dms_vh_seq_abnativ_df['seq_id'])))
+    print(len(dms_vh_profile_abnativ_df))
+    print(len(set(dms_vh_profile_abnativ_df['seq_id'])))
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
         id = aho_posi - 1
