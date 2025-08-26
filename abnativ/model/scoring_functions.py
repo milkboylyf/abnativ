@@ -282,6 +282,7 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
     scored_data_dict_profile = defaultdict(list)
 
     ## MODEL EVALUATION ##
+    seen = 0  
     for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
         batch = move_to_device(batch, device)
         output_abnativ = loaded_model(batch)
@@ -308,7 +309,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
             batch_size, seq_len, _ = batch_recon.shape  # Get batch size and sequence length
 
-            seq_ids = list_ids[count * batch_size : count * batch_size + batch_size]  # Slice corresponding seq_ids
+            seq_ids = list_ids[seen : seen + batch_size]  # Slice corresponding seq_ids
+            seen += batch_size
 
             # Get max indices for amino acids
             aa_indices = np.argmax(batch_inputs, axis=2)  # Shape: (batch_size, seq_len)
