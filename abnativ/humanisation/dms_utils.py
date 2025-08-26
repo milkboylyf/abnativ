@@ -122,6 +122,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
         id = aho_posi - 1
 
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
+            print(uniq_id)
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
