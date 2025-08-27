@@ -523,7 +523,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
 
 
 def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_VHH: str, 
-                                forbidden_mut: list, is_brute: bool, nat_vhh: str = 'VHH') -> dict:
+                                forbidden_mut: list, nat_vhh: str = 'VHH') -> dict:
     '''Returns a dict with keys will be AHo numbers, values will be allowed substitutions 
     according to the PSSM criteria (i.e., log>=0 and low_freq_cutoof) in both human V nat_to_hum and VHH (if is_VHH and is_brute)
     
@@ -603,7 +603,6 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
 
-
     # keys will be AHo numbers, values will be allowed substitutions according to the PSSM criteria we have
     pssm_allowed_substitutions_at_position = {} 
     
@@ -611,7 +610,7 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         j=AHo-1 # switch to index
         hum_allowed = alphabet_pssm[np.where( (hum_log2_pssm[:,j] > 0)  & (hum_pssm[:,j] > low_frequency_cutoff))[0]]
 
-        if is_brute and is_VHH:
+        if is_VHH:
             VHH_allowed = alphabet_pssm[np.where( (VHH_log2_pssm[:,j] > 0) & (VHH_pssm[:,j] > low_frequency_cutoff) )[0]]
             pssm_allowed_substitutions_at_position[AHo] = [aa for aa in hum_allowed if aa in VHH_allowed and aa not in forbidden_mut]
         else: 
@@ -886,13 +885,30 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     else:
         nat_pssm = nat_to_hum
 
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, is_brute=False, nat_vhh=nat_vhh)
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, nat_vhh=nat_vhh)
 
-    # Check positions with AbNatiV-VH scores  
+    # Check positions with AbNatiV scores  
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
         posi = aho_posi-1
-        if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+
+        if is_VHH:
+            # VH and VHH low nativeness scores
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score \
+                or wt_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+                continue
+
+        else:
+            # Vnat only low nativeness score
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+                continue
+
+        # Add PSSM liability (in framework only)
+        if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices and al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
             to_mutate_aho_positions.append(aho_posi)
             to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
 
@@ -1021,8 +1037,8 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     elif len(VL)>0:
         nat_pssm_l = 'VLambda2'
 
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, 'VH2', False, forbidden_mut, is_brute=False)
-    pssm_allowed_substitutions_per_aho_position_l = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm_l, False, forbidden_mut, is_brute=False)
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, 'VH2', False, forbidden_mut)
+    pssm_allowed_substitutions_per_aho_position_l = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm_l, False, forbidden_mut)
 
     for key in pssm_allowed_substitutions_per_aho_position_l:
         pssm_allowed_substitutions_per_aho_position[int(key)+149] = pssm_allowed_substitutions_per_aho_position_l[key]
@@ -1375,7 +1391,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     # Get allowed mutations at every AHo number
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
-    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, is_brute=True, nat_vhh=nat_vhh)
+    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, nat_vhh=nat_vhh)
 
     # Score WT
     seq_records = [SeqRecord(Seq(wt_seq), id=name_seq)]
