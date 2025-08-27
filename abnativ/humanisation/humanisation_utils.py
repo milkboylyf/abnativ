@@ -381,7 +381,7 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
         print(f'\nComputing the averaged RASA over {nb_averaging_rasa} iterations with Immunebuilder2')
         for i in tqdm(range(nb_averaging_rasa)):
             if is_VHH:
-                aho_pdb_file, ch_id, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', 
+                aho_pdb_file, ch_id_vh, _, _, _, _ = predict_struct_vhh(seq.replace('-',''), name_seq + '_abnativ_wt', 
                                                                         pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
             else:
                 if 'H' in nat: vh, vl = seq, other_seq
