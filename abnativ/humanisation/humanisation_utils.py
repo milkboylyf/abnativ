@@ -874,14 +874,14 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
     
-    if '2' in nat_to_hum:
+    if 'VL2' in nat_to_hum:
         VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=False, verbose=False)
-        if len(VH)>0:
-            nat_pssm = 'VH2'
-        elif len(VK)>0:
-            nat_pssm = 'VKappa2'
+        if len(VK)>0:
+            nat_pssm = nat_to_hum.replace('VL2','VKappa2')
         elif len(VL)>0:
-            nat_pssm = 'VLambda2'
+            nat_pssm = nat_to_hum.replace('VL2','VLambda2')
+        else:
+            raise ValueError('Asked to humanise a VL but it is not recognised as a VL when trying to assign chain type.')
     else:
         nat_pssm = nat_to_hum
 
