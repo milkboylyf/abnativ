@@ -1512,6 +1512,9 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
             for aho_posi in range(1,150):
                 intersect_pssm_allowed_substitutions_at_position[aho_posi] = list(set(pssm_allowed_substitutions_at_position[aho_posi]) & set(vhh_pssm_allowed_substitutions_at_position[aho_posi]))
                 union_pssm_allowed_substitutions_at_position[aho_posi] = list(set(pssm_allowed_substitutions_at_position[aho_posi]) | set(vhh_pssm_allowed_substitutions_at_position[aho_posi]))
+                
+            print('intersect ', intersect_pssm_allowed_substitutions_at_position)
+            print('union ', union_pssm_allowed_substitutions_at_position)
 
         if is_VHH: 
             if df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score or df_vhh_abnativ_profile[f'AbNatiV {nat_vhh} Residue Score'][j] < threshold_abnativ_score:
