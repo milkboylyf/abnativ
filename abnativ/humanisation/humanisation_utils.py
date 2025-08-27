@@ -1788,7 +1788,7 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
     axs[id_subplot].set_xlim(-1, len(seq_wt))
 
     leg = axs[id_subplot].legend()
-    for legobj in leg.legendHandles:
+    for legobj in getattr(leg, "legend_handles", getattr(leg, "legendHandles", [])):
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + name_seq.replace('_','~') + '}$'
     axs[id_subplot].legend(loc='lower left', title=title_legend, frameon=True,  edgecolor = 'w', 
