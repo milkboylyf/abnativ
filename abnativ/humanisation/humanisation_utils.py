@@ -525,7 +525,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
 def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_VHH: str, 
                                 forbidden_mut: list, nat_vhh: str = 'VHH') -> dict:
     '''Returns a dict with keys will be AHo numbers, values will be allowed substitutions 
-    according to the PSSM criteria (i.e., log>=0 and low_freq_cutoof) in both human V nat_to_hum and VHH (if is_VHH and is_brute)
+    according to the PSSM criteria (i.e., log>=0 and low_freq_cutoof) in both human V nat_to_hum and VHH (if is_VHH)
     
     Parameters
     ----------
@@ -536,9 +536,6 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
             If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
         - forbidden_mut: list of strs
             All residues forbidden to mutate into
-        - is_brute: bool
-            If False, only consider VH-PSSM allowed 
-            If True, also consider VHH-PSSM allowed mutation which is more restrictive (smaller space sample)
         - nat_vhh: str
             VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
             
