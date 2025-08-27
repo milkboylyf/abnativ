@@ -388,6 +388,7 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
                 else: vl, vh = seq, other_seq
                 aho_pdb_file, ch_id_vh, ch_id_vl, _, _, _, _ = predict_struct_vh_vl(vh.replace('-',''), vl.replace('-',''), 
                                                                                     name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+            
             if 'H' in nat: ch_id = ch_id_vh
             else: ch_id = ch_id_vl
 
