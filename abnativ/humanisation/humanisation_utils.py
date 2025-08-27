@@ -522,8 +522,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
 
 
 
-def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_VHH: str, 
-                                forbidden_mut: list, nat_vhh: str = 'VHH') -> dict:
+def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, forbidden_mut: list) -> dict:
     '''Returns a dict with keys will be AHo numbers, values will be allowed substitutions 
     according to the PSSM criteria (i.e., log>=0 and low_freq_cutoof) in both human V nat_to_hum and VHH (if is_VHH)
     
@@ -591,12 +590,12 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         with open(os.path.join(pssms_dir, 'VH2_Rhesus_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
 
     # AbNatiV1
-    if is_VHH and nat_vhh == 'VHH': 
+    if nat_to_hum == 'VHH': 
         with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
 
     # AbNatiV2
-    elif is_VHH and nat_vhh == 'VHH2': 
+    elif nat_to_hum == 'VHH2': 
         with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
 
@@ -606,12 +605,7 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
     for AHo in range(1,150) :
         j=AHo-1 # switch to index
         hum_allowed = alphabet_pssm[np.where( (hum_log2_pssm[:,j] > 0)  & (hum_pssm[:,j] > low_frequency_cutoff))[0]]
-
-        if is_VHH:
-            VHH_allowed = alphabet_pssm[np.where( (VHH_log2_pssm[:,j] > 0) & (VHH_pssm[:,j] > low_frequency_cutoff) )[0]]
-            pssm_allowed_substitutions_at_position[AHo] = [aa for aa in hum_allowed if aa in VHH_allowed and aa not in forbidden_mut]
-        else: 
-            pssm_allowed_substitutions_at_position[AHo] = [aa for aa in hum_allowed if aa not in forbidden_mut]
+        pssm_allowed_substitutions_at_position[AHo] = [aa for aa in hum_allowed if aa not in forbidden_mut]
 
     return pssm_allowed_substitutions_at_position
 
@@ -882,11 +876,10 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
     else:
         nat_pssm = nat_to_hum
 
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, nat_vhh=nat_vhh)
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, forbidden_mut)
 
-    if is_VHH: #get individual pssms
-        vh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, False, forbidden_mut, nat_vhh=nat_vhh)
-        vhh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, False, forbidden_mut, nat_vhh=nat_vhh)
+    if is_VHH: #get VHH pssms
+        vhh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, forbidden_mut)
 
     # Check positions with AbNatiV scores  
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
@@ -911,7 +904,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
         # Add PSSM liability (in framework only)
         if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices:
             if is_VHH:
-                if (al_wt_seq[posi] not in vh_pssm_allowed_substitutions_per_aho_position[aho_posi] or al_wt_seq[posi] not in vhh_pssm_allowed_substitutions_per_aho_position[aho_posi]):
+                if (al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi] or al_wt_seq[posi] not in vhh_pssm_allowed_substitutions_per_aho_position[aho_posi]):
                     to_mutate_aho_positions.append(aho_posi)
                     to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
             elif al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
@@ -1397,13 +1390,12 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     # Get allowed mutations at every AHo number
     forbidden_mut += ['-']
     low_frequency_cutoff_pssm = 0.01
-    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, is_VHH, forbidden_mut, nat_vhh=nat_vhh)
+    pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, forbidden_mut)
     if is_VHH:
-        vh_pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, False, forbidden_mut, nat_vhh=nat_vhh)
-        vhh_pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, False, forbidden_mut, nat_vhh=nat_vhh)
-    else:
-        vh_pssm_allowed_substitutions_at_position, vhh_pssm_allowed_substitutions_at_position = None, None
-
+        vhh_pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, forbidden_mut)
+    else: 
+        vhh_pssm_allowed_substitutions_at_position = None
+    
     # Score WT
     seq_records = [SeqRecord(Seq(wt_seq), id=name_seq)]
     wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=1,mean_score_only=False, do_align=True, is_VHH=is_VHH, verbose=False)
@@ -1424,7 +1416,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     allowed_aho_positions = list(set(allowed_rasa_aho_positions) & set(allowed_user_aho_positions))
 
     # Look at all the mutants possible based on PSSM and abnativ liabilities (VH and VHH)
-    allowed_mutations_pposi = exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position, vh_pssm_allowed_substitutions_at_position, vhh_pssm_allowed_substitutions_at_position,
+    allowed_mutations_pposi = exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position, vhh_pssm_allowed_substitutions_at_position,
                                                                               al_wt_seq,
                                                                          nat_to_hum, is_VHH,
                                                                         wt_vh_profile_abnativ_df, wt_vhh_profile_abnativ_df, 
@@ -1455,7 +1447,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     return 
 
 def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position:dict, 
-                                                    vh_pssm_allowed_substitutions_at_position:dict, vhh_pssm_allowed_substitutions_at_position:dict,
+                                                    vhh_pssm_allowed_substitutions_at_position:dict,
                                                     al_wt_seq:str, nat_to_hum:str, is_VHH:bool, 
                                                df_vh_abnativ_profile: pd.DataFrame, df_vhh_abnativ_profile: pd.DataFrame, threshold_abnativ_score:float, 
                                                nat_vhh:str= 'VHH', allowed_aho_positions: list= fr_aho_indices, verbose: bool= True) -> list:
@@ -1471,8 +1463,6 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
         - pssm_allowed_substitutions_at_position: dict
             dict with keys will be AHo numbers, values will be allowed substitutions 
             according to the PSSM criteria
-        - vh_pssm_allowed_substitutions_at_position: dict
-            VH ONLY when is_VHH otherwise it's none and ignore.
         - vhh_pssm_allowed_substitutions_at_position: dict
             VHH ONLY when is_VHH otherwise it's none and ignore.
         - al_wt_seq: str
@@ -1517,31 +1507,48 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
         not_aho_posi += 1
         if AHo not in allowed_aho_positions: continue
         # potentially mutable because exposed and poor humanness/nativeness
+        if is_VHH:
+            intersect_pssm_allowed_substitutions_at_position, union_pssm_allowed_substitutions_at_position = dict(), dict()
+            for aho_posi in range(1,150):
+                intersect_pssm_allowed_substitutions_at_position[aho_posi] = list(set(pssm_allowed_substitutions_at_position[aho_posi]) & set(vhh_pssm_allowed_substitutions_at_position[aho_posi]))
+                union_pssm_allowed_substitutions_at_position[aho_posi] = list(set(pssm_allowed_substitutions_at_position[aho_posi]).union(set(vhh_pssm_allowed_substitutions_at_position[aho_posi])))
 
         if is_VHH: 
-            condition = (df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score or df_vhh_abnativ_profile[f'AbNatiV {nat_vhh} Residue Score'][j] < threshold_abnativ_score)
-        else: condition = df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score
+            if df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score or df_vhh_abnativ_profile[f'AbNatiV {nat_vhh} Residue Score'][j] < threshold_abnativ_score:
+                flagged_as_AbNativ_liability += [AHo]
+                # at least one pssm allowed mutation at this liability site
+                if len(intersect_pssm_allowed_substitutions_at_position[AHo])>0: 
+                    mutation_options[-1] += ''.join([ aa for aa in intersect_pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
+                    combinatorial_space_size*=len(mutation_options[-1])
+                else :
+                    liabilities_skipped_no_pssm_options += [AHo]
+            # not a CDR position, where WT residue is not among pssm-allowed
+            elif len(union_pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
+                if al_wt_seq[j] not in union_pssm_allowed_substitutions_at_position[AHo]:
+                    if len(intersect_pssm_allowed_substitutions_at_position[AHo])>0: 
+                        mutation_options[-1] += ''.join([ aa for aa in intersect_pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
+                        combinatorial_space_size*=len(mutation_options[-1])
+                    else :
+                        liabilities_skipped_no_pssm_options += [AHo]
 
-        if condition:
-            flagged_as_AbNativ_liability += [AHo]
-            # at least one pssm allowed mutation at this liability site
-            if len(pssm_allowed_substitutions_at_position[AHo])>0 : 
-                mutation_options[-1] += ''.join([ aa for aa in pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
-                combinatorial_space_size*=len(mutation_options[-1])
-            else :
-                liabilities_skipped_no_pssm_options +=[ AHo ]
-        # not a CDR position, where WT residue is not among pssm-allowed
-        elif len(pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
-            if is_VHH:
-                if al_wt_seq[j] not in vh_pssm_allowed_substitutions_at_position[AHo] or al_wt_seq[j] not in vhh_pssm_allowed_substitutions_at_position[AHo] :
-                    flagged_as_pssm_liability+=[AHo]
+        else: 
+            if df_vh_abnativ_profile[f'AbNatiV {nat_to_hum} Residue Score'][j] < threshold_abnativ_score:
+                flagged_as_AbNativ_liability += [AHo]
+                # at least one pssm allowed mutation at this liability site
+                if len(pssm_allowed_substitutions_at_position[AHo])>0: 
                     mutation_options[-1] += ''.join([ aa for aa in pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
                     combinatorial_space_size*=len(mutation_options[-1])
-            elif al_wt_seq[j] not in pssm_allowed_substitutions_at_position[AHo]:
-                flagged_as_pssm_liability+=[AHo]
-                mutation_options[-1] += ''.join([ aa for aa in pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
-                combinatorial_space_size*=len(mutation_options[-1])
-                
+                else :
+                    liabilities_skipped_no_pssm_options += [AHo]
+            # not a CDR position, where WT residue is not among pssm-allowed
+            elif len(pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
+                if al_wt_seq[j] not in pssm_allowed_substitutions_at_position[AHo]:
+                    if len(pssm_allowed_substitutions_at_position[AHo])>0: 
+                        mutation_options[-1] += ''.join([ aa for aa in pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
+                        combinatorial_space_size*=len(mutation_options[-1])
+                    else :
+                        liabilities_skipped_no_pssm_options += [AHo]
+
     if verbose: 
         print('Mutation options per posi:\n', mutation_options)
         print("\ncombinatorial_space_size = %d\n"%(combinatorial_space_size))
