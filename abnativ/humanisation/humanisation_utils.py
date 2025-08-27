@@ -1528,6 +1528,8 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
             # not a CDR position, where WT residue is not among pssm-allowed
             elif len(union_pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
                 print('here1')
+                print(al_wt_seq[j])
+                print(union_pssm_allowed_substitutions_at_position[AHo])
                 if al_wt_seq[j] not in union_pssm_allowed_substitutions_at_position[AHo]:
                     print('here2')
                     if len(intersect_pssm_allowed_substitutions_at_position[AHo])>0:
