@@ -884,6 +884,10 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 
     pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, is_VHH, forbidden_mut, nat_vhh=nat_vhh)
 
+    if is_VHH: #get individual pssms
+        vh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm, False, forbidden_mut, nat_vhh=nat_vhh)
+        vhh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, False, forbidden_mut, nat_vhh=nat_vhh)
+        
     # Check positions with AbNatiV scores  
     to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
     for aho_posi in allowed_aho_positions:
@@ -905,7 +909,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
                 continue
 
         # Add PSSM liability (in framework only)
-        if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices and al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
+        if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices \
+            and (al_wt_seq[posi] not in vh_pssm_allowed_substitutions_per_aho_position[aho_posi] or al_wt_seq[posi] not in vhh_pssm_allowed_substitutions_per_aho_position[aho_posi]):
             to_mutate_aho_positions.append(aho_posi)
             to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
 
