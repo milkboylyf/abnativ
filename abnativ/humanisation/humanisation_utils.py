@@ -1525,7 +1525,8 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
             # not a CDR position, where WT residue is not among pssm-allowed
             elif len(union_pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
                 if al_wt_seq[j] not in union_pssm_allowed_substitutions_at_position[AHo]:
-                    if len(intersect_pssm_allowed_substitutions_at_position[AHo])>0: 
+                    flagged_as_pssm_liability += [AHo]
+                    if len(intersect_pssm_allowed_substitutions_at_position[AHo])>0:
                         mutation_options[-1] += ''.join([ aa for aa in intersect_pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
                         combinatorial_space_size*=len(mutation_options[-1])
                     else :
@@ -1542,6 +1543,7 @@ def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_a
                     liabilities_skipped_no_pssm_options += [AHo]
             # not a CDR position, where WT residue is not among pssm-allowed
             elif len(pssm_allowed_substitutions_at_position[AHo])>0 and AHo in fr_aho_indices:
+                flagged_as_pssm_liability += [AHo]
                 if al_wt_seq[j] not in pssm_allowed_substitutions_at_position[AHo]:
                     if len(pssm_allowed_substitutions_at_position[AHo])>0: 
                         mutation_options[-1] += ''.join([ aa for aa in pssm_allowed_substitutions_at_position[AHo] if aa!=al_wt_seq[j]]) # add those that are different from WT residues
