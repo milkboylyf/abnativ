@@ -1392,7 +1392,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     low_frequency_cutoff_pssm = 0.01
     pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, forbidden_mut)
     if is_VHH:
-        vhh_pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_to_hum, forbidden_mut)
+        vhh_pssm_allowed_substitutions_at_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, forbidden_mut)
     else: 
         vhh_pssm_allowed_substitutions_at_position = None
     
