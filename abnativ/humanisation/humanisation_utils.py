@@ -1980,14 +1980,14 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     axs[1].set_xlim(-1, len(seq_wt_h))
 
     leg = axs[0].legend()
-    for legobj in leg.legendHandles:
+    for legobj in getattr(leg, "legend_handles", getattr(leg, "legendHandles", [])):
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + name_seq.replace('_','~') + '~VH}$'
     axs[0].legend(loc='lower left', title=title_legend, frameon=True,  edgecolor = 'w', 
                            title_fontsize=28, fontsize=25, framealpha=0.5)
     
     leg = axs[1].legend()
-    for legobj in leg.legendHandles:
+    for legobj in getattr(leg, "legend_handles", getattr(leg, "legendHandles", [])):
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + name_seq.replace('_','~') + '~VL}$'
     axs[1].legend(loc='lower left', title=title_legend, frameon=True,  edgecolor = 'w', 
@@ -2117,7 +2117,7 @@ def score_and_subplot_profile_list_seqs(axs: plt.axes, id_subplot: int, list_seq
     axs[id_subplot].set_xlim(-3, len(seq))
 
     leg = axs[id_subplot].legend()
-    for legobj in leg.legendHandles:
+    for legobj in getattr(leg, "legend_handles", getattr(leg, "legendHandles", [])):
         legobj.set_linewidth(8.0)
     title_legend = '$\\bf{' + title_legend.replace('_','~') + '}$'
     axs[id_subplot].legend(loc='lower left',  title=title_legend, frameon=True,  edgecolor = 'w', 
