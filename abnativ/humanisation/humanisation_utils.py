@@ -588,6 +588,10 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, is_
         with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
 
+    elif nat_to_hum == 'VH2-Rhesus':
+        with open(os.path.join(pssms_dir, 'VH2_Rhesus_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
+        with open(os.path.join(pssms_dir, 'VH2_Rhesus_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
+
     # AbNatiV1
     if is_VHH and nat_vhh == 'VHH': 
         with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
