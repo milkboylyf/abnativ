@@ -892,7 +892,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
         if is_VHH:
             # VH and VHH low nativeness scores
             if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score \
-                or wt_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score:
+                or wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score:
                 to_mutate_aho_positions.append(aho_posi)
                 to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
                 continue
