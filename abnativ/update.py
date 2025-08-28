@@ -68,5 +68,6 @@ def init(args: argparse.Namespace):
         "vkappa_model.ckpt",
         "vh_model.ckpt",
         "vhh_model.ckpt",
+        "vh2_rhesus_model.ckpt",
     ]
     ensure_zenodo_models(expected)
