@@ -798,6 +798,48 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
     return df_hum
 
 
+def get_liable_positions(allowed_aho_positions, nat_to_hum, nat_vhh,
+                            al_wt_seq,
+                            wt_vh_profile_abnativ_df,
+                            wt_vhh_profile_abnativ_df,
+                            pssm_allowed_substitutions_per_aho_position,
+                            vhh_pssm_allowed_substitutions_per_aho_position,
+                            dms_average_dependence,
+                            threshold_abnativ_score,
+                            is_VHH):
+    
+    to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
+    for aho_posi in allowed_aho_positions:
+        posi = aho_posi-1
+
+        if is_VHH:
+            # VH and VHH low nativeness scores
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score \
+                or wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+                continue
+
+        else:
+            # Vnat only low nativeness score
+            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+                continue
+
+        # Add PSSM liability (in framework only)
+        if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices:
+            if is_VHH:
+                if (al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi] or al_wt_seq[posi] not in vhh_pssm_allowed_substitutions_per_aho_position[aho_posi]):
+                    to_mutate_aho_positions.append(aho_posi)
+                    to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+            elif al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
+                to_mutate_aho_positions.append(aho_posi)
+                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+
+    return to_mutate_aho_positions, to_mutate_dms_average_dependence
+
+
 def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH: bool, name_seq:str, threshold_abnativ_score:float, 
                                     allowed_aho_positions: list, dms_average_dependence: list,
                                     perc_allowed_decrease_vhh:float, nat_vhh: str = 'VHH', forbidden_mut: list=['C','M'],
@@ -858,6 +900,8 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
         wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
         wt_vhh_score = wt_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][0]
         saved_original_wt_vhh_score =  wt_vhh_score
+    else:
+        wt_vhh_profile_abnativ_df = None
 
     saved_original_seq = wt_seq
 
@@ -880,36 +924,19 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 
     if is_VHH: #get VHH pssms
         vhh_pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_vhh, forbidden_mut)
+    else: 
+        vhh_pssm_allowed_substitutions_per_aho_position = None
 
     # Check positions with AbNatiV scores  
-    to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
-    for aho_posi in allowed_aho_positions:
-        posi = aho_posi-1
-
-        if is_VHH:
-            # VH and VHH low nativeness scores
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score \
-                or wt_vhh_profile_abnativ_df[f'AbNatiV {nat_vhh} Residue Score'][posi] <= threshold_abnativ_score:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-                continue
-
-        else:
-            # Vnat only low nativeness score
-            if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][posi] <= threshold_abnativ_score:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-                continue
-
-        # Add PSSM liability (in framework only)
-        if len(pssm_allowed_substitutions_per_aho_position[aho_posi])>0 and aho_posi in fr_aho_indices:
-            if is_VHH:
-                if (al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi] or al_wt_seq[posi] not in vhh_pssm_allowed_substitutions_per_aho_position[aho_posi]):
-                    to_mutate_aho_positions.append(aho_posi)
-                    to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
-            elif al_wt_seq[posi] not in pssm_allowed_substitutions_per_aho_position[aho_posi]:
-                to_mutate_aho_positions.append(aho_posi)
-                to_mutate_dms_average_dependence.append(dms_average_dependence[posi])
+    to_mutate_aho_positions, to_mutate_dms_average_dependence  = get_liable_positions(allowed_aho_positions, nat_to_hum, nat_vhh,
+                                                                                            al_wt_seq,
+                                                                                            wt_vh_profile_abnativ_df,
+                                                                                            wt_vhh_profile_abnativ_df,
+                                                                                            pssm_allowed_substitutions_per_aho_position,
+                                                                                            vhh_pssm_allowed_substitutions_per_aho_position,
+                                                                                            dms_average_dependence,
+                                                                                            threshold_abnativ_score,
+                                                                                            is_VHH)
 
     flag_tried_everything = False
 
@@ -944,14 +971,22 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
                 seq_records = [SeqRecord(Seq(al_wt_seq), id=name_seq)]
                 wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_to_hum, seq_records, batch_size=1, mean_score_only=False, do_align=False, verbose=False)
                 
-                # Re-assess the laibles posiiotns with a low humanness score, in case a new position has now a low humanness
-                to_mutate_aho_positions, to_mutate_dms_average_dependence  = list(), list()
-                for allowed_aho_posi in allowed_aho_positions:
-                    allowed_posi = allowed_aho_posi-1 
-                    if wt_vh_profile_abnativ_df[f'AbNatiV {nat_to_hum} Residue Score'][allowed_posi] <= threshold_abnativ_score:
-                        to_mutate_aho_positions.append(allowed_aho_posi)
-                        to_mutate_dms_average_dependence.append(dms_average_dependence[allowed_posi])
-            
+                if is_VHH:
+                    seq_records = [SeqRecord(Seq(al_wt_seq), id=name_seq)]
+                    wt_vhh_seq_abnativ_df, wt_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=False, do_align=False, verbose=False)
+                else:
+                    wt_vhh_profile_abnativ_df = None
+
+                to_mutate_aho_positions, to_mutate_dms_average_dependence  = get_liable_positions(allowed_aho_positions, nat_to_hum, nat_vhh,
+                                                                                            al_wt_seq,
+                                                                                            wt_vh_profile_abnativ_df,
+                                                                                            wt_vhh_profile_abnativ_df,
+                                                                                            pssm_allowed_substitutions_per_aho_position,
+                                                                                            vhh_pssm_allowed_substitutions_per_aho_position,
+                                                                                            dms_average_dependence,
+                                                                                            threshold_abnativ_score,
+                                                                                            is_VHH)
+                  
                 break
 
             elif k+1 == len(sorted_to_mutate_aho_positions):
