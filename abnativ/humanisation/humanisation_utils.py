@@ -1830,7 +1830,7 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
 
     axs[id_subplot].plot(scores_wt, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ} AbNatiV')
     if 'Rhesus' in model_type:
-        'Cynonised'
+        name_legend = 'Cynonised'
     else: 
         name_legend = 'Humanised'
     if legend_type=='GFT':
