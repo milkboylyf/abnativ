@@ -1829,7 +1829,10 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
 
 
     axs[id_subplot].plot(scores_wt, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ} AbNatiV')
-    name_legend = 'Humanised'
+    if 'Rhesus' in model_type:
+        'Cynonised'
+    else: 
+        name_legend = 'Humanised'
     if legend_type=='GFT':
         name_legend='Grafted'
     axs[id_subplot].plot(scores_hum, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ} AbNatiV')
@@ -1865,7 +1868,9 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
 
     if 'VHH' in model_type:
         subtitle = '$\\bf{VHH-Nativeness~Profiles}$'
-    else: 
+    elif "Rhesus" in model_type: 
+        ubtitle = '$\\bf{Monkeyness~Profiles}$'
+    else:
         subtitle = '$\\bf{Humanness~Profiles}$'
     
     axs[id_subplot].set_title(subtitle, fontsize=28, pad=10)
