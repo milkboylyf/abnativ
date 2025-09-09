@@ -1237,7 +1237,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     optim_groups = list(self.encoder.parameters()) + \
                     list(self.decoder.parameters()) + \
                     list(self.vh_vqvae.parameters()) + \
-                    list(self.vl_vqvae.parameters()) 
+                    list(self.vl_vqvae.parameters()) + \
+                    \
+                    list(self.linear_heavy_ppred.parameters()) + \
+                    list(self.linear_light_ppred.parameters()) + \
+                    list(self.lr.parameters())
 
     return torch.optim.AdamW(optim_groups, lr=self.learning_rate, weight_decay=self.weight_decay)
 
