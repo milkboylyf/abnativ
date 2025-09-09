@@ -1142,7 +1142,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
     else:
        
-       ppred_loss = 0
+       ppred_loss = torch.Tensor([0])
 
        return {
             'vh_inputs': vh_inputs, # (batch_size, input_seq_len, alphabet_size)
