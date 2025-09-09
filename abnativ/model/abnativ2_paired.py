@@ -1334,7 +1334,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     inputs_seq = torch.argmax(model_output["inputs"], dim=-1)
     x_recon_seq = torch.argmax(model_output["x_recon"], dim=-1)
     mean_accuracy = torch.mean((inputs_seq == x_recon_seq).float()).item()
-
+    print(model_output.keys())
     mean_ppred_loss = torch.mean(model_output['ppred_loss'])
     mean_pairing_pred = torch.mean(model_output['pairing_pred'])
 
