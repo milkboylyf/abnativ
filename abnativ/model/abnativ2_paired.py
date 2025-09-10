@@ -1020,8 +1020,11 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
 
   def forward(self, data) -> dict:
+
     vh_inputs, vh_m_inputs = data[0]
     vl_inputs, vl_m_inputs = data[1]
+
+    B = vh_inputs.size(0)
 
     vh_x, vl_x = self.encoder(vh_m_inputs, vl_m_inputs)
     vh_vq_outputs = self.vh_vqvae(vh_x)
@@ -1053,14 +1056,14 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         start_dim=1
     )
     paired_pred = torch.sigmoid(self.lr(dot_paired))
-    target_paired = torch.ones((self.batch_size, 1), device=paired_pred.device)
+    target_paired = torch.ones((B, 1), device=paired_pred.device)
 
     
   
     if self.training:
 
         # Shuffling lights for contrastive learning 
-        shuffled_indices = torch.randperm(self.batch_size)
+        shuffled_indices = torch.randperm(B)
         shuffled_vl_m_inputs = vl_m_inputs[shuffled_indices]
 
         from_shuff_vh_x, shuffled_vl_x = self.encoder(vh_m_inputs, shuffled_vl_m_inputs)
@@ -1077,7 +1080,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             start_dim=1
         )
         NOT_paired_pred = torch.sigmoid(self.lr(dot_NOT_paired))
-        target_NOT_paired = torch.zeros((self.batch_size, 1), device=paired_pred.device)
+        target_NOT_paired = torch.zeros((B, 1), device=paired_pred.device)
 
         # Humatch mismatch prediction
         vh_mismatch_inputs, vh_mismatch_m_inputs = data[2]
@@ -1096,7 +1099,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             start_dim=1
         )
         mismatch_pred = torch.sigmoid(self.lr(dot_mismatch_paired))
-        target_mismatch = torch.zeros((self.batch_size, 1), device=paired_pred.device)
+        target_mismatch = torch.zeros((B, 1), device=paired_pred.device)
 
         # weighted BCE losses (if focal, use binary_focal_loss())
         pos_loss = self.bce_loss(paired_pred, target_paired)
