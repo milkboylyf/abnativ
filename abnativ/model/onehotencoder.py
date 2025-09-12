@@ -638,12 +638,12 @@ def torch_masking_BERT_onehot(
     print(onehot_seq)
 
     ## Replace the masked tokens value
-    # Find indices of "_" tokens
-    mask_idx = masked_alphabet.index("_")
+    # Find indices of "X" tokens
+    mask_idx = masked_alphabet.index("X")
     mask_rows = onehot_seq[:, mask_idx] == 1
 
-    # Replace those rows with uniform distribution over alphabet (excluding "_")
-    onehot_seq = onehot_seq[:, :-1]   # drop "_" column entirely
+    # Replace those rows with uniform distribution over alphabet (excluding "X")
+    onehot_seq = onehot_seq[:, :-1]   # drop "X" column entirely
     onehot_seq[mask_rows, :] = masked_letter
 
     onehot_seq = torch.tensor(onehot_seq, dtype=torch.float32)
