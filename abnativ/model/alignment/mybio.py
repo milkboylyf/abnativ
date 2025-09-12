@@ -94,7 +94,8 @@ amino_list1 = [
     "V",
     "W",
     "Y",
-    "_"
+    "_",
+    'X'
 ]
 
 ThreeToOne = {
