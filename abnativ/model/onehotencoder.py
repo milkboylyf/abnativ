@@ -596,7 +596,7 @@ def torch_masking_BERT_onehot(
 
     """
 
-    alphabet = [
+    masked_alphabet = [
         "A",
         "C",
         "D",
@@ -618,17 +618,32 @@ def torch_masking_BERT_onehot(
         "W",
         "Y",
         "-",
+        "_" # Masking Token, only used in that one hot encoder alphabet, used at inference time, user defined
     ]
+    
+    # Value of masking token
+    alphabet = masked_alphabet[:-1]
+    masked_letter = [1 / len(alphabet)] * len(alphabet)
 
     # One Hot Encoding
     onehot_seq = np.array(
         (
             pd.get_dummies(
-                pd.Series(list(seq)).astype(CategoricalDtype(categories=alphabet))
+                pd.Series(list(seq)).astype(CategoricalDtype(categories=masked_alphabet))
             )
         )
     ).astype(float)
-    onehot_seq = torch.tensor(onehot_seq, dtype=torch.float32)
+
+    ## Replace the masked tokens value
+    # Find indices of "_" tokens
+    mask_idx = masked_alphabet.index("_")
+    mask_rows = onehot[:, mask_idx] == 1
+
+    # Replace those rows with uniform distribution over alphabet (excluding "_")
+    onehot = onehot_seq[:, :-1]   # drop "_" column entirely
+    onehot[mask_rows, :] = masked_letter
+
+    onehot_seq = torch.tensor(onehot, dtype=torch.float32)
     ln_seq = len(onehot_seq)
 
     m_tf_onehot_seq = onehot_seq.clone().detach()
@@ -636,11 +651,7 @@ def torch_masking_BERT_onehot(
     if is_masking:
         if perc_masked_residues > 1:
             raise NotImplementedError("Masking percentage should be between 0 and 1.")
-
-        # the onehot vector of the masked residue
-        len_alphabet = len(alphabet)
-        masked_letter = [1 / len_alphabet] * len_alphabet
-
+        
         # MASKING
         nb_masking = math.floor(ln_seq * perc_masked_residues)
         nb_to_mask = math.floor(nb_masking * 0.8)  # 80% replace with mask token
