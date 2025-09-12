@@ -634,6 +634,7 @@ def torch_masking_BERT_onehot(
         )
     ).astype(float)
 
+    print('here')
     print(onehot_seq)
 
     ## Replace the masked tokens value
