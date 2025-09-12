@@ -33,7 +33,7 @@ def run(args: argparse.Namespace):
         seq_records =  list(SeqIO.parse(args.input_filepath_or_seq, 'fasta'))
 
     # If just   
-    elif is_protein(args.input_filepath_or_seq, alphabet + ['_'] + ['X']):
+    elif is_protein(args.input_filepath_or_seq, alphabet + ['X']):
         seq_records = [SeqRecord(Seq(args.input_filepath_or_seq), id='single_seq')]
 
     else: raise Exception(f'Can not find the input file {args.input_filepath_or_seq} or if you gave a single protein sequence make sure it is composed only of {alphabet}')

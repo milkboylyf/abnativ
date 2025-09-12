@@ -618,7 +618,7 @@ def torch_masking_BERT_onehot(
         "W",
         "Y",
         "-",
-        "_" # Masking Token, only used in that one hot encoder alphabet, used at inference time, user defined
+        "X" # Masking Token, only used in that one hot encoder alphabet, used at inference time, user defined
     ]
     
     # Value of masking token
@@ -633,6 +633,8 @@ def torch_masking_BERT_onehot(
             )
         )
     ).astype(float)
+
+    print(onehot_seq)
 
     ## Replace the masked tokens value
     # Find indices of "_" tokens
