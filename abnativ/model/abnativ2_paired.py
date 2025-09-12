@@ -947,7 +947,13 @@ class AbNatiV_Paired_Model(pl.LightningModule):
         self.imgt_non_human = hparams['fp_imgt_non_human']
 
         self.ada = hparams['fp_ada']
-    
+
+    if 'lr_head' in hparams:
+       self.lr_head = hparams['lr_head']
+    else:
+       self.lr_head = False
+
+
     self.batch_size = hparams['batch_size']
     self.zeta = hparams['zeta']
 
@@ -1241,16 +1247,35 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     return recon_error_pposi
 
   def configure_optimizers(self):
-    optim_groups = list(self.encoder.parameters()) + \
-                    list(self.decoder.parameters()) + \
-                    list(self.vh_vqvae.parameters()) + \
-                    list(self.vl_vqvae.parameters()) + \
-                    \
-                    list(self.linear_heavy_ppred.parameters()) + \
-                    list(self.linear_light_ppred.parameters()) + \
-                    list(self.lr.parameters())
 
-    return torch.optim.AdamW(optim_groups, lr=self.learning_rate, weight_decay=self.weight_decay)
+    if self.lr_head is False:
+        optim_groups = list(self.encoder.parameters()) + \
+                        list(self.decoder.parameters()) + \
+                        list(self.vh_vqvae.parameters()) + \
+                        list(self.vl_vqvae.parameters()) + \
+                        \
+                        list(self.linear_heavy_ppred.parameters()) + \
+                        list(self.linear_light_ppred.parameters()) + \
+                        list(self.lr.parameters())
+
+        return torch.optim.AdamW(optim_groups, lr=self.learning_rate, weight_decay=self.weight_decay)
+    
+    else:
+        head = list(self.linear_heavy_ppred.parameters()) + \
+            list(self.linear_light_ppred.parameters()) + \
+            list(self.lr.parameters())
+
+        backbone = list(self.encoder.parameters()) + \
+                list(self.decoder.parameters()) + \
+                list(self.vh_vqvae.parameters()) + \
+                list(self.vl_vqvae.parameters())
+
+        return torch.optim.AdamW(
+            [
+                {"params": backbone, "lr": self.learning_rate, "weight_decay": self.weight_decay},
+                {"params": head,     "lr": self.lr_head, "weight_decay": self.weight_decay},
+            ]
+        )
 
   def training_step(self, batch, batch_idx) -> float:
     if batch_idx % 1000 == 0:
