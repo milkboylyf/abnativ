@@ -1687,6 +1687,17 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
     self.log('[Prediction head] Ratio PSSM < 0.5 (on 10000H)', torch.tensor(nb_bellow_05_pssm/len(label_paired_pred_pssm)), on_epoch=True, logger=True)
 
+    ## ADD Mice ##
+    label_paired_pred_mouse = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_mouse, self.batch_size)
+    nb_bellow_05_mouse = sum(np.array(label_paired_pred_mouse) < 0.5)
+
+    self.log('[Prediction head] Ratio Mouse < 0.5 (on 10000H)', torch.tensor(nb_bellow_05_mouse/len(label_paired_pred_mouse)), on_epoch=True, logger=True)
+
+    ## ADD Rat ##
+    label_paired_pred_rat = evaluate_pairing_pred_with_mismatch(self, 'None', self.fp_rat, self.batch_size)
+    nb_bellow_05_rat = sum(np.array(label_paired_pred_rat) < 0.5)
+
+    self.log('[Prediction head] Ratio Rat < 0.5 (on 10000H)', torch.tensor(nb_bellow_05_rat/len(label_paired_pred_rat)), on_epoch=True, logger=True)
 
 
   def on_validation_epoch_end(self) -> None:
