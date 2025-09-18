@@ -18,6 +18,7 @@ from einops import rearrange
 from scipy.stats import pearsonr
 from sklearn.metrics import roc_curve, auc, precision_recall_curve
 from sklearn.metrics import confusion_matrix
+import time
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(message)s')
@@ -989,6 +990,17 @@ class AbNatiV_Paired_Model(pl.LightningModule):
     
   def on_train_batch_start(self, batch, batch_idx):
         """Load pre-trained weights only at step 0"""
+
+        self.batch_load_time = time.time() - self.load_start_time
+        self.log(
+            "train/load_time",
+            self.batch_load_time,
+            on_step=True,
+            on_epoch=False,
+            prog_bar=False,
+        )
+        self.step_start_time = time.time()
+
         if self.global_step == 0:
             print('LOADING THE PRE-TRAINED MODELS')
             print(f"Epoch {self.current_epoch} | global_step: {self.global_step} | batch_idx: {batch_idx}")
@@ -1023,6 +1035,17 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                 for param in self.decoder.light_network.parameters():
                     param.requires_grad = False
                 print("VL model frozen.")
+
+  def on_train_batch_end(self, outputs, batch, batch_idx: int):
+        self.batch_step_time = time.time() - self.step_start_time
+        self.log(
+            "train/step_time",
+            self.batch_step_time,
+            on_step=True,
+            on_epoch=False,
+            prog_bar=False,
+        )
+        self.load_start_time = time.time()
 
 
   def forward(self, data) -> dict:
@@ -1324,6 +1347,7 @@ class AbNatiV_Paired_Model(pl.LightningModule):
   def on_train_epoch_start(self) -> None:
     current_time = datetime.now().strftime("%H:%M:%S %d-%m-%Y")
     logging.info(f"Training Epoch {self.current_epoch} started at {current_time}")
+    self.load_start_time = time.time()
     return
 
   def on_train_epoch_end(self) -> None:
