@@ -55,7 +55,7 @@ def main():
     update_parser = subparser.add_parser("update", description="Updates the default AbNatiV models to the latest version or specifies a tag to checkout",
                                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
-    update_parser.add_argument('-t', '--tag', help='Tag to checkout in the AbNatiV models repository', type=str, default=None)
+    update_parser.add_argument('-fu', '--force_update', help='Force redownloaded all models', action="store_true")
 
     update_parser.set_defaults(func=lambda args: update.init(args))
 

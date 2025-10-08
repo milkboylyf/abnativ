@@ -28,21 +28,31 @@ else:
 
 
 
-def ensure_zenodo_models(filenames: List[str], model_dir: str = PRETRAINED_MODELS_DIR):
+def ensure_zenodo_models(filenames: List[str], do_force_update : bool, 
+                         model_dir: str = PRETRAINED_MODELS_DIR):
+    '''If do_force_update will force redowloading every file.'''
+
     os.makedirs(model_dir, exist_ok=True)
-    missing = []
-    for fname in filenames:
-        local_path = os.path.join(model_dir, fname)
-        if not os.path.isfile(local_path):
-            missing.append(fname)
-        else:
-            print(f"✔ {fname} already present")
 
-    if not missing:
-        print("All model files are present; nothing to download.")
-        return
+    if do_force_update: 
+        missing = filenames
+        print(f"Forcing update: downloading all the {len(missing)} files from Zenodo…")
+    
+    else:
+        missing = []
+        for fname in filenames:
+            local_path = os.path.join(model_dir, fname)
+            if not os.path.isfile(local_path):
+                missing.append(fname)
+            else:
+                print(f"✔ {fname} already present")
 
-    print(f"Downloading {len(missing)} missing files from Zenodo…")
+        if not missing:
+            print("All model files are present; nothing to download.")
+            return
+
+        print(f"Downloading {len(missing)} missing files from Zenodo…")
+
     for fname in missing:
         url = f"{BASE_URL}/{fname}?download=1"
         target = os.path.join(model_dir, fname)
@@ -70,4 +80,4 @@ def init(args: argparse.Namespace):
         "vhh_model.ckpt",
         "vh2_rhesus_model.ckpt",
     ]
-    ensure_zenodo_models(expected)
+    ensure_zenodo_models(expected, do_force_update=args.force_update)
