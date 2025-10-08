@@ -59,7 +59,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
         cmd = [
             "wget",
             "--content-disposition",
-            "-c",
+            "--no-cache", 
             "-O", target,
             url
         ]
