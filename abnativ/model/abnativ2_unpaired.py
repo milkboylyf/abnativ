@@ -309,12 +309,14 @@ class Decoder(nn.Module):
     # MHA blocks
     for i, l in enumerate(self.de_MHA_blocks):
       z = self.de_MHA_blocks[i](z) # (batch_size, l_red, d_embedding)
-      
+
+    pre_proj_rep = z 
+
     # CNN reconstruction 
     z = self.cnn_reconstruction(z) # (batch_size, input_seq_len, alphabet_size)
     z_recon = F.softmax(z, dim=-1)
 
-    return z_recon
+    return z_recon, pre_proj_rep
 
 
 
@@ -434,7 +436,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     x = self.encoder(m_inputs)
     vq_outputs = self.vqvae(x)
-    x_recon = self.decoder(vq_outputs['quantize_projected_out'])
+    x_recon, x_pre_cnn_proj = self.decoder(vq_outputs['quantize_projected_out'])
 
     # Loss computing 
     recon_error_pposi = self.calculate_recon_error_pposi(inputs, x_recon)
@@ -451,6 +453,7 @@ class AbNatiV_Model(pl.LightningModule):
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe, # (batch_size)
         'loss_pbe': loss_pbe, # (batch_size)
+        'x_decoder_pre_proj': x_pre_cnn_proj, # (batch_size, l_red, dim)
         **vq_outputs
     }
 
