@@ -1169,14 +1169,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             'pos_loss': pos_loss.mean(),
             'shuf_loss': shuf_loss.mean(),
             'mismatch_loss': mismatch_loss.mean(),
-
-            'vh_x_encoder_pre_vq': vh_x,
-            'vl_x_encoder_pre_vq': vl_x,
-            'vh_quantize_projected_out': vh_vq_outputs['quantize_projected_out'],
-            'vl_quantize_projected_out': vl_vq_outputs['quantize_projected_out'],
-            'vh_x_decoder_pre_proj': vh_x_pre_proj,
-            'vl_x_decoder_pre_proj': vl_x_pre_proj,
-
         }
         
     else: # Only for deployable version
@@ -1207,6 +1199,13 @@ class AbNatiV_Paired_Model(pl.LightningModule):
 
             'pairing_pred': paired_pred,
             'ppred_loss': ppred_loss,
+
+            'vh_x_encoder_pre_vq': vh_x,
+            'vl_x_encoder_pre_vq': vl_x,
+            'vh_quantize_projected_out': vh_vq_outputs['quantize_projected_out'],
+            'vl_quantize_projected_out': vl_vq_outputs['quantize_projected_out'],
+            'vh_x_decoder_pre_proj': vh_x_pre_proj,
+            'vl_x_decoder_pre_proj': vl_x_pre_proj,
        }
        
        
