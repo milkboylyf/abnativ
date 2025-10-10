@@ -453,6 +453,7 @@ class AbNatiV_Model(pl.LightningModule):
         'recon_error_pposi': recon_error_pposi, # (batch_size, input_seq_len)
         'recon_error_pbe': recon_error_pbe, # (batch_size)
         'loss_pbe': loss_pbe, # (batch_size)
+        'x_encoder_pre_vq': x, # (batch_size, l_red, dim)
         'x_decoder_pre_proj': x_pre_cnn_proj, # (batch_size, l_red, dim)
         **vq_outputs
     }
