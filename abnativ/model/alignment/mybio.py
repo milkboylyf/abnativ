@@ -5638,7 +5638,7 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
             VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
         if len(VH)> 0 :
             if verbose: print("\n- Cleaning Heavy -")
-            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_check_termsn_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
     return VH,VK,VL,failed,mischtype
 
 
