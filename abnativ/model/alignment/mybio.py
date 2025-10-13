@@ -5565,7 +5565,7 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
                                     scheme=scheme, isVHH=isVHH, clean=clean, minimum_added=minimum_added, check_AHo_CDR_gaps=check_AHo_CDR_gaps, nb_N_gaps=nb_N_gaps,
                                         add_Nterm_missing=add_Nterm_missing, add_C_term_missing_VH=add_C_term_missing_VH, add_C_term_missing_VKappa=add_C_term_missing_VKappa, 
                                         add_C_term_missing_VLambda=add_C_term_missing_VLambda, check_duplicates=check_duplicates, del_cyst_misalign=del_cyst_misalign,  
-                                        verbose=verbose,  run_parallel=False)
+                                        verbose=verbose,  run_parallel=False, check_terms=check_terms)
             VH=None
             failed,mischtype=[],[]
             for j in sorted(results) :
