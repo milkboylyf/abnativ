@@ -439,7 +439,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         seq_records_h = [SeqRecord(Seq(df_pairs[col_vh].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
         VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_h, isVHH=False, verbose=verbose, 
                                                                                run_parallel=run_parall_al, check_AHo_CDR_gaps=True,
-                                                                               del_cyst_misalign=False)
+                                                                               del_cyst_misalign=False, check_terms=False)
         recs_h = VH.to_recs()
         recs_h.extend(VK.to_recs())
         recs_h.extend(VL.to_recs())
@@ -448,7 +448,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
         seq_records_l = [SeqRecord(Seq(df_pairs[col_vl].iloc[i]), id=df_pairs[col_id].iloc[i]) for i in range(len(df_pairs))]
         VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records_l, isVHH=False, verbose=verbose, 
                                                                                run_parallel=run_parall_al, check_AHo_CDR_gaps=True,
-                                                                               del_cyst_misalign=False)
+                                                                               del_cyst_misalign=False, check_terms=False)
         recs_l = VH.to_recs()
         recs_l.extend(VK.to_recs())
         recs_l.extend(VL.to_recs())

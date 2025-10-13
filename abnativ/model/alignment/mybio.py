@@ -1970,6 +1970,7 @@ def move_gap_to_centre(al_seq_to_clean, centre_index=None) :
 def clean_anarci_alignment(
     al,
     cons_cys_HD=[23, 106],
+    check_terms:bool= True,
     add_Nterm_missing="q",
     add_C_term_missing="SS",
     del_cyst_misalign=True,
@@ -2043,16 +2044,17 @@ def clean_anarci_alignment(
             consensus_al = VL_consensus_no_gaps
             conservation_index = VL_conservation_index
     if al.chain_type in ["L", "K"]:
-        if add_C_term_missing is not None and "S" in add_C_term_missing:
-            sys.stderr.write(
-                "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_C_term_missing=%s\n"
-                % (str(al.chain_type), str(add_C_term_missing))
-            )
-        if add_Nterm_missing is not None and "q" in add_Nterm_missing.lower():
-            sys.stderr.write(
-                "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_Nterm_missing=%s\n"
-                % (str(al.chain_type), str(add_Nterm_missing))
-            )
+        if check_terms:
+            if add_C_term_missing is not None and "S" in add_C_term_missing:
+                sys.stderr.write(
+                    "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_C_term_missing=%s\n"
+                    % (str(al.chain_type), str(add_C_term_missing))
+                )
+            if add_Nterm_missing is not None and "q" in add_Nterm_missing.lower():
+                sys.stderr.write(
+                    "***WARNING*** clean_anarci_alignment() Alignment chain_type %s LIKELY NOT COMPATIBLE with input add_Nterm_missing=%s\n"
+                    % (str(al.chain_type), str(add_Nterm_missing))
+                )
     elif al.chain_type != "H" and try_to_realign_misalignedCys:
         sys.stderr.write(
             "***WARNING*** clean_anarci_alignment() Alignment chain_type %s not recognised setting try_to_realign_misalignedCys=False\n"
@@ -2142,93 +2144,95 @@ def clean_anarci_alignment(
             al_clean[k][cdr3start:cdr3end] = move_gap_to_centre(al_clean[k][cdr3start:cdr3end])
             al_clean[k][DEstart:DEend] = move_gap_to_centre(al_clean[k][DEstart:DEend])
 
-        # check N terminus
-        if (tolerate_missing_termini_residues is not None or add_Nterm_missing is not None):
-            n = 0
-            while al[k][n] == "-" and n < len(al[k]):
-                n += 1
-            if n > 0:
-                missing_N_term += 1
-                if add_Nterm_missing is not None and n <= len(add_Nterm_missing):
-                    n1 = 0
-                    while al[k][n1] == "-" and n1 < len(al[k]):
-                        al_clean[k][n1] = add_Nterm_missing[n1]
-                        n1 += 1
-                    if warn:
-                        sys.stderr.write(
-                            "Added %s at N terminus of %s to replace %d gaps\n"
-                            % (add_Nterm_missing[:n1], k, n)
-                        )
-                    fixed_missing_N_term += 1
-                elif (
-                    tolerate_missing_termini_residues is not None
-                    and n > tolerate_missing_termini_residues
-                ):
-                    if warn:
-                        sys.stderr.write(
-                            "Skipping %s as too many (%d) gaps at N-terminus %s\n"
-                            % (k, n, str(al[k][: n + 2]))
-                        )
-                    failed_at_fixing += [k]
-                    del al_clean[k]
-                    removed_missing_N_term += 1
-                    continue
+        
+        if check_terms:
+            # check N terminus
+            if (tolerate_missing_termini_residues is not None or add_Nterm_missing is not None):
+                n = 0
+                while al[k][n] == "-" and n < len(al[k]):
+                    n += 1
+                if n > 0:
+                    missing_N_term += 1
+                    if add_Nterm_missing is not None and n <= len(add_Nterm_missing):
+                        n1 = 0
+                        while al[k][n1] == "-" and n1 < len(al[k]):
+                            al_clean[k][n1] = add_Nterm_missing[n1]
+                            n1 += 1
+                        if warn:
+                            sys.stderr.write(
+                                "Added %s at N terminus of %s to replace %d gaps\n"
+                                % (add_Nterm_missing[:n1], k, n)
+                            )
+                        fixed_missing_N_term += 1
+                    elif (
+                        tolerate_missing_termini_residues is not None
+                        and n > tolerate_missing_termini_residues
+                    ):
+                        if warn:
+                            sys.stderr.write(
+                                "Skipping %s as too many (%d) gaps at N-terminus %s\n"
+                                % (k, n, str(al[k][: n + 2]))
+                            )
+                        failed_at_fixing += [k]
+                        del al_clean[k]
+                        removed_missing_N_term += 1
+                        continue
 
-        # check C terminus
-        if add_C_term_missing and al.chain_type in ['H']:
+            # check C terminus
+            if add_C_term_missing and al.chain_type in ['H']:
             
-            n=0 
-            while al[k][-1-n]=='-' and n<len(al[k]) : n+=1
-            if n>0 : 
-                missing_C_term+=1
-                if n<=len(add_C_term_missing) :
-                    n1=0 
-                    while al[k][-1-n1]=='-' and n1<len(al[k]) : 
-                        al_clean[k][-1-n1]=add_C_term_missing[-1-n1]
-                        n1+=1
-                    if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
-                    fixed_missing_C_term+=1
-                elif (
-                    tolerate_missing_termini_residues is not None
-                    and n > tolerate_missing_termini_residues
-                ):
-                    if warn:
-                        
-                        sys.stderr.write(
-                            "Skipping %s as too many (%d) gaps at C-terminus %s\n"
-                            % (k, n, str(al[k][-n - 2 :]))
-                        )
-                    failed_at_fixing += [k]
-                    del al_clean[k]
-                    removed_missing_C_term += 1
-                    continue
-                
-        if tolerate_missing_termini_residues is not None or add_C_term_missing and al.chain_type in ['L','K']:
-            n=0 
-            while al[k][-2-n]=='-' and n<len(al[k])-1 : 
-                n+=1 #always have a missing C-term residue
-            if n>0 : 
-                missing_C_term+=1
-                if n<=len(add_C_term_missing) :
-                    n1=0 
-                    while al[k][-2-n1]=='-' and n1<len(al[k])-1: 
-                        al_clean[k][-2-n1]=add_C_term_missing[-1-n1]
-                        n1+=1
-                    if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
-                    fixed_missing_C_term+=1
-                elif (
-                    tolerate_missing_termini_residues is not None
-                    and n > tolerate_missing_termini_residues
-                ):
-                    if warn:
-                        sys.stderr.write(
-                            "Skipping %s as too many (%d) gaps at C-terminus %s\n"
-                            % (k, n, str(al[k][-n - 2 :]))
-                        )
-                    failed_at_fixing += [k]
-                    del al_clean[k]
-                    removed_missing_C_term += 1
-                    continue
+                n=0 
+                while al[k][-1-n]=='-' and n<len(al[k]) : n+=1
+                if n>0 : 
+                    missing_C_term+=1
+                    if n<=len(add_C_term_missing) :
+                        n1=0 
+                        while al[k][-1-n1]=='-' and n1<len(al[k]) : 
+                            al_clean[k][-1-n1]=add_C_term_missing[-1-n1]
+                            n1+=1
+                        if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
+                        fixed_missing_C_term+=1
+                    elif (
+                        tolerate_missing_termini_residues is not None
+                        and n > tolerate_missing_termini_residues
+                    ):
+                        if warn:
+                            
+                            sys.stderr.write(
+                                "Skipping %s as too many (%d) gaps at C-terminus %s\n"
+                                % (k, n, str(al[k][-n - 2 :]))
+                            )
+                        failed_at_fixing += [k]
+                        del al_clean[k]
+                        removed_missing_C_term += 1
+                        continue
+        
+            if tolerate_missing_termini_residues is not None or add_C_term_missing and al.chain_type in ['L','K']:
+                n=0 
+                while al[k][-2-n]=='-' and n<len(al[k])-1 : 
+                    n+=1 #always have a missing C-term residue
+                if n>0 : 
+                    missing_C_term+=1
+                    if n<=len(add_C_term_missing) :
+                        n1=0 
+                        while al[k][-2-n1]=='-' and n1<len(al[k])-1: 
+                            al_clean[k][-2-n1]=add_C_term_missing[-1-n1]
+                            n1+=1
+                        if warn : sys.stderr.write('Added %s at C terminus of %s to replace %d gaps\n'%(add_C_term_missing[-n1:],k,n))
+                        fixed_missing_C_term+=1
+                    elif (
+                        tolerate_missing_termini_residues is not None
+                        and n > tolerate_missing_termini_residues
+                    ):
+                        if warn:
+                            sys.stderr.write(
+                                "Skipping %s as too many (%d) gaps at C-terminus %s\n"
+                                % (k, n, str(al[k][-n - 2 :]))
+                            )
+                        failed_at_fixing += [k]
+                        del al_clean[k]
+                        removed_missing_C_term += 1
+                        continue
 
     if warn: sys.stdout.write(
         "\nclean_anarci_alignment:\n Processed %d sequence, of which %d saved in cleaned (%.1lf%%)\n"
@@ -2244,7 +2248,7 @@ def clean_anarci_alignment(
                 100.0 * fixed_wrong_cys / wrong_cys,
             )
         )
-    if missing_N_term > 0 and warn:
+    if check_terms and missing_N_term > 0 and warn:
         sys.stdout.write(
             " missing_N_term=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones add_Nterm_missing=%s) and removed %d\n"
             % (
@@ -2256,7 +2260,7 @@ def clean_anarci_alignment(
                 removed_missing_N_term,
             )
         )
-    if missing_C_term > 0 and warn:
+    if check_terms and missing_C_term > 0 and warn:
         sys.stdout.write(
             " missing_C_term=%d (%.1lf%% of total), fixed %d of them (%.1lf%% of wrong ones add_C_term_missing=%s) and removed %d\n"
             % (
@@ -5483,7 +5487,7 @@ def distance_matrix_from_aligned_sequences(aligned_seqs, matrix_for_distance=dis
     return Md
 
 
-def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = False, nb_N_gaps: int=1,
+def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True, dont_change_header: bool = True, scheme: str = 'AHo', isVHH: bool = False, clean: bool = True, minimum_added: int = 50, check_AHo_CDR_gaps: bool = False, check_terms: bool= True, nb_N_gaps: int=1,
                                       add_Nterm_missing = None, add_C_term_missing_VH: str = 'SS', add_C_term_missing_VKappa: str = 'K', add_C_term_missing_VLambda: str = 'L', check_duplicates: bool = False, del_cyst_misalign=True,  verbose: bool=True,
                                       run_parallel:int=False):
     '''
@@ -5510,6 +5514,8 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
             Minimum size of sequences
         - check_AHo_CDR_gaps : bool
             If True, will check the number of gap regions in the CDR1, and if there are two, it will join them in the middle of the CDR1. If more than 2 will discard it. 
+        - check_terms: bool
+            Won't do any thing to the termini (if many are missing)
         - nb_N_gaps : int
             If not None, allow nb_N_gaps consecutive gap at the N-terminal
         - add_Nterm_missing: int
@@ -5626,13 +5632,13 @@ def anarci_alignments_of_Fv_sequences_iter(seq_records: list, seed: bool = True,
     if clean :
         if len(VK)> 0 :
             if verbose: print("\n- Cleaning Kappa -")
-            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VK = clean_anarci_alignment(VK, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_n_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VKappa, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
         if len(VL)> 0 :
             if verbose: print("\n- Cleaning Lambda -")
-            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VL = clean_anarci_alignment(VL, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_n_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VLambda, isVHH=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
         if len(VH)> 0 :
             if verbose: print("\n- Cleaning Heavy -")
-            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
+            VH = clean_anarci_alignment(VH, warn=verbose,cons_cys_HD=[23,106], del_cyst_misalign=del_cyst_misalign, check_n_terms=check_terms, add_Nterm_missing=add_Nterm_missing, add_C_term_missing=add_C_term_missing_VH, isVHH=isVHH, check_AHo_CDR_gaps=check_AHo_CDR_gaps, check_duplicates=check_duplicates, tolerate_missing_termini_residues=1)
     return VH,VK,VL,failed,mischtype
 
 
