@@ -316,7 +316,7 @@ class Decoder(nn.Module):
     z = self.cnn_reconstruction(z) # (batch_size, input_seq_len, alphabet_size)
     z_recon = F.softmax(z, dim=-1)
 
-    return z_recon, pre_proj_rep
+    return z_recon, pre_proj_rep, z
 
 
 
@@ -436,7 +436,7 @@ class AbNatiV_Model(pl.LightningModule):
 
     x = self.encoder(m_inputs)
     vq_outputs = self.vqvae(x)
-    x_recon, x_pre_cnn_proj = self.decoder(vq_outputs['quantize_projected_out'])
+    x_recon, x_pre_cnn_proj, z_logits = self.decoder(vq_outputs['quantize_projected_out'])
 
     # Loss computing 
     recon_error_pposi = self.calculate_recon_error_pposi(inputs, x_recon)
@@ -455,6 +455,7 @@ class AbNatiV_Model(pl.LightningModule):
         'loss_pbe': loss_pbe, # (batch_size)
         'x_encoder_pre_vq': x, # (batch_size, l_red, dim)
         'x_decoder_pre_proj': x_pre_cnn_proj, # (batch_size, l_red, dim)
+        'z_logits': z_logits, # (batch_size, input_seq_len, alphabet_size)
         **vq_outputs
     }
 
