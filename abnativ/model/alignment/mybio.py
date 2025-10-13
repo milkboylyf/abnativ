@@ -2146,6 +2146,7 @@ def clean_anarci_alignment(
 
         
         if check_terms:
+            print('check_terms')
             # check N terminus
             if (tolerate_missing_termini_residues is not None or add_Nterm_missing is not None):
                 n = 0
