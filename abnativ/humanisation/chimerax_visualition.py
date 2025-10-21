@@ -75,8 +75,8 @@ def write_chimerax_cxc_visualisation(
     lines.append(f'open "{os.path.basename(hum_pdb)}"')  # -> #2
     lines.append("matchmaker #1 to #2")  # superimpose WT onto HUM (or vice versa)
     lines.append("cartoon")
-    lines.append(f"color {color_wt} model #1")
-    lines.append(f"color {color_hum} model #2")
+    lines.append(f"color models #1 {color_wt}")
+    lines.append(f"color models #2 {color_hum}")
 
     h_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_h, hum_pdb, hum_chain_h)
     h_mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in h_muts]
@@ -87,7 +87,7 @@ def write_chimerax_cxc_visualisation(
         lines.append(f"style stick #2:{pos}.{hum_chain_h} & sidechain")
         lines.append(f"show #1:{pos}.{wt_chain_h} & sidechain")
         lines.append(f"show #2:{pos}.{hum_chain_h} & sidechain")
-        lines.append(f"color atoms {color_mut} #2:{pos}.{hum_chain_h} & sidechain")
+        lines.append(f"color atoms #2:{pos}.{hum_chain_h} & sidechain {color_mut}")
 
     if not is_vhh:
         l_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_l, hum_pdb, hum_chain_l)
@@ -99,7 +99,7 @@ def write_chimerax_cxc_visualisation(
             lines.append(f"style stick #2:{pos}.{hum_chain_l} & sidechain")
             lines.append(f"show #1:{pos}.{wt_chain_l} & sidechain")
             lines.append(f"show #2:{pos}.{hum_chain_l} & sidechain")
-            lines.append(f"ccolor atoms {color_mut} #2:{pos}.{hum_chain_l} & sidechain")
+            lines.append(f"color atoms #2:{pos}.{hum_chain_l} & sidechain {color_mut}")
 
     lines.append("view")
     with open(out_cxc_path, "w") as f:
