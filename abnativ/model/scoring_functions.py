@@ -221,8 +221,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
                         'VHH2': os.path.join(model_dir, 'vhh2_model.ckpt'),   
 
                         # AbNatiV2-Zoo models
-                        'VH2-Rhesus': os.path.join(model_dir, 'vh2_rhesus_model.ckpt'),             
-                        }
+                        'VH2-Rhesus': os.path.join(model_dir, 'vh2_rhesus_model.ckpt')}
+    
     
     # Create folder if not existing
     if not os.path.exists(output_dir) and is_plotting_profiles:
@@ -230,12 +230,12 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
 
     ## ALIGNMENT ##
     if do_align:
-        if '2' in model_type:
-            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al, 
-                                                                                   check_AHo_CDR_gaps=True, del_cyst_misalign=False)
-        else:
-            VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, 
-                                                                                   run_parallel=run_parall_al, del_cyst_misalign=False)
+        if '2' in model_type: check_AHo_CDR_gaps = True
+        else: check_AHo_CDR_gaps = False
+
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=verbose, run_parallel=run_parall_al, 
+                                                                                check_AHo_CDR_gaps=check_AHo_CDR_gaps, 
+                                                                                del_cyst_misalign=False, check_terms=False)
         
         recs = VH.to_recs()
         recs.extend(VK.to_recs())
@@ -264,11 +264,10 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
         if verbose: print(f'\n### AbNatiV {model_type}-ness scoring of {output_id} ###\n')
         if '2' in model_type:
             loaded_model = AbNatiV2_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
-            name_type = model_type
         else:
             loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
-            name_type = model_type
-
+    
+    name_type = model_type
     loaded_model.eval()
     loader = data_loader_masking_bert_onehot(list_al_seqs, batch_size, perc_masked_residues=0, is_masking=False)
 

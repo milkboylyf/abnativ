@@ -174,6 +174,12 @@ def main():
     hum_vhh_parser.add_argument('-i', '--input_filepath_or_seq', help='Filepath to the fasta file .fa to score or directly \
                               a single string sequence', type=str,
                               default='to_score.fa')
+    
+    hum_vhh_parser.add_argument('-vh', '--nat_vh', help='The nativeness score to use for the humanness (VH or VH2)',
+                              type=str, default='VH2')
+    
+    hum_vhh_parser.add_argument('-vhh', '--nat_vhh', help='The nativeness score to use for the VHH-nativeness (VHH or VHH2)',
+                              type=str, default='VHH2')
 
     hum_vhh_parser.add_argument('-odir', '--output_directory', help='Filepath of the folder where all files are saved', type=str,
                               default='abnativ_humanisation_vhh')
