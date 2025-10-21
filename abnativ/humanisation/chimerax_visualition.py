@@ -62,9 +62,9 @@ def write_chimerax_cxc_visualisation(
     hum_pdb: str, hum_chain_h: str, hum_chain_l: str,
     is_vhh: bool, 
     out_cxc_path: str,
-    color_wt: str = "cyan",
-    color_hum: str = "gold",
-    color_mut: str = "red",
+    color_wt: str = "sandy brown",
+    color_hum: str = "cornflower blue",
+    color_mut: str = "firebrick",
 ):
     """
     Write a ChimeraX script (.cxc) that does the same as above using ChimeraX commands.
@@ -83,11 +83,10 @@ def write_chimerax_cxc_visualisation(
 
     for pos in h_mutated_positions_aho:
         # style sticks; restrict to sidechain atoms with 'sidechain' selector
-        lines.append(f"style stick #1:{pos}.{wt_chain_h} & sidechain")
-        lines.append(f"style stick #2:{pos}.{hum_chain_h} & sidechain")
-        lines.append(f"show #1:{pos}.{wt_chain_h} & sidechain")
-        lines.append(f"show #2:{pos}.{hum_chain_h} & sidechain")
-        lines.append(f"color atoms #2:{pos}.{hum_chain_h} & sidechain {color_mut}")
+        lines.append(f"select #1/{wt_chain_h}:{pos} #2/{hum_chain_h}:{pos}")
+        lines.append(f"show sel atoms")
+        lines.append(f"color sel {color_mut}")
+        lines.append(f"color sel byhetero")
 
     if not is_vhh:
         l_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_l, hum_pdb, hum_chain_l)
@@ -95,12 +94,13 @@ def write_chimerax_cxc_visualisation(
 
         for pos in l_mutated_positions_aho:
             # style sticks; restrict to sidechain atoms with 'sidechain' selector
-            lines.append(f"style stick #1:{pos}.{wt_chain_l} & sidechain")
-            lines.append(f"style stick #2:{pos}.{hum_chain_l} & sidechain")
-            lines.append(f"show #1:{pos}.{wt_chain_l} & sidechain")
-            lines.append(f"show #2:{pos}.{hum_chain_l} & sidechain")
-            lines.append(f"color atoms #2:{pos}.{hum_chain_l} & sidechain {color_mut}")
+            lines.append(f"select #1/{wt_chain_l}:{pos} #2/{hum_chain_l}:{pos}")
+            lines.append(f"show sel atoms")
+            lines.append(f"color sel {color_mut}")
+            lines.append(f"color sel byhetero")
 
+    lines.append(f"select H")
+    lines.append(f"hide sel target a")
     lines.append("view")
     with open(out_cxc_path, "w") as f:
         f.write("\n".join(lines))
