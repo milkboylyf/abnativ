@@ -65,19 +65,18 @@ def write_chimerax_cxc_visualisation(
     color_wt: str = "cyan",
     color_hum: str = "gold",
     color_mut: str = "red",
-    label: bool = True
 ):
     """
     Write a ChimeraX script (.cxc) that does the same as above using ChimeraX commands.
     Files need to be AHo aligned. 
     """
     lines = []
-    lines.append(f'open "{wt_pdb}"')   # -> #1 in ChimeraX numbering
-    lines.append(f'open "{hum_pdb}"')  # -> #2
+    lines.append(f'open "{os.path.basename(wt_pdb)}"')   # -> #1 in ChimeraX numbering
+    lines.append(f'open "{os.path.basename(hum_pdb)}"')  # -> #2
     lines.append("matchmaker #1 to #2")  # superimpose WT onto HUM (or vice versa)
     lines.append("cartoon")
-    lines.append(f"color {color_wt} #1")
-    lines.append(f"color {color_hum} #2")
+    lines.append(f"color {color_wt} model #1")
+    lines.append(f"color {color_hum} model #2")
 
     h_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_h, hum_pdb, hum_chain_h)
     h_mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in h_muts]
@@ -88,9 +87,7 @@ def write_chimerax_cxc_visualisation(
         lines.append(f"style stick #2:{pos}.{hum_chain_h} & sidechain")
         lines.append(f"show #1:{pos}.{wt_chain_h} & sidechain")
         lines.append(f"show #2:{pos}.{hum_chain_h} & sidechain")
-        lines.append(f"color {color_mut} #2:{pos}.{hum_chain_h} & sidechain")
-        if label:
-            lines.append(f"label create mut{pos} text '{{resname}}{pos}' atoms #2:{pos}.{hum_chain_h} & ca size 2 color {color_mut}")
+        lines.append(f"color atoms {color_mut} #2:{pos}.{hum_chain_h} & sidechain")
 
     if not is_vhh:
         l_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_l, hum_pdb, hum_chain_l)
@@ -102,10 +99,8 @@ def write_chimerax_cxc_visualisation(
             lines.append(f"style stick #2:{pos}.{hum_chain_l} & sidechain")
             lines.append(f"show #1:{pos}.{wt_chain_l} & sidechain")
             lines.append(f"show #2:{pos}.{hum_chain_l} & sidechain")
-            lines.append(f"color {color_mut} #2:{pos}.{hum_chain_l} & sidechain")
-            if label:
-                lines.append(f"label create mut{pos} text '{{resname}}{pos}' atoms #2:{pos}.{hum_chain_l} & ca size 2 color {color_mut}")
-                
+            lines.append(f"ccolor atoms {color_mut} #2:{pos}.{hum_chain_l} & sidechain")
+
     lines.append("view")
     with open(out_cxc_path, "w") as f:
         f.write("\n".join(lines))

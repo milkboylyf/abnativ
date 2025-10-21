@@ -16,8 +16,7 @@ from ..model.scoring_functions import abnativ_scoring, fr_aho_indices
 
 from .struct import compute_cdr_displacement_between_two_structures
 from .chimerax_visualition import write_chimerax_cxc_visualisation
-from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling,  print_chimera_mutations_code, predict_struct_vhh
-
+from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, predict_struct_vhh
 
 
 def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_vhh:str = 'VHH', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id: str=None, 
@@ -126,8 +125,9 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
                                     seq_ref, name_seq_ref)
         
         # Pre-process done on the higher number of mutations
-        seq_hum = df_pareto_exhaustive.loc[df_pareto_exhaustive['count_mut'].idxmax(), 'aligned_seq'].replace('-', '')
-        id_hum = name_seq + '_abnativ_hum_exhaustive'
+        idx_best = df_pareto_exhaustive['count_mut'].idxmax()
+        seq_hum, max_count = df_pareto_exhaustive.loc[idx_best, 'aligned_seq'].replace('-', ''), df_pareto_exhaustive.loc[idx_best, 'count_mut']
+        id_hum = name_seq + f'_abnativ_hum_exhaustive_{max_count}'
 
     ### Pre-process the humanised results ###
     seq_records.append(SeqRecord(Seq(seq_hum), id=id_hum))
