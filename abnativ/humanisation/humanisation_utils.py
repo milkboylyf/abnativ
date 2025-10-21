@@ -13,7 +13,7 @@ from ..model.onehotencoder import alphabet
 from tqdm import tqdm 
 from .dms_utils import compute_dms_map, compute_dms_map_paired
 
-from pkg_resources import resource_filename
+from importlib import resources
 
 from typing import Tuple
 
@@ -549,7 +549,7 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, for
                               'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'Y'])
     
     #Fetch PSSMs data to find pssm-allowed mutations at each position
-    pssms_dir = resource_filename(__name__, "pssms")
+    pssms_dir = resources.files(__package__).joinpath("pssms")
 
     # AbNatiV1
     if nat_to_hum == 'VH':
