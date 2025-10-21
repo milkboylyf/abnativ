@@ -130,7 +130,6 @@ def predict_struct_vhh(seq: str, name_seq: str, o_dir: str, scheme: str='AHo',
         - and error estimate profile from ImmuneBuilder
     '''
 
-    
 
     seq_dict = {'H': seq}
 
@@ -331,7 +330,8 @@ def compute_dict_rasa_from_pdb(fp_pdb:str, ch_id: str, name_seq:str):
 
 def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file.pdb', name_seq:str ='seq',
                                     ch_id: str='H', threshold_rasa_score: float=0.15, pdb_dir:str ='structures',
-                                    nb_averaging_rasa:int=10, other_seq:str = None) -> list:
+                                    nb_averaging_rasa:int=4, other_seq:str = None) -> list:
+    
     '''Select the residues with a RASA score >= threshold_rasa_score.
     
     Parameters
@@ -432,7 +432,7 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
 
 def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_file.pdb', name_seq:str ='seq',
                                     ch_id_vh: str='H', ch_id_vl: str='L', threshold_rasa_score: float=0.15, pdb_dir:str ='structures',
-                                    nb_averaging_rasa:int=10) -> list:
+                                    nb_averaging_rasa:int=4) -> list:
     '''Select the residues with a RASA score >= threshold_rasa_score.
     
     Parameters
@@ -478,7 +478,7 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
             sub_dict_rasa_l = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vl, name_seq)
 
             for key in sub_dict_rasa_l:
-                sub_dict_rasa[key+149] =sub_dict_rasa_l[key]
+                sub_dict_rasa[key+149] = sub_dict_rasa_l[key]
 
             if i == 0:
                 saved_values = np.array([value[0] for value in sub_dict_rasa.values()])
