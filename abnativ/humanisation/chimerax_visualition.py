@@ -64,7 +64,8 @@ def write_chimerax_cxc_visualisation(
     out_cxc_path: str,
     color_wt: str = "sandy brown",
     color_hum: str = "cornflower blue",
-    color_mut: str = "firebrick",
+    color_mut_wt: str = "sienna",
+    color_mut_hum: str = "hot pink",
 ):
     """
     Write a ChimeraX script (.cxc) that does the same as above using ChimeraX commands.
@@ -83,9 +84,14 @@ def write_chimerax_cxc_visualisation(
 
     for pos in h_mutated_positions_aho:
         # style sticks; restrict to sidechain atoms with 'sidechain' selector
-        lines.append(f"select #1/{wt_chain_h}:{pos} #2/{hum_chain_h}:{pos}")
+        lines.append(f"select #1/{wt_chain_h}:{pos}")
         lines.append(f"show sel atoms")
-        lines.append(f"color sel {color_mut}")
+        lines.append(f"color sel {color_mut_wt}")
+        lines.append(f"color sel byhetero")
+
+        lines.append(f"select #2/{hum_chain_h}:{pos}")
+        lines.append(f"show sel atoms")
+        lines.append(f"color sel {color_mut_hum}")
         lines.append(f"color sel byhetero")
 
     if not is_vhh:
@@ -94,13 +100,19 @@ def write_chimerax_cxc_visualisation(
 
         for pos in l_mutated_positions_aho:
             # style sticks; restrict to sidechain atoms with 'sidechain' selector
-            lines.append(f"select #1/{wt_chain_l}:{pos} #2/{hum_chain_l}:{pos}")
+            lines.append(f"select #1/{wt_chain_l}:{pos}")
             lines.append(f"show sel atoms")
-            lines.append(f"color sel {color_mut}")
+            lines.append(f"color sel {color_mut_wt}")
+            lines.append(f"color sel byhetero")
+
+            lines.append(f"select #2/{hum_chain_l}:{pos}")
+            lines.append(f"show sel atoms")
+            lines.append(f"color sel {color_mut_hum}")
             lines.append(f"color sel byhetero")
 
     lines.append(f"select H")
     lines.append(f"hide sel target a")
+    lines.append(f"select clear")
     lines.append("view")
     with open(out_cxc_path, "w") as f:
         f.write("\n".join(lines))
