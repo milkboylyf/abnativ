@@ -58,8 +58,9 @@ def get_mutated_positions_from_aho_renumbered_pdbs(
 
 
 def write_chimerax_cxc_visualisation(
-    wt_pdb: str, wt_chain: str,
-    hum_pdb: str, hum_chain: str,
+    wt_pdb: str, wt_chain_h: str, wt_chain_l: str,
+    hum_pdb: str, hum_chain_h: str, hum_chain_l: str,
+    is_vhh: bool, 
     out_cxc_path: str,
     color_wt: str = "cyan",
     color_hum: str = "gold",
@@ -70,9 +71,6 @@ def write_chimerax_cxc_visualisation(
     Write a ChimeraX script (.cxc) that does the same as above using ChimeraX commands.
     Files need to be AHo aligned. 
     """
-    muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain, hum_pdb, hum_chain)
-    mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in muts]
-    
     lines = []
     lines.append(f'open "{wt_pdb}"')   # -> #1 in ChimeraX numbering
     lines.append(f'open "{hum_pdb}"')  # -> #2
@@ -80,15 +78,34 @@ def write_chimerax_cxc_visualisation(
     lines.append("cartoon")
     lines.append(f"color {color_wt} #1")
     lines.append(f"color {color_hum} #2")
-    for pos in mutated_positions_aho:
+
+    h_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_h, hum_pdb, hum_chain_h)
+    h_mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in h_muts]
+
+    for pos in h_mutated_positions_aho:
         # style sticks; restrict to sidechain atoms with 'sidechain' selector
-        lines.append(f"style stick #1:{pos}.{wt_chain} & sidechain")
-        lines.append(f"style stick #2:{pos}.{hum_chain} & sidechain")
-        lines.append(f"show #1:{pos}.{wt_chain} & sidechain")
-        lines.append(f"show #2:{pos}.{hum_chain} & sidechain")
-        lines.append(f"color {color_mut} #2:{pos}.{hum_chain} & sidechain")
+        lines.append(f"style stick #1:{pos}.{wt_chain_h} & sidechain")
+        lines.append(f"style stick #2:{pos}.{hum_chain_h} & sidechain")
+        lines.append(f"show #1:{pos}.{wt_chain_h} & sidechain")
+        lines.append(f"show #2:{pos}.{hum_chain_h} & sidechain")
+        lines.append(f"color {color_mut} #2:{pos}.{hum_chain_h} & sidechain")
         if label:
-            lines.append(f"label create mut{pos} text '{{resname}}{pos}' atoms #2:{pos}.{hum_chain} & ca size 2 color {color_mut}")
+            lines.append(f"label create mut{pos} text '{{resname}}{pos}' atoms #2:{pos}.{hum_chain_h} & ca size 2 color {color_mut}")
+
+    if not is_vhh:
+        l_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_l, hum_pdb, hum_chain_l)
+        l_mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in l_muts]
+
+        for pos in l_mutated_positions_aho:
+            # style sticks; restrict to sidechain atoms with 'sidechain' selector
+            lines.append(f"style stick #1:{pos}.{wt_chain_l} & sidechain")
+            lines.append(f"style stick #2:{pos}.{hum_chain_l} & sidechain")
+            lines.append(f"show #1:{pos}.{wt_chain_l} & sidechain")
+            lines.append(f"show #2:{pos}.{hum_chain_l} & sidechain")
+            lines.append(f"color {color_mut} #2:{pos}.{hum_chain_l} & sidechain")
+            if label:
+                lines.append(f"label create mut{pos} text '{{resname}}{pos}' atoms #2:{pos}.{hum_chain_l} & ca size 2 color {color_mut}")
+                
     lines.append("view")
     with open(out_cxc_path, "w") as f:
         f.write("\n".join(lines))

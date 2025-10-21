@@ -1474,10 +1474,9 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
     else: 
         brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = None, None
 
-    #Pareto select and plot all mutants
+    # Pareto select and plot all mutants
     exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
-                            perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id, nat_vhh,
-                                seq_ref, name_seq_ref,verbose)
+                            perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id, nat_vhh, seq_ref, name_seq_ref, verbose)
         
     return 
 
@@ -1642,8 +1641,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             
     Returns
     -------
-        - dict with keys will be AHo numbers, values will be allowed substitutions 
-            according to the PSSM criteria 
+        - the pareto set as a scored dataframe
     '''
     
     wt_seq = wt_vh_seq_abnativ_df['aligned_seq'][0]
@@ -1698,7 +1696,6 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
         else: is_abnativ2=False
         pred_pdb_file, pred_ch_id, _, _, _, _ = predict_struct_vhh(wt_seq.replace('-',''), name_seq+'_wt', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
 
-
     fp_pareto_mut = os.path.join(output_dir, f'{name_seq}_pareto_mut_brute.fa')
     if verbose: print(f'\n> Select best mutant from the pareto set on ΔVH and nb of mutations space and save them in {fp_pareto_mut}.\n')
     with open(fp_pareto_mut, 'w') as f:
@@ -1739,7 +1736,7 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
     # Print pap file 
     print_Alignment_pap(dict_all_seqs, os.path.join(output_dir,f'{name_seq}_hums.pap'), nchar_id=18)
 
-    return
+    return df_pareto_set
 
 def xuniqueCombinationsPOSITIONALstr(list_of_strings, n=None):
     """
