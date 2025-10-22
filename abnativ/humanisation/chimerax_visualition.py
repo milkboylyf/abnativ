@@ -78,13 +78,11 @@ def write_chimerax_cxc_visualisation(
     lines = []
     lines.append(f'open "{os.path.basename(wt_pdb)}"')   # -> #1 in ChimeraX numbering
     lines.append(f'open "{os.path.basename(hum_pdb)}"')  # -> #2
-    lines.append("matchmaker #1 to #2")  # superimpose WT onto HUM (or vice versa)
     lines.append(f"color #1 {color_wt}")
     lines.append(f"color #2 {color_hum}")
 
     if wt_pdb_crys is not None: 
         lines.append(f'open "{os.path.basename(wt_pdb_crys)}"') 
-        lines.append("matchmaker #3 to #2") 
         lines.append(f"color #3 {color_hum_crys}")
 
     lines.append("cartoon")
