@@ -199,13 +199,13 @@ def main():
                               type=str, default=['C','M'])
 
     hum_vhh_parser.add_argument('-VHHdecrease', '--perc_allowed_decrease_vhh', help='Maximun ΔVHH score decrease allowed for a mutation',
-                              type=float, default=1.5e-2)
+                              type=float, default=5e-2)
 
     hum_vhh_parser.add_argument('-a', '--a', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔVHH',
-                              type=float, default=0.8)
+                              type=float, default=2)
 
     hum_vhh_parser.add_argument('-b', '--b', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔVHH',
-                              type=float, default=0.2)
+                              type=float, default=1)
 
     hum_vhh_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
                                 the solvent exposure. If the PDB is not very cleaned that might lead to some false results (which should be flagged by the \
