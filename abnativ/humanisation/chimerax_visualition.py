@@ -60,12 +60,16 @@ def get_mutated_positions_from_aho_renumbered_pdbs(
 def write_chimerax_cxc_visualisation(
     wt_pdb: str, wt_chain_h: str, wt_chain_l: str,
     hum_pdb: str, hum_chain_h: str, hum_chain_l: str,
+    wt_pdb_crys: str, wt_chain_h_crys: str, wt_chain_l_crys: str,
     is_vhh: bool, 
     out_cxc_path: str,
     color_wt: str = "sandy brown",
     color_hum: str = "cornflower blue",
+    color_hum_crys: str = "yellow green",
     color_mut_wt: str = "sienna",
     color_mut_hum: str = "hot pink",
+    color_mut_wt_crys: str = "dark green",
+
 ):
     """
     Write a ChimeraX script (.cxc) that does the same as above using ChimeraX commands.
@@ -75,10 +79,15 @@ def write_chimerax_cxc_visualisation(
     lines.append(f'open "{os.path.basename(wt_pdb)}"')   # -> #1 in ChimeraX numbering
     lines.append(f'open "{os.path.basename(hum_pdb)}"')  # -> #2
     lines.append("matchmaker #1 to #2")  # superimpose WT onto HUM (or vice versa)
-    lines.append("cartoon")
     lines.append(f"color #1 {color_wt}")
     lines.append(f"color #2 {color_hum}")
 
+    if wt_pdb_crys is not None: 
+        lines.append(f'open "{os.path.basename(wt_pdb_crys)}"') 
+        lines.append("matchmaker #3 to #2") 
+        lines.append(f"color #2 {color_hum_crys}")
+
+    lines.append("cartoon")
     h_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_h, hum_pdb, hum_chain_h)
     h_mutated_positions_aho = [pos for (pos, wt_aa, hum_aa) in h_muts]
 
@@ -93,6 +102,12 @@ def write_chimerax_cxc_visualisation(
         lines.append(f"show sel atoms")
         lines.append(f"color sel {color_mut_hum}")
         lines.append(f"color sel byhetero")
+
+        if wt_pdb_crys is not None:
+            lines.append(f"select #3/{wt_chain_h_crys}:{pos}")
+            lines.append(f"show sel atoms")
+            lines.append(f"color sel {color_mut_wt_crys}")
+            lines.append(f"color sel byhetero")
 
     if not is_vhh:
         l_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_l, hum_pdb, hum_chain_l)
@@ -109,7 +124,13 @@ def write_chimerax_cxc_visualisation(
             lines.append(f"show sel atoms")
             lines.append(f"color sel {color_mut_hum}")
             lines.append(f"color sel byhetero")
-            
+
+            if wt_pdb_crys is not None:
+                lines.append(f"select #3/{wt_chain_l_crys}:{pos}")
+                lines.append(f"show sel atoms")
+                lines.append(f"color sel {color_mut_wt_crys}")
+                lines.append(f"color sel byhetero")
+                
 
     lines.append(f"select H")
     lines.append(f"hide sel target a")
