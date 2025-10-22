@@ -85,7 +85,7 @@ cd abnativ
 pip install -e .
 
 # Download model weights
-abnativ update 
+abnativ init 
 ```
 
 

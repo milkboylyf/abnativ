@@ -52,12 +52,13 @@ def main():
     subparser = parser.add_subparsers()
 
     # INIT
-    update_parser = subparser.add_parser("update", description="Updates the default AbNatiV models to the latest version or specifies a tag to checkout",
+    update_parser = subparser.add_parser("init", description="Initialise the default AbNatiV models to the latest version or specifies a tag to checkout",
                                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
     update_parser.add_argument('-fu', '--force_update', help='Force redownloaded all models', action="store_true")
 
     update_parser.set_defaults(func=lambda args: update.init(args))
+
 
     # TRAINING
     train_parser = subparser.add_parser("train",
@@ -85,6 +86,7 @@ def main():
                               It is more suitable when aligning nanobody sequences', action="store_true")
 
     train_parser.set_defaults(func=lambda args: training.run(args))
+
 
     # SCORING
     score_parser = subparser.add_parser("score", description="Use a trained AbNatiV model (default or custom) to score a set of input antibody sequences",
@@ -119,6 +121,7 @@ def main():
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
 
     score_parser.set_defaults(func=lambda args: scoring.run(args))
+
 
     # PAIRED_SCORING
     score_parser = subparser.add_parser("paired_score", description="Use the paired AbNatiV2 model to score a set of input antibody sequences",
@@ -166,6 +169,7 @@ def main():
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
 
     score_parser.set_defaults(func=lambda args: paired_scoring.run(args))
+
 
     # VHH HUMANISATION
     hum_vhh_parser = subparser.add_parser("hum_vhh", description="Use AbNatiV to humanise nanobody sequences by combining AbNatiV VH and VHH assessments (dual-control stategy).",
@@ -216,6 +220,7 @@ def main():
                               default='H')
     
     hum_vhh_parser.set_defaults(func=lambda args: vhh_humanisation.run(args))
+
 
     # VH_VL HUMANISATION
     hum_vh_vl_parser = subparser.add_parser("hum_vh_vl", description="Use AbNatiV to humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness.",

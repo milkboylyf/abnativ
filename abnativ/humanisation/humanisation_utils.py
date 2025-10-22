@@ -345,14 +345,16 @@ def rasa_selection_posi_to_humanise(seq, nat, is_VHH, fp_pdb_file: str='pdb_file
 
     # RASA selection 
     for aho_posi in ng_df_vh_profile['AHo position']:
+        if aho_posi not in dict_rasa:
+            print(f'\n [ATTENTION] AHo {aho_posi} not in given PDB structure.\n \
+                  Given pdb structure is not complete, could not calculate the RASA of each residue.\n \
+                  Missing residues were including by default. Please provide a complete structure or \
+                  use the structure prediction option.\n')    
+            
         abnativ_res = list(ng_df_vh_profile[ng_df_vh_profile['AHo position']==aho_posi]['aa'])[0]
         pdb_res = dict_rasa[aho_posi][1]
 
-        if aho_posi not in dict_rasa:
-            print('\n [ATTENTION] Given pdb structure is not complete, could not calculate the RASA of each residue.\n \
-                  Missing residues were including by default. Please provide a complete structure or \
-                  use the structure prediction option.\n')    
-        elif abnativ_res != pdb_res:
+        if abnativ_res != pdb_res:
             raise ValueError(f'At AHo position {aho_posi}, the residue {abnativ_res} in al_wt_seq (aligned by AbNatiV) does not match the residue {pdb_res} \
                              in the pdb file. Use the structure prediction option to avoid this problem')
         else:
