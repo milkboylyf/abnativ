@@ -230,10 +230,10 @@ def main():
 
     hum_vh_vl_parser.add_argument('-i_vl', '--input_seq_vl', help='A single VL string sequence', type=str)
 
-    hum_vhh_parser.add_argument('-vh', '--nat_vh', help='The nativeness score to use for the heavy chain (VH or VH2)',
+    hum_vh_vl_parser.add_argument('-vh', '--nat_vh', help='The nativeness score to use for the heavy chain (VH or VH2)',
                               type=str, default='VH2')
     
-    hum_vhh_parser.add_argument('-vl', '--nat_vl', help='The nativeness score to use for the light chain (VL or VL2)',
+    hum_vh_vl_parser.add_argument('-vl', '--nat_vl', help='The nativeness score to use for the light chain (VL or VL2)',
                               type=str, default='VL2')
 
     hum_vh_vl_parser.add_argument('-odir', '--output_directory', help='Filepath of the folder where all files are saved', type=str,
