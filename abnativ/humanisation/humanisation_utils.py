@@ -237,72 +237,6 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
     return aho_pdb_file_re, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
 
-def print_chimera_mutations_code(wt_seq: str, hum_seq: str, pdb_file: str, ch_id: str, 
-                                 output_dir: str, name_seq: str) -> Tuple[list,list]:
-    '''
-    Print the chimera code for visualisation in .txt files. See Returns for more details. 
-
-    Parameters
-    ----------
-        - wt_seq: str
-            WT sequence
-        - hum_seq: str 
-            Humanised sequence with mutations
-        - pdb_file: str
-            Filepath to the pdb file to write the visualition code on. 
-        - ch_id: str
-        - o_dir: str
-        - name_seq: str
-
-    Returns
-    -------
-        - chimeratxt: list of str
-            Write  the chimera code as follows 'A21.V' for an alanine at PDB position 21
-            of the chain V, useful for CamSol combination
-        - chimeraXtxt: list of str
-            Write chimeraX code as follows '/A:21' fon a residue at PDB position 21 which has 
-            been mutated, useful for visualisation'''
-
-    chimera_output_dir = os.path.join(output_dir, 'chimera_codes')
-
-    if not os.path.exists(chimera_output_dir):
-        os.makedirs(chimera_output_dir)
-
-    # Remove alignement if there is
-    wt_seq = wt_seq.replace('-','')
-    hum_seq = hum_seq.replace('-','')
-
-    # Compare sequence with pdb sequence to extract their PDB numbering
-    chimera_codes,chimerax_codes = list(), list()
-    parser = PDBParser()
-    ab_chain = parser.get_structure('struct', pdb_file)[0][ch_id]
-
-    for k, res in enumerate(ab_chain):
-        resname = res.resname
-        id = res.id[1]
-
-        if resname == 'HOH': continue 
-
-        resletter = ThreeToOne[resname]
-
-        if resletter != wt_seq[k]:
-            raise EOFError('PDB seq does not match WT seq, BE CAREFUL')
-        
-        if wt_seq[k]!=hum_seq[k]:
-            chimera_codes.append(resletter+str(id)+'.'+ch_id)
-            chimerax_codes.append(str(id))
-
-    # Save the chimera codes
-    chimera_txt = os.path.join(chimera_output_dir, f'{name_seq}_chimera_mut_codes.txt')
-    with open(chimera_txt, 'w') as f: 
-        f.write(','.join(chimera_codes))
-
-    chimerax_txt = os.path.join(chimera_output_dir, f'{name_seq}_chimeraX_mut_codes.txt')
-    with open(chimerax_txt, 'w') as f: 
-        f.write('/'+ch_id+':'+','.join(chimerax_codes))
-
-    return chimera_txt, chimerax_codes
-
 
 
 def compute_dict_rasa_from_pdb(fp_pdb:str, ch_id: str, name_seq:str):
@@ -1706,7 +1640,6 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             count_mut = list(df_pareto_set['count_mut'])[k]
             if is_VHH:
                 predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
-            print_chimera_mutations_code(wt_seq, hum_seq, pred_pdb_file, pred_ch_id, pdb_dir, name_seq + str(k))
             score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save, nat_vhh=nat_vhh)
 
     sns.set_theme()
