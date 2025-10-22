@@ -207,8 +207,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR2\nupon scaffold-superimposition'] = [np.nan, l_cdr2]
         vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR3\nupon scaffold-superimposition'] = [np.nan, l_cdr3]
 
-    vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_h}.csv'"))
-    vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_l}.csv'"))
+    vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_h}.csv"))
+    vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_l}.csv"))
 
 
     # Print on chimera mutated residues 
