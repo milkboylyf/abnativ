@@ -85,7 +85,7 @@ def write_chimerax_cxc_visualisation(
     if wt_pdb_crys is not None: 
         lines.append(f'open "{os.path.basename(wt_pdb_crys)}"') 
         lines.append("matchmaker #3 to #2") 
-        lines.append(f"color #2 {color_hum_crys}")
+        lines.append(f"color #3 {color_hum_crys}")
 
     lines.append("cartoon")
     h_muts = get_mutated_positions_from_aho_renumbered_pdbs(wt_pdb, wt_chain_h, hum_pdb, hum_chain_h)
