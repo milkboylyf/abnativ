@@ -175,7 +175,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
     aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, _, _, _, _ = predict_struct_vh_vl(seq_hum_h, seq_hum_l, name_seq + '_abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
     
     # Compute CDR-RMSD between the WT model and the humanised model
-    scaffold, h_cdr1, h_cdr2, h_cdr3, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures( id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+    scaffold, h_cdr1, h_cdr2, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures( id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
                                                                                                                        id_vh_wt.replace('_heavy',''), aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, False,
                                                                                                                         is_vhh=False, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
                                                     
@@ -192,7 +192,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
     # Compute CDR-RMSD between the WT crystal and the humanised model
     if pdb_file is not None:
-        scaffold, h_cdr1, h_cdr2, h_cdr3, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+        scaffold, h_cdr1, h_cdr2, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
                                                                                                                            id_vh_wt.replace('_heavy','') + '_cryst', pdb_file, ch_id_vh, ch_id_vl, False,
                                                                                                                             is_vhh=False, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
                                                     
