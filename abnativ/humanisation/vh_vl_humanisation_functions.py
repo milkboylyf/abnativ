@@ -127,8 +127,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vl_wt_seq.replace('-',''))
                                         
-        id_vh_hum = name_seq + '_abnativ_heavy_hum_enhanced'
-        seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=id_vh_hum))
+        seq_hum_h = name_seq + '_abnativ_heavy_hum_enhanced'
+        seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=seq_hum_h))
 
         # LIGHT HUMANISATION
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
@@ -136,8 +136,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vh_wt_seq.replace('-',''))
         
-        id_vl_hum = name_seq + '_abnativ_light_hum_enhanced'
-        seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=id_vl_hum))
+        seq_hum_l = name_seq + '_abnativ_light_hum_enhanced'
+        seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=seq_hum_l))
 
         
     else: # Run the exhaustive pipeline
