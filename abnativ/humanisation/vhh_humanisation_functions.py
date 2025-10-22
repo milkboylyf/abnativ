@@ -91,6 +91,9 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
+    if '2' in nat_vh: is_abnativ2=True
+    else: is_abnativ2=False
+
     # If provided, renumber PDB file into AHo numbering to compute RASA on
     if pdb_file is not None:
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
@@ -100,9 +103,6 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
             print('Difficulties to read PDB, please make sure it is as cleaned as possible or use the structure prediction option\
                     by writing "None" in the pdb_file option')
         pdb_file = aho_pdb_file
-
-    if '2' in nat_vh: is_abnativ2=True
-    else: is_abnativ2=False
 
     # Run AbNatiV humanisation
     id_wt = name_seq + '_abnativ_wt'

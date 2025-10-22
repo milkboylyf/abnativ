@@ -5,13 +5,19 @@
 # ============================================================================
 
 import os
+import numpy as np 
 
 from ..model.onehotencoder import alphabet
 from ..model.alignment.mybio import print_Alignment_pap
 from ..model.alignment.mybio import renumber_Fv_pdb_file
 from ..model.scoring_functions import abnativ_scoring, abnativ_scoring_paired, fr_aho_indices
 
-from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, print_chimera_mutations_code, predict_struct_vh_vl, humanise_enhanced_sampling_paired
+from .humanisation_utils import humanise_enhanced_sampling, humanise_exhaustive_sampling, predict_struct_vh_vl, humanise_enhanced_sampling_paired
+from .struct import compute_cdr_displacement_between_two_structures
+from .chimerax_visualition import write_chimerax_cxc_visualisation
+
+
+
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 
@@ -83,12 +89,12 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
     # Aligned WT sequence to take into account additional terminal residues added during the alignment process
     seq_records = [SeqRecord(Seq(vh_wt_seq), id='single_seq_vh')]
-    wt_vh_seq_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring(nat_vh, seq_records, batch_size=1,mean_score_only=False, 
+    wt_vh_seq_abnativ_df, _ = abnativ_scoring(nat_vh, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vh_wt_seq = ''.join(wt_vh_seq_abnativ_df['aligned_seq'])
 
     seq_records = [SeqRecord(Seq(vl_wt_seq), id='single_seq_vl')]
-    wt_vl_seq_abnativ_df, wt_vl_profile_abnativ_df = abnativ_scoring(nat_vl, seq_records, batch_size=1,mean_score_only=False, 
+    wt_vl_seq_abnativ_df, _ = abnativ_scoring(nat_vl, seq_records, batch_size=1,mean_score_only=False, 
                                                                     do_align=True, is_VHH=True, verbose=False)
     al_vl_wt_seq = ''.join(wt_vl_seq_abnativ_df['aligned_seq'])
 
@@ -105,75 +111,122 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
                    by writing "None" in the pdb_file option')
         pdb_file = aho_pdb_file
 
-    # Run AbNatiV humanisation
-    if not is_brute: 
+    seq_records_vh = list()
+    id_vh_wt = name_seq + '_abnativ_heavy_wt'
+    seq_records_vh.append(SeqRecord(Seq(al_vh_wt_seq.replace('-','')), id=id_vh_wt))
+
+    seq_records_vl = list()
+    id_vl_wt = name_seq + '_abnativ_light_wt'
+    seq_records_vl.append(SeqRecord(Seq(al_vl_wt_seq.replace('-','')), id=id_vl_wt))
+
+    if not is_brute: # Run the enhanced pipeline
+
         # HEAVY HUMANISATION
-        seq_records_vh = list()
         if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-
-        id_vh_wt = name_seq + '_abnativ_heavy_wt'
-        seq_records_vh.append(SeqRecord(Seq(al_vh_wt_seq.replace('-','')), id=id_vh_wt))
-
         vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vl_wt_seq.replace('-',''))
                                         
-        id_vh_hum = name_seq + '_abnativ_heavy_hum'
+        id_vh_hum = name_seq + '_abnativ_heavy_hum_enhanced'
         seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=id_vh_hum))
 
         # LIGHT HUMANISATION
-        seq_records_vl = list()
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-
-        id_vl_wt = name_seq + '_abnativ_light_wt'
-        seq_records_vl.append(SeqRecord(Seq(al_vl_wt_seq.replace('-','')), id=id_vl_wt))
-        
         vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, nat_vl, False, pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vh_wt_seq.replace('-',''))
         
-        id_vl_hum = name_seq + '_abnativ_light_hum'
+        id_vl_hum = name_seq + '_abnativ_light_hum_enhanced'
         seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=id_vl_hum))
 
-        # Final AbNatiV score and save
-        vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring(nat_vh, seq_records_vh, batch_size=1, mean_score_only=False, do_align=True, is_VHH=False)
-        vl_abnativ_df_mean, vl_abnativ_df_profile = abnativ_scoring(nat_vl, seq_records_vl,  batch_size=1, mean_score_only=False, do_align=True, is_VHH=False)
-
-        vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ.csv'))
-        vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_light_abnativ.csv'))
-
-        # Print pap file 
-        dict_all_seqs = {id_vh_wt:al_vh_wt_seq.replace('-',''), id_vh_hum:vh_seq_hum}
-        print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_heavy_{name_seq}.pap'), nchar_id=18)
-
-        dict_all_seqs = {id_vl_wt:al_vl_wt_seq.replace('-',''), id_vl_hum:vl_seq_hum}
-        print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'abnativ_humanised_light_{name_seq}.pap'), nchar_id=18)
-
-        # Model WT/HUM structures
-        pred_pdb_file, pred_ch_id_vh, pred_ch_id_vl, flag, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_wt', pdb_dir, is_abnativ2=is_abnativ2)
-        predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + 'abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2)
-
-        print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pred_pdb_file, pred_ch_id_vh, pdb_dir, name_seq + '_pred_heavy_pdb')
-        print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pred_pdb_file, pred_ch_id_vl, pdb_dir, name_seq + '_pred_light_pdb')
-
-        if pdb_file is not None:
-            try:
-                print_chimera_mutations_code(al_vh_wt_seq.replace('-',''), vh_seq_hum, pdb_file, ch_id_vh, pdb_dir, name_seq + '_real_heavy_pdb')
-                print_chimera_mutations_code(al_vl_wt_seq.replace('-',''), vl_seq_hum, pdb_file, ch_id_vl, pdb_dir, name_seq + '_real_light_pdb')
-            except:
-                print('Could not print the chimera code for the real pdb. To be adressed.')
-
-        return vh_seq_hum, vl_seq_hum
-    
-    else:
-        # Run Brute force optimisation
+        
+    else: # Run the exhaustive pipeline
         if verbose: print(f'\n>> EXHAUSTIVE SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), nat_vh, False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
+        df_pareto_exhaustive_h = humanise_exhaustive_sampling(al_vh_wt_seq.replace('-',''), nat_vh, False, name_seq + '_heavy', aho_pdb_file, ch_id_vh, seq_dir, pdb_dir, allowed_user_positions_h,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref, other_seq=al_vl_wt_seq.replace('-',''))
         
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-        humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), nat_vl, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
+        df_pareto_exhaustive_l = humanise_exhaustive_sampling(al_vl_wt_seq.replace('-',''), nat_vl, False, name_seq + '_light', aho_pdb_file, ch_id_vl, seq_dir, pdb_dir, allowed_user_positions_l,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut,seq_ref=seq_ref, name_seq_ref=name_seq_ref, other_seq=al_vh_wt_seq.replace('-',''))
+
+        # Pre-process done on the higher number of mutations
+        idx_best_h = df_pareto_exhaustive_h['count_mut'].idxmax()
+        seq_hum_h, max_count_h = df_pareto_exhaustive_h.loc[idx_best_h, 'aligned_seq'].replace('-', ''), df_pareto_exhaustive_h.loc[idx_best_h, 'count_mut']
+        id_hum_h = name_seq + f'_abnativ_heavy_hum_exhaustive_{max_count_h}'
+        seq_records_vh.append(SeqRecord(Seq(seq_hum_h), id=id_hum_h))
+
+        idx_best_l = df_pareto_exhaustive_l['count_mut'].idxmax()
+        seq_hum_l, max_count_l = df_pareto_exhaustive_l.loc[idx_best_l, 'aligned_seq'].replace('-', ''), df_pareto_exhaustive_l.loc[idx_best_l, 'count_mut']
+        id_hum_l = name_seq + f'_abnativ_light_hum_exhaustive_{max_count_l}'
+        seq_records_vl.append(SeqRecord(Seq(seq_hum_l), id=id_hum_l))
+
+
+    ### Pre-process the humanised results ###
+
+    # Final AbNatiV score and save
+    vh_abnativ_df_mean, _ = abnativ_scoring(nat_vh, seq_records_vh,  batch_size=2, mean_score_only=False, do_align=True, is_VHH=True)
+    vl_abnativ_df_mean, _ = abnativ_scoring(nat_vl, seq_records_vl, batch_size=2, mean_score_only=False, do_align=True, is_VHH=True)
+
+    # Print pap file 
+    dict_all_seqs = {id_vh_wt:al_vh_wt_seq.replace('-',''), id_hum_h:seq_hum_h}
+    print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'{id_hum_h}.pap'), nchar_id=18)
+
+    dict_all_seqs = {id_vl_wt:al_vl_wt_seq.replace('-',''), id_hum_l:seq_hum_l}
+    print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'{id_hum_l}.pap'), nchar_id=18)
+
+    # Model WT/HUM structures
+    aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, _, _, _, _ = predict_struct_vh_vl(al_vh_wt_seq.replace('-',''), al_vl_wt_seq.replace('-',''), name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+    aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, _, _, _, _ = predict_struct_vh_vl(seq_hum_h, seq_hum_l, name_seq + '_abnativ_hum', pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
+    
+    # Compute CDR-RMSD between the WT model and the humanised model
+    scaffold, h_cdr1, h_cdr2, h_cdr3, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_vh_wt.replace('_heavy',''), aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, False,
+                                                                                    id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+                                                                                    is_vhh=False, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
+                                                    
+    
+    vh_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+    vh_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR1\nupon scaffold-superimposition'] = [np.nan, h_cdr1]
+    vh_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR2\nupon scaffold-superimposition'] = [np.nan, h_cdr2]
+    vh_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR3\nupon scaffold-superimposition'] = [np.nan, h_cdr3]
+
+    vl_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+    vl_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR1\nupon scaffold-superimposition'] = [np.nan, l_cdr1]
+    vl_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR2\nupon scaffold-superimposition'] = [np.nan, l_cdr2]
+    vl_abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR3\nupon scaffold-superimposition'] = [np.nan, l_cdr3]
+
+    # Compute CDR-RMSD between the WT crystal and the humanised model
+    if pdb_file is not None:
+        scaffold, h_cdr1, h_cdr2, h_cdr3, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_vh_wt.replace('_heavy','') + '_cryst', pdb_file, ch_id_vh, ch_id_vl, False,
+                                                                                    id_hum_h.replace('_heavy',''), aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+                                                                                    is_vhh=False, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
+                                                    
+        
+        vh_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+        vh_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR1\nupon scaffold-superimposition'] = [np.nan, h_cdr1]
+        vh_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR2\nupon scaffold-superimposition'] = [np.nan, h_cdr2]
+        vh_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR3\nupon scaffold-superimposition'] = [np.nan, h_cdr3]
+
+        vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+        vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR1\nupon scaffold-superimposition'] = [np.nan, l_cdr1]
+        vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR2\nupon scaffold-superimposition'] = [np.nan, l_cdr2]
+        vl_abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR3\nupon scaffold-superimposition'] = [np.nan, l_cdr3]
+
+    vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_h}.csv'"))
+    vl_abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum_l}.csv'"))
+
+
+    # Print on chimera mutated residues 
+    fp_chimerax_cxc = os.path.join(pdb_dir, f"{id_hum_h.replace('_heavy','')}_mut_chimerax.cxc")
+    write_chimerax_cxc_visualisation(aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, 
+                                        aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum,
+                                        is_vhh=False, out_cxc_path=fp_chimerax_cxc)
+    
+    if pdb_file is not None:
+        fp_chimerax_cxc = os.path.join(pdb_dir, f"{id_hum_h.replace('_heavy','')}_cryst_mut_chimerax.cxc")
+        write_chimerax_cxc_visualisation(pdb_file, ch_id_vh, ch_id_vl, 
+                                        aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum,
+                                        is_vhh=False, out_cxc_path=fp_chimerax_cxc)
+        
 
 
 

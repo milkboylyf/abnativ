@@ -109,10 +109,14 @@ def write_chimerax_cxc_visualisation(
             lines.append(f"show sel atoms")
             lines.append(f"color sel {color_mut_hum}")
             lines.append(f"color sel byhetero")
+            
 
     lines.append(f"select H")
     lines.append(f"hide sel target a")
     lines.append(f"select clear")
+    lines.append(f"set bgColor white")
+    lines.append(f"graphics silhouettes true")
+
     lines.append("view")
     with open(out_cxc_path, "w") as f:
         f.write("\n".join(lines))

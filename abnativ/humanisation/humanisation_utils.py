@@ -1414,8 +1414,7 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
             
     Returns
     -------
-        - dict with keys will be AHo numbers, values will be allowed substitutions 
-            according to the PSSM criteria 
+        - The selection of paretso sequences. 
     '''
 
     # Create folder
@@ -1475,10 +1474,10 @@ def humanise_exhaustive_sampling(wt_seq:str, nat_to_hum:str, is_VHH:bool, name_s
         brute_vhh_seq_abnativ_df, brute_vhh_profile_abnativ_df = None, None
 
     # Pareto select and plot all mutants
-    exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
+    df_pareto_set = exhaustive_selection_of_mutants(name_seq, nat_to_hum, is_VHH, wt_vh_seq_abnativ_df, wt_vhh_seq_abnativ_df, brute_vh_seq_abnativ_df, brute_vhh_seq_abnativ_df,
                             perc_allowed_decrease_vhh, output_dir, pdb_dir, fig_fp_save, pdb_file, ch_id, nat_vhh, seq_ref, name_seq_ref, verbose)
         
-    return 
+    return df_pareto_set
 
 def exhaustive_selection_mutation_pposi_to_humanise(pssm_allowed_substitutions_at_position:dict, 
                                                     vhh_pssm_allowed_substitutions_at_position:dict,
