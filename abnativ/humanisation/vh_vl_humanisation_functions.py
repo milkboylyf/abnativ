@@ -123,21 +123,17 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
         # HEAVY HUMANISATION
         if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
-        vh_seq_hum =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
+        seq_hum_h =  humanise_enhanced_sampling(al_vh_wt_seq.replace('-',''), name_seq, nat_vh, False, pdb_file, ch_id_vh, seq_dir, allowed_user_positions_h,
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vl_wt_seq.replace('-',''))
-                                        
-        seq_hum_h = name_seq + '_abnativ_heavy_hum_enhanced'
-        seq_records_vh.append(SeqRecord(Seq(vh_seq_hum), id=seq_hum_h))
+        id_hum_h = name_seq + '_abnativ_heavy_hum_enhanced'
 
         # LIGHT HUMANISATION
         if verbose: print(f'\n## Humanise VL of {name_seq} ##\n')
-        vl_seq_hum = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, nat_vl, False, pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
+        seq_hum_l = humanise_enhanced_sampling(al_vl_wt_seq.replace('-',''), name_seq, nat_vl, False, pdb_file, ch_id_vl, seq_dir, allowed_user_positions_l,
                                         threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, seq_ref=seq_ref, name_seq_ref=name_seq_ref, 
                                         verbose=verbose, pdb_dir=pdb_dir, other_seq=al_vh_wt_seq.replace('-',''))
-        
-        seq_hum_l = name_seq + '_abnativ_light_hum_enhanced'
-        seq_records_vl.append(SeqRecord(Seq(vl_seq_hum), id=seq_hum_l))
+        id_hum_l = name_seq + '_abnativ_light_hum_enhanced'
 
         
     else: # Run the exhaustive pipeline
@@ -153,13 +149,13 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
         idx_best_h = df_pareto_exhaustive_h['count_mut'].idxmax()
         seq_hum_h, max_count_h = df_pareto_exhaustive_h.loc[idx_best_h, 'aligned_seq'].replace('-', ''), df_pareto_exhaustive_h.loc[idx_best_h, 'count_mut']
         id_hum_h = name_seq + f'_abnativ_heavy_hum_exhaustive_{max_count_h}'
-        seq_records_vh.append(SeqRecord(Seq(seq_hum_h), id=id_hum_h))
-
+        
         idx_best_l = df_pareto_exhaustive_l['count_mut'].idxmax()
         seq_hum_l, max_count_l = df_pareto_exhaustive_l.loc[idx_best_l, 'aligned_seq'].replace('-', ''), df_pareto_exhaustive_l.loc[idx_best_l, 'count_mut']
         id_hum_l = name_seq + f'_abnativ_light_hum_exhaustive_{max_count_l}'
-        seq_records_vl.append(SeqRecord(Seq(seq_hum_l), id=id_hum_l))
-
+        
+    seq_records_vh.append(SeqRecord(Seq(seq_hum_h), id=id_hum_h))  
+    seq_records_vl.append(SeqRecord(Seq(seq_hum_l), id=id_hum_l))
 
     ### Pre-process the humanised results ###
 
