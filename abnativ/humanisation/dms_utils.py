@@ -229,6 +229,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     saved_mut_profiles_at_posi = list()
     no_gap_idx = get_no_gap_idx(al_wt_seq)
 
+    print(len(set(list(dms_vh_seq_abnativ_df['seq_id']))))
+    print(len(dms_vh_seq_abnativ_df['seq_id']))
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
         id = aho_posi - 1
@@ -239,10 +241,10 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV VPaired2 Residue Score'].to_list()
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
 
-        print("N profiles:", len(saved_mut_profiles_at_posi))
-        for i, p in enumerate(saved_mut_profiles_at_posi):
-            arr = np.asarray(p, dtype=float) if p is not None else None
-            print(i, type(p), None if arr is None else arr.shape)
+        # print("N profiles:", len(saved_mut_profiles_at_posi))
+        # for i, p in enumerate(saved_mut_profiles_at_posi):
+        #     arr = np.asarray(p, dtype=float) if p is not None else None
+        #     print(i, type(p), None if arr is None else arr.shape)
 
         #Saving for each posi a mean of the profiles when being deeply mutated
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
