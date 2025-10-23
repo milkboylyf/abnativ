@@ -239,7 +239,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
                 vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV VPaired2 Residue Score'].to_list()
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
                 print(uniq_id)
-            print('next')
+        print(id, 'next')
 
         # print("N profiles:", len(saved_mut_profiles_at_posi))
         # for i, p in enumerate(saved_mut_profiles_at_posi):
