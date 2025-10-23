@@ -293,7 +293,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
         pdb_file = aho_pdb_file
 
     # Run AbNatiV humanisation (enhanced pipeline only)
-    if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
+    if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH/VL of {name_seq} ##\n')
 
     df_wt = pd.DataFrame({'ID': [name_seq], 'vh_seq': [vh_wt_seq], 'vl_seq': [vl_wt_seq]})
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, pdb_file, ch_id_vh, ch_id_vl, seq_dir, allowed_user_positions_h, allowed_user_positions_l,
