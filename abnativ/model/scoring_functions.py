@@ -549,6 +549,10 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
             aa_indices = np.argmax(batch_inputs, axis=2)
             aa_chars = np.array(alphabet)[aa_indices]
 
+            # Revert to 'X' for clarity in csv and png profiles
+            mask_X = np.isclose(batch_inputs, 1.0 / len(alphabet), atol=1e-6, rtol=0).all(axis=2)
+            aa_chars[mask_X] = 'X'
+
             # Flatten arrays for efficient DataFrame creation
             seq_id_expanded = np.repeat(seq_ids, seq_len)
             position_expanded = np.tile(np.arange(1, seq_len + 1), batch_size)
