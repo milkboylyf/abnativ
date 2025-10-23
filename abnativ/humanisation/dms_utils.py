@@ -221,8 +221,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
 
     #Remove DMS files
-    os.remove(fp_mut_sata_h)
-    os.remove(fp_mut_sata_l)
+    # os.remove(fp_mut_sata_h)
+    # os.remove(fp_mut_sata_l)
     
     #Initialise the scanning
     mean_profile_pposi = list()
@@ -243,7 +243,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         for i, p in enumerate(saved_mut_profiles_at_posi):
             arr = np.asarray(p, dtype=float) if p is not None else None
             print(i, type(p), None if arr is None else arr.shape)
-            
+
         #Saving for each posi a mean of the profiles when being deeply mutated
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
         #Reset the saved profiles for next position
