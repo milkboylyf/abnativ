@@ -1,6 +1,6 @@
 # (c) 2023 Sormannilab and Aubin Ramon
 #
-# Humanisation of VHH sequences using AbNatiV VH and VHH assesments.
+# Humanisation of VH/VL sequences using AbNatiV VH and VL assesments.
 #
 # ============================================================================
 

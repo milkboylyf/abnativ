@@ -10,18 +10,20 @@ from . import paired_scoring
 from . import training
 from . import vhh_humanisation
 from . import vh_vl_humanisation
+from . import vh_vl_paired_humanisation
 
 USAGE = """
 
 %(prog)s <command> [options]
 
 AbNatiV provides three commands:
-    - update: updates the default AbNatiV models to the latest version or specifies a tag to checkout
+    - init: download the default AbNatiV models to the latest version or specifies a tag to checkout
     - train: train AbNatiV on a new input dataset of antibody sequences
     - score: use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
     - score: use the paired AbNatiV2 model to score a set of input antibody sequences
     - hum_vhh: humanise a VHH sequence by combining AbNatiV VH and VHH assessments (dual-control strategy)
     - hum_vh_vl: humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness
+    - hum_vh_vl_paired: humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointly with the paired model pAbNatiV2
 
 see also
 %(prog)s <command> score -h
@@ -29,6 +31,7 @@ see also
 %(prog)s <command> train -h
 %(prog)s <command> hum_vhh -h
 %(prog)s <command> hum_vh_vl -h
+%(prog)s <command> hum_vh_vl_paired -h
 for additional help
 
 Copyright 2023. Aubin Ramon and Pietro Sormanni. CC BY-NC-SA 4.0
@@ -242,7 +245,7 @@ def main():
     hum_vh_vl_parser.add_argument('-oid', '--output_id', help='Prefix of all the saved filenames (e.g., name sequence)', type=str,
                               default='antibody_vh_vl')
 
-    hum_vh_vl_parser.add_argument('-VHscore', '--threshold_abnativ_score', help='Bellow the AbNatiV VH threshold score, a position is considered as a liability',
+    hum_vh_vl_parser.add_argument('-score', '--threshold_abnativ_score', help='Bellow the AbNatiV threshold score, a position is considered as a liability',
                               type=float, default=0.98)
 
     hum_vh_vl_parser.add_argument('-rasa', '--threshold_rasa_score', help='Above this threshold, the residue is considered solvent exposed and is considered for mutation',
@@ -265,6 +268,47 @@ def main():
                               default='L')
     
     hum_vh_vl_parser.set_defaults(func=lambda args: vh_vl_humanisation.run(args))
+
+
+
+    # VH_VL HUMANISATION PAIRED
+    hum_vh_vl_paired_parser = subparser.add_parser("hum_vh_vl_paired", description="Use AbNatiV to humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointy with the paired model.",
+                                        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
+    hum_vh_vl_paired_parser.add_argument('-i_vh', '--input_seq_vh', help='A single VH string sequence', type=str)
+
+    hum_vh_vl_paired_parser.add_argument('-i_vl', '--input_seq_vl', help='A single VL string sequence', type=str)
+
+    hum_vh_vl_paired_parser.add_argument('-odir', '--output_directory', help='Filepath of the folder where all files are saved', type=str,
+                              default='abnativ_humanisation_vh_vl')
+
+    hum_vh_vl_paired_parser.add_argument('-oid', '--output_id', help='Prefix of all the saved filenames (e.g., name sequence)', type=str,
+                              default='antibody_vh_vl')
+
+    hum_vh_vl_paired_parser.add_argument('-score', '--threshold_abnativ_score', help='Bellow the AbNatiV threshold score, a position is considered as a liability',
+                              type=float, default=0.98)
+
+    hum_vh_vl_parser.add_argument('-rasa', '--threshold_rasa_score', help='Above this threshold, the residue is considered solvent exposed and is considered for mutation',
+                              type=float, default=0.15)
+
+    hum_vh_vl_parser.add_argument('-isExhaustive', '--is_Exhaustive', help='If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method', action="store_true")
+
+    hum_vh_vl_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
+                              type=str, default=['C','M'])
+
+    hum_vh_vl_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
+                                the solvent exposure. If the PDB is not very cleaned that might lead to some false results (which should be flagged by the \
+                                program). If None, will predict the paired structure using ABodyBuilder2', type=str,
+                              default=None)
+
+    hum_vh_vl_parser.add_argument('-ch_vh', '--ch_id_vh', help='PDB chain id of the heavy chain of interest. If -pdb is None, it does not matter', type=str,
+                              default='H')
+
+    hum_vh_vl_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
+                              default='L')
+    
+    hum_vh_vl_parser.set_defaults(func=lambda args: vh_vl_paired_humanisation.run(args))
+
 
     args = parser.parse_args()
     args.func(args)

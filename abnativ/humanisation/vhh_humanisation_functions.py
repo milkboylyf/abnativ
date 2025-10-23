@@ -146,7 +146,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
     hum_pred_pdb_file, hum_pred_ch_id, _, _, _, _ = predict_struct_vhh(seq_hum, id_hum, pdb_dir, is_abnativ2=is_abnativ2)
     
     # Compute CDR-RMSD between the WT model and the humanised model
-    scaffold, h_cdr1, h_cdr2, h_cdr3 = compute_cdr_displacement_between_two_structures(id_hum, hum_pred_pdb_file, hum_pred_ch_id, None, False,
+    fp_aligned_wt_model, scaffold, h_cdr1, h_cdr2, h_cdr3 = compute_cdr_displacement_between_two_structures(id_hum, hum_pred_pdb_file, hum_pred_ch_id, None, False,
                                                                 id_wt, wt_pred_pdb_file, wt_pred_ch_id, None, False,
                                                                 is_vhh=True, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
                                                                 
@@ -158,7 +158,7 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
 
     # Compute CDR-RMSD between the WT crystal and the humanised model
     if pdb_file is not None:
-        scaffold_cryst, h_cdr1_cryst, h_cdr2_cryst, h_cdr3_cryst = compute_cdr_displacement_between_two_structures(id_hum, hum_pred_pdb_file, hum_pred_ch_id, None, False,
+        fp_aligned_wt_crys, scaffold_cryst, h_cdr1_cryst, h_cdr2_cryst, h_cdr3_cryst = compute_cdr_displacement_between_two_structures(id_hum, hum_pred_pdb_file, hum_pred_ch_id, None, False,
                                                                                                 id_wt + '_cryst', pdb_file, ch_id, None, False,
                                                                                                 is_vhh=True, is_abnativ2=is_abnativ2, o_dir_pdb_models=pdb_dir)
 
@@ -166,12 +166,14 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
         merge_abnativ_df['RMSD (A)\nwith crystal WT\nof H-CDR1\nupon scaffold-superimposition'] = [np.nan, h_cdr1_cryst]
         merge_abnativ_df['RMSD (A)\nwith crystal WT\nof H-CDR2\nupon scaffold-superimposition'] = [np.nan, h_cdr2_cryst]
         merge_abnativ_df['RMSD (A)\nwith crystal WT\nof H-CDR3\nupon scaffold-superimposition'] = [np.nan, h_cdr3_cryst]
+    else:
+        fp_aligned_wt_crys = None
 
     merge_abnativ_df.to_csv(os.path.join(seq_dir, f'{id_hum}.csv'))
 
     # Print on chimera mutated residues 
     fp_chimerax_cxc = os.path.join(pdb_dir, f"{id_hum}_mut_chimerax.cxc")
-    write_chimerax_cxc_visualisation(wt_pred_pdb_file, wt_pred_ch_id, None, 
+    write_chimerax_cxc_visualisation(fp_aligned_wt_model, wt_pred_ch_id, None, 
                                         hum_pred_pdb_file, hum_pred_ch_id, None,
-                                        pdb_file, ch_id, None, # Crystal structure if present
+                                        fp_aligned_wt_crys, ch_id, None, # Crystal structure if present
                                         is_vhh=True, out_cxc_path=fp_chimerax_cxc)
