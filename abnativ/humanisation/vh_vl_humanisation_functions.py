@@ -222,7 +222,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
 
 def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
                                ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, threshold_abnativ_score:float=.98,
-                             threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], verbose: bool=True) -> None: 
+                             threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, a: float=10, b: float=1, forbidden_mut: list=['C','M'], verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
       to increase the AbNatiV VH- and VL- hummanness jointly using the paired pAbNatiV2 model.
 
@@ -261,6 +261,10 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
             Above this threshold, the residue is considered solvent exposed and is considered for mutation
         - percentage_pairing_decrease: float
             Max allowed decrease of pairing when testing mutations
+        - a: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
+        - b: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
         - verbose: bool
@@ -294,7 +298,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     df_wt = pd.DataFrame({'ID': [name_seq], 'vh_seq': [vh_wt_seq], 'vl_seq': [vl_wt_seq]})
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, pdb_file, ch_id_vh, ch_id_vl, seq_dir, allowed_user_positions_h, allowed_user_positions_l,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, 
-                                    verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease)
+                                    verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease, a=a, b=b)
     
     id_hum, vh_seq_hum, vl_seq_hum = df_hum['ID'] + '_enhanced', df_hum['vh_seq'], df_hum['vl_seq'] 
 

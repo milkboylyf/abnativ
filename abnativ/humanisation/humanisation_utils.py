@@ -665,7 +665,7 @@ def humanise_enhanced_sampling(wt_seq:str, name_seq:str, nat_to_hum: str, is_VHH
 
 
 def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file: str, ch_id_h: str, ch_id_l:str, seq_dir:str, allowed_user_aho_positions_h:list, allowed_user_aho_positions_l:list,
-                          threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, percentage_pairing_decrease:float=0.1,
+                          threshold_abnativ_score:float=.98,threshold_rasa_score:float=0.15, alphabet:list=alphabet, percentage_pairing_decrease:float=0.1, a: float=10, b: float=1,
                           forbidden_mut: list=['C','M'], pdb_dir:str='structures/', verbose: bool=True) -> str: 
     ''' Humanise a full paired input WT sequence through AbNatiV with the Enhanced sampling stategy. It iteratively explores
     the mutational space aiming for rapid convergence to generate a single humanised sequence.
@@ -699,6 +699,10 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
             VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
         - percentage_pairing_decrease: float
             Maximun pairing score decrease during search
+        - a: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
+        - b: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
         - verbose: bool
@@ -730,7 +734,7 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
 
     # Humanisation
     df_hum = enhanced_humanisation_of_selected_posis_paired(df_wt, name_seq, threshold_abnativ_score, allowed_aho_positions, 
-                                                dms_avg_dep, percentage_pairing_decrease, forbidden_mut, verbose)
+                                                dms_avg_dep, percentage_pairing_decrease, a, b, forbidden_mut, verbose)
 
     # Plot
     score_and_plot_abnativ_profile_with_ref_paired(df_wt, df_hum, name_seq, seq_dir)
@@ -954,7 +958,7 @@ def enhanced_humanisation_of_selected_posis(wt_seq: str, nat_to_hum:str, is_VHH:
 
 def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq:str, threshold_abnativ_score:float, 
                                     allowed_aho_positions: list, dms_average_dependence: list,
-                                    perc_allowed_decrease_pairing:float, forbidden_mut: list=['C','M'],
+                                    perc_allowed_decrease_pairing:float, a:float, b: float, forbidden_mut: list=['C','M'],
                                     verbose: bool=False) -> str:
     '''
     Run the sampling on a set of positions allowed_aho_positions flagged for mutation. 
@@ -979,6 +983,10 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
             A list of length len(dms_map) with the average dependence for each position of dms_map
         - perc_allowed_decrease_pairing:float
             Maximun pairing score decrease allowed for a mutation 
+        - a: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
+        - b: float
+            Used in multi-objective selection function: aΔVH+bΔPairing
         - forbidden_mut: list
             List of residues to ban for mutation i.e. ['C','M']
         - verbose: bool
@@ -1047,6 +1055,7 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
             is_posi_mutated, al_mut_seq, mut_score_best, mut_pairing_score_best = single_point_mutation_paired(al_wt_seq, aho_posi, wt_score, 
                                                                                                             pssm_allowed_substitutions_per_aho_position, wt_pairing_score,
                                                                                                             perc_allowed_decrease_pairing=perc_allowed_decrease_pairing,
+                                                                                                            a=a, b=b,
                                                                                                             verbose=verbose)
             # Update the new WT sequence
             al_wt_seq, wt_score, wt_pairing_score = al_mut_seq, mut_score_best, mut_pairing_score_best

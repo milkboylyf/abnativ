@@ -5,16 +5,20 @@
 # ============================================================================
 
 
-from .model.alignment.mybio import anarci_alignments_of_Fv_sequences_iter
+from .model.utils import is_protein
+from .model.onehotencoder import alphabet
 from .model.scoring_functions import fr_aho_indices
 from .humanisation.vh_vl_humanisation_functions import abnativ_vh_vl_humanisation_paired
-from Bio.SeqRecord import SeqRecord
-from Bio.Seq import Seq
 
 import argparse
 
 def run(args: argparse.Namespace):
 
-    abnativ_vh_vl_humanisation_paired(args.input_seq_vh, args.input_seq_vl, args.output_id, args.output_directory, args.pdb_file, args.ch_id_vh,
-                               args.ch_id_vl, fr_aho_indices, fr_aho_indices, args.threshold_abnativ_score, args.threshold_rasa_score, 
-                               args.forbidden_mut, verbose=True)
+    if is_protein(args.input_seq_vh, alphabet) and is_protein(args.input_seq_vl, alphabet):
+
+        abnativ_vh_vl_humanisation_paired(args.input_seq_vh, args.input_seq_vl, args.output_id, args.output_directory, args.pdb_file, args.ch_id_vh,
+                                args.ch_id_vl, fr_aho_indices, fr_aho_indices, args.threshold_abnativ_score, args.threshold_rasa_score, 
+                                args.perc_allowed_decrease_pairing, args.a, args.b, args.forbidden_mut, verbose=True)
+        
+    else: 
+        raise Exception(f'The protein sequences you gave are not composed only of {alphabet}.')
