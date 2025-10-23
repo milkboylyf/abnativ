@@ -73,8 +73,7 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
             
     Returns
     -------
-        - dict with keys will be AHo numbers, values will be allowed substitutions 
-            according to the PSSM criteria '''
+        - None'''
     
 
     # Create folders
@@ -225,13 +224,11 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
                                ch_id_vl: str=None, allowed_user_positions_h:list=fr_aho_indices, allowed_user_positions_l:list=fr_aho_indices, threshold_abnativ_score:float=.98,
                              threshold_rasa_score:float=0.15, percentage_pairing_decrease: float=0.1, forbidden_mut: list=['C','M'], verbose: bool=True) -> None: 
     '''Run AbNatiV humanisation pipeline on paired VH/VL Fv sequences that aims
-      to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
+      to increase the AbNatiV VH- and VL- hummanness jointly using the paired pAbNatiV2 model.
 
-    Two sampling methods are available:
-        - enhanced sampling (is_brute=False): iteratively explores
+    One sampling method is only available:
+        - enhanced sampling : iteratively explores
             the mutational space aiming for rapid convergence to generate a single humanised sequence.
-        - exhaustive sampling (is_brute=True): It assesses all mutation combinations within 
-            the available mutational space (PSSM-allowed mutations) and selects the best sequences (Pareto Front).
 
     See parameters for further details. 
     
@@ -270,8 +267,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
             
     Returns
     -------
-        - dict with keys will be AHo numbers, values will be allowed substitutions 
-            according to the PSSM criteria '''
+        - None.'''
     
     # Create folders
     if not os.path.exists(output_dir): os.makedirs(output_dir)
@@ -282,11 +278,6 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     pdb_dir = os.path.join(seq_dir, 'structures')
     if not os.path.exists(pdb_dir): os.makedirs(pdb_dir)
 
-    # Aligned WT sequence to take into account additional terminal residues added during the alignment process
-    df_pair_wt = pd.DataFrame({'ID': [name_seq], 'vh_seq': [vh_wt_seq], 'vl_seq': [vl_wt_seq]})
-    wt_abnativ_df, wt_vh_profile_abnativ_df = abnativ_scoring_paired(df_pair_wt, batch_size=1,mean_score_only=False, 
-                                                                    do_align=True, verbose=False)
-    wt_abnativ_df.to_csv('test_paired.csv')
     # If provided, renumber PDB file into AHo numbering to compute RASA on
     if pdb_file is not None:
         aho_pdb_file = os.path.join(pdb_dir, os.path.basename(pdb_file).split('.')[0] + '_aho.pdb')
@@ -300,19 +291,70 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     # Run AbNatiV humanisation (enhanced pipeline only)
     if verbose: print(f'\n>> ENHANCED SAMPLING <<\n\n## Humanise VH of {name_seq} ##\n')
 
-    df_wt = pd.DataFrame({'ID':[wt_abnativ_df['seq_id'][0]], 'vh_seq': [wt_abnativ_df['aligned_seq_vh'][0].replace('-','')],
-                            'vl_seq': [wt_abnativ_df['aligned_seq_vl'][0].replace('-','')]})
-    
+    df_wt = pd.DataFrame({'ID': [name_seq], 'vh_seq': [vh_wt_seq], 'vl_seq': [vl_wt_seq]})
     df_hum =  humanise_enhanced_sampling_paired(df_wt, name_seq, pdb_file, ch_id_vh, ch_id_vl, seq_dir, allowed_user_positions_h, allowed_user_positions_l,
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, 
                                     verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease)
+    id_hum, vh_seq_hum, vl_seq_hum = df_hum['ID'] + '_enhanced', df_hum['vh_seq'], df_hum['vl_seq'] 
+
+    ### Pre-process the humanised results ###
 
     # Final AbNatiV score and save
-    vh_abnativ_df_mean, vh_abnativ_df_profile = abnativ_scoring_paired(df_hum, batch_size=1, mean_score_only=False, do_align=True)
-    vh_abnativ_df_mean.to_csv(os.path.join(seq_dir, f'{name_seq}_hum_heavy_abnativ_paired.csv'))
+    abnativ_df_mean, abnativ_df_profile = abnativ_scoring_paired(df_hum, batch_size=1, mean_score_only=False, do_align=True)
+
+    # Print pap file 
+    dict_all_seqs = {name_seq + '_vh': vh_wt_seq, id_hum + '_vh': vh_seq_hum}
+    print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'{id_hum}_vh.pap'), nchar_id=18)
+
+    dict_all_seqs = {name_seq + '_vl': vl_wt_seq, id_hum + '_vl': vl_seq_hum}
+    print_Alignment_pap(dict_all_seqs, os.path.join(seq_dir,f'{id_hum}_vl.pap'), nchar_id=18)
 
     # Model WT/HUM structures
-    predict_struct_vh_vl(df_wt['vh_seq'][0], df_wt['vl_seq'][0], name_seq + '_wt', pdb_dir, is_abnativ2=True)
-    predict_struct_vh_vl(df_hum['vh_seq'][0], df_hum['vl_seq'][0], name_seq + '_hum', pdb_dir, is_abnativ2=True)
+    aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, _, _, _, _ = predict_struct_vh_vl(vh_wt_seq, vl_wt_seq, name_seq + '_abnativ_wt', pdb_dir, is_abnativ2=True, max_check_iter=1)
+    aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, _, _, _, _ = predict_struct_vh_vl(vh_seq_hum, vl_seq_hum, name_seq + '_abnativ_hum', pdb_dir, is_abnativ2=True, max_check_iter=1)
     
-    return df_hum['vh_seq'][0], df_hum['vl_seq'][0]
+    # Compute CDR-RMSD between the WT model and the humanised model
+    fp_aligned_wt_model, scaffold, h_cdr1, h_cdr2, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_hum, aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+                                                                                                                       name_seq, aho_pdb_file_wt, ch_id_vh_wt, ch_id_vl_wt, False,
+                                                                                                                        is_vhh=False, is_abnativ2=True, o_dir_pdb_models=pdb_dir)
+                                                    
+    
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR1\nupon scaffold-superimposition'] = [np.nan, h_cdr1]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR2\nupon scaffold-superimposition'] = [np.nan, h_cdr2]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof H-CDR3\nupon scaffold-superimposition'] = [np.nan, h_cdr3]
+
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR1\nupon scaffold-superimposition'] = [np.nan, l_cdr1]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR2\nupon scaffold-superimposition'] = [np.nan, l_cdr2]
+    abnativ_df_mean['RMSD (A)\nwith modelled WT\nof L-CDR3\nupon scaffold-superimposition'] = [np.nan, l_cdr3]
+
+    # Compute CDR-RMSD between the WT crystal and the humanised model
+    if pdb_file is not None:
+        fp_aligned_wt_crys, scaffold, h_cdr1, h_cdr2, h_cdr3, l_cdr1, l_cdr2, l_cdr3 = compute_cdr_displacement_between_two_structures(id_hum, aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum, False,
+                                                                                                                           name_seq + '_cryst', pdb_file, ch_id_vh, ch_id_vl, False,
+                                                                                                                            is_vhh=False, is_abnativ2=True, o_dir_pdb_models=pdb_dir)
+                                                    
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR1\nupon scaffold-superimposition'] = [np.nan, h_cdr1]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR2\nupon scaffold-superimposition'] = [np.nan, h_cdr2]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof H-CDR3\nupon scaffold-superimposition'] = [np.nan, h_cdr3]
+
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof scaffold\nupon scaffold-superimposition'] = [np.nan, scaffold]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR1\nupon scaffold-superimposition'] = [np.nan, l_cdr1]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR2\nupon scaffold-superimposition'] = [np.nan, l_cdr2]
+        abnativ_df_mean['RMSD (A)\nwith crystal WT\nof L-CDR3\nupon scaffold-superimposition'] = [np.nan, l_cdr3]
+    else: 
+        fp_aligned_wt_crys = None
+        
+    abnativ_df_mean.to_csv(os.path.join(seq_dir, f"{id_hum}.csv"))
+
+
+    # Print on chimera mutated residues 
+    fp_chimerax_cxc = os.path.join(pdb_dir, f"{id_hum}_mut_chimerax.cxc")
+    write_chimerax_cxc_visualisation(fp_aligned_wt_model, ch_id_vh_wt, ch_id_vl_wt, 
+                                        aho_pdb_file_hum, ch_id_vh_hum, ch_id_vl_hum,
+                                        fp_aligned_wt_crys, ch_id_vh, ch_id_vl, # If Cryst present 
+                                        is_vhh=False, out_cxc_path=fp_chimerax_cxc)
+    
+    
