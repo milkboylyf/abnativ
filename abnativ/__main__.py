@@ -288,26 +288,26 @@ def main():
     hum_vh_vl_paired_parser.add_argument('-score', '--threshold_abnativ_score', help='Bellow the AbNatiV threshold score, a position is considered as a liability',
                               type=float, default=0.98)
 
-    hum_vh_vl_parser.add_argument('-rasa', '--threshold_rasa_score', help='Above this threshold, the residue is considered solvent exposed and is considered for mutation',
+    hum_vh_vl_paired_parser.add_argument('-rasa', '--threshold_rasa_score', help='Above this threshold, the residue is considered solvent exposed and is considered for mutation',
                               type=float, default=0.15)
 
-    hum_vh_vl_parser.add_argument('-isExhaustive', '--is_Exhaustive', help='If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method', action="store_true")
+    hum_vh_vl_paired_parser.add_argument('-isExhaustive', '--is_Exhaustive', help='If True, runs the Exhaustive sampling strategy. If False, runs the enhanced sampling method', action="store_true")
 
-    hum_vh_vl_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
+    hum_vh_vl_paired_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
                               type=str, default=['C','M'])
 
-    hum_vh_vl_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
+    hum_vh_vl_paired_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
                                 the solvent exposure. If the PDB is not very cleaned that might lead to some false results (which should be flagged by the \
                                 program). If None, will predict the paired structure using ABodyBuilder2', type=str,
                               default=None)
 
-    hum_vh_vl_parser.add_argument('-ch_vh', '--ch_id_vh', help='PDB chain id of the heavy chain of interest. If -pdb is None, it does not matter', type=str,
+    hum_vh_vl_paired_parser.add_argument('-ch_vh', '--ch_id_vh', help='PDB chain id of the heavy chain of interest. If -pdb is None, it does not matter', type=str,
                               default='H')
 
-    hum_vh_vl_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
+    hum_vh_vl_paired_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
                               default='L')
     
-    hum_vh_vl_parser.set_defaults(func=lambda args: vh_vl_paired_humanisation.run(args))
+    hum_vh_vl_paired_parser.set_defaults(func=lambda args: vh_vl_paired_humanisation.run(args))
 
 
     args = parser.parse_args()
