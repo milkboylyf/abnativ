@@ -365,14 +365,14 @@ def compute_cdr_displacement_between_two_structures(name_seq1:str, fp_pdb1: str,
     print(f'-> RMSD on scaffold upon alignment on scaffold:\n--> {scaffold_rmsd}A')
 
     # Compute RMSD on CDRs
-    h_cdr1 = compute_rmsd_of_interest(model1, cdr1_aho_indices, h_chain1, model2, cdr1_aho_indices, h_chain2)
-    h_cdr2 = compute_rmsd_of_interest(model1, cdr2_aho_indices, h_chain1, model2, cdr2_aho_indices, h_chain2)
-    h_cdr3 = compute_rmsd_of_interest(model1, cdr3_aho_indices, h_chain1, model2, cdr3_aho_indices, h_chain2)
+    h_cdr1 = round(compute_rmsd_of_interest(model1, cdr1_aho_indices, h_chain1, model2, cdr1_aho_indices, h_chain2), 4)
+    h_cdr2 = round(compute_rmsd_of_interest(model1, cdr2_aho_indices, h_chain1, model2, cdr2_aho_indices, h_chain2), 4)
+    h_cdr3 = round(compute_rmsd_of_interest(model1, cdr3_aho_indices, h_chain1, model2, cdr3_aho_indices, h_chain2), 4)
 
     if not is_vhh:
-        l_cdr1 = compute_rmsd_of_interest(model1, cdr1_aho_indices, l_chain1, model2, cdr1_aho_indices, l_chain2)
-        l_cdr2 = compute_rmsd_of_interest(model1, cdr2_aho_indices, l_chain1, model2, cdr2_aho_indices, l_chain2)
-        l_cdr3 = compute_rmsd_of_interest(model1, cdr3_aho_indices, l_chain1, model2, cdr3_aho_indices, l_chain2)
+        l_cdr1 = round(compute_rmsd_of_interest(model1, cdr1_aho_indices, l_chain1, model2, cdr1_aho_indices, l_chain2), 4)
+        l_cdr2 = round(compute_rmsd_of_interest(model1, cdr2_aho_indices, l_chain1, model2, cdr2_aho_indices, l_chain2), 4)
+        l_cdr3 = round(compute_rmsd_of_interest(model1, cdr3_aho_indices, l_chain1, model2, cdr3_aho_indices, l_chain2), 4)
 
         print(f'-> RMSD on CDRs upon alignment on scaffold:\n--> H-CDR1: {h_cdr1}A / H-CDR2: {h_cdr2}A / H-CDR3: {h_cdr3}A\n--> L-CDR1: {l_cdr1}A / L-CDR2: {l_cdr2}A / L-CDR3: {l_cdr3}A\n')
         return fp_save_aligned_model, scaffold_rmsd, h_cdr1, h_cdr2, h_cdr3, l_cdr1, l_cdr2, l_cdr3
