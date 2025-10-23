@@ -888,7 +888,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             param.requires_grad = False
         for param in self.decoder.heavy_network.parameters():
             param.requires_grad = False
-        print("VH model frozen.")
 
     if hparams['freeze_light']:  # Freeze VL model if requested
         for param in self.vl_vqvae.parameters():
@@ -897,7 +896,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
             param.requires_grad = False
         for param in self.decoder.light_network.parameters():
             param.requires_grad = False
-        print("VL model frozen.")
 
     # Pairing prediction
     self.linear_heavy_ppred = nn.Sequential(
@@ -1025,7 +1023,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                     param.requires_grad = False
                 for param in self.decoder.heavy_network.parameters():
                     param.requires_grad = False
-                print("VH model frozen.")
 
             if self.hparams['freeze_light']:  # Freeze VL model if requested
                 for param in self.vl_vqvae.parameters():
@@ -1034,7 +1031,6 @@ class AbNatiV_Paired_Model(pl.LightningModule):
                     param.requires_grad = False
                 for param in self.decoder.light_network.parameters():
                     param.requires_grad = False
-                print("VL model frozen.")
 
   def on_train_batch_end(self, outputs, batch, batch_idx: int):
         self.batch_step_time = time.time() - self.step_start_time
