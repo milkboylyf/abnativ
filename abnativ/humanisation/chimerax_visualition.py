@@ -66,7 +66,7 @@ def write_chimerax_cxc_visualisation(
     color_wt: str = "sandy brown",
     color_hum: str = "cornflower blue",
     color_hum_crys: str = "yellow green",
-    color_mut_wt: str = "sienna",
+    color_mut_wt: str = "chocolate",
     color_mut_hum: str = "dark orchid",
     color_mut_wt_crys: str = "dark green",
 
