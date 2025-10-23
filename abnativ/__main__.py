@@ -294,13 +294,13 @@ def main():
     hum_vh_vl_paired_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
                               type=str, default=['C','M'])
     
-    hum_vhh_parser.add_argument('-Pairingdecrease', '--perc_allowed_decrease_pairing', help='Maximun ΔPairing score decrease allowed for a mutation',
+    hum_vh_vl_paired_parser.add_argument('-Pairingdecrease', '--perc_allowed_decrease_pairing', help='Maximun ΔPairing score decrease allowed for a mutation',
                               type=float, default=1e-1)
     
-    hum_vh_vl_parser.add_argument('-a', '--a', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing',
+    hum_vh_vl_paired_parser.add_argument('-a', '--a', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing',
                               type=float, default=10)
 
-    hum_vh_vl_parser.add_argument('-b', '--b', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing',
+    hum_vh_vl_paired_parser.add_argument('-b', '--b', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing',
                               type=float, default=1)
 
     hum_vh_vl_paired_parser.add_argument('-pdb', '--pdb_file', help='Filepath to a pdb crystal structure of the nanobody of interest used to compute \
