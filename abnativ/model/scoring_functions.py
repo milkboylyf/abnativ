@@ -497,6 +497,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
     scored_data_dict_profile = defaultdict(list)
 
     ## MODEL EVALUATION ##
+    seen = 0
     for count, batch in enumerate(tqdm(loader, total=nb_of_iterations, disable=not verbose)):
         batch = move_to_device(batch, device)
         output_abnativ = loaded_model(batch)
@@ -543,7 +544,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
             batch_size, seq_len, _ = batch_recon.shape  # Get dimensions
 
-            seq_ids = df_pairs_al[col_id_al][count * batch_size : count * batch_size + batch_size]
+            seq_ids = df_pairs_al[col_id_al][seen : seen + batch_size]  # Slice corresponding seq_ids
+            seen += batch_size
 
             # Get max indices for amino acids (faster than looping)
             aa_indices = np.argmax(batch_inputs, axis=2)
