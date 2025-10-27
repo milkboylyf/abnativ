@@ -246,11 +246,12 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         if len(saved_mut_profiles_at_posi) == 0:
             mean_profile_pposi.append(np.asarray(wt_vh_bnativ_profile, dtype=float))
         else:
+            print(uniq_id)
             mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
 
     mean_profile_pposi = np.asarray(mean_profile_pposi, dtype=float)
     wt_baseline = np.tile(np.asarray(wt_vh_bnativ_profile, dtype=float), (len(al_wt_seq), 1))
-    
+
     dms_map = np.absolute(mean_profile_pposi - wt_baseline)
     ng_dsm_map = dms_map[:,no_gap_idx][no_gap_idx,:] #Remove gaps
     
