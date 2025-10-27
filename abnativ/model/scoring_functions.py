@@ -544,7 +544,7 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
 
             batch_size, seq_len, _ = batch_recon.shape  # Get dimensions
 
-            seq_ids = df_pairs_al[col_id_al][seen : seen + batch_size]  # Slice corresponding seq_ids
+            seq_ids = df_pairs_al[col_id_al].iloc[seen : seen + batch_size].to_numpy()  # Slice corresponding seq_ids
             seen += batch_size
 
             # Get max indices for amino acids (faster than looping)
