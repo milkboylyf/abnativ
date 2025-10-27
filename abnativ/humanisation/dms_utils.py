@@ -250,9 +250,6 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     mean_profile_pposi = np.empty((seq_len, len(wt_vh_bnativ_profile)), dtype=float)
     no_gap_idx = get_no_gap_idx(al_wt_seq)
 
-    #Initialise the scanning
-    mean_profile_pposi = list()
-    
     for pos in range(seq_len):
         profiles = pos_to_profiles.get(pos, [])
         if len(profiles) == 0:
