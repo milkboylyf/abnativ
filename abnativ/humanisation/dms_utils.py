@@ -227,7 +227,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
 
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
-        saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
+        saved_mut_profiles_at_posi = list(np.asarray(wt_vh_bnativ_profile, dtype=float))
 
         id = aho_posi - 1
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
@@ -241,7 +241,7 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
                 if not row.empty:
                     vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
                     saved_mut_profiles_at_posi.append(vh_mut_profile)
-        print(uniq_id)
+    
         # Fallback if no mutants matched this id (shouldn’t happen, but safe)
         if len(saved_mut_profiles_at_posi) == 0:
             mean_profile_pposi.append(np.asarray(wt_vh_bnativ_profile, dtype=float))
