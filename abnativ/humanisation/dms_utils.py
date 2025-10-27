@@ -231,15 +231,10 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     # Precompute a mapping from position -> list of mutation profiles
     pos_to_profiles = defaultdict(list)
 
-    for _, row in dms_vh_profile_abnativ_df.iterrows():
-        uniq_id = row['seq_id']
-        try:
-            posi_being_mutated = int(uniq_id.split('_')[-2])
-        except Exception:
-            continue  # skip malformed IDs
-
-        # Each entry in 'AbNatiV VPaired2 Residue Score' should be a list or array of residue scores
-        vh_mut_profile = np.asarray(row['AbNatiV VPaired2 Residue Score'], dtype=float)
+    for uniq_id in set(dms_vh_profile_abnativ_df['seq_id']): # Running through profiles
+        posi_being_mutated = int(uniq_id.split('_')[-2])
+        vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score'].to_list(), dtype=float)
+        print('indiv profile ', vh_mut_profile.shape)
         pos_to_profiles[posi_being_mutated].append(vh_mut_profile)
 
     # Pre-convert WT profile to array once
@@ -249,8 +244,10 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     # Compute mean profiles per position efficiently
     mean_profile_pposi = np.empty((seq_len, len(wt_vh_bnativ_profile)), dtype=float)
     no_gap_idx = get_no_gap_idx(al_wt_seq)
+    print('mean_profile_pposi ', mean_profile_pposi.shape)
 
     for pos in range(seq_len):
+
         profiles = pos_to_profiles.get(pos, [])
         if len(profiles) == 0:
             # No mutants found for this position → fallback to WT
@@ -263,6 +260,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_map = np.abs(mean_profile_pposi - wt_baseline)
     ng_dsm_map = dms_map[:, no_gap_idx][no_gap_idx, :]
         
+    print('dms_map ', dms_map.shape)
+
     #Computing the median dependence when the other positions are mutated
     dms_avg_dep = give_averaged_position_dependence_dms(dms_map)
     ng_dms_avg_dep = give_averaged_position_dependence_dms(ng_dsm_map) #No gaps
