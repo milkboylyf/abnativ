@@ -114,7 +114,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     
     #Initialise the scanning
     mean_profile_pposi = list()
-    saved_mut_profiles_at_posi = list()
+    saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
     no_gap_idx = get_no_gap_idx(al_wt_seq)
 
     #Iterate other mutants not optimal but do the trick
@@ -131,7 +131,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
         #Saving for each posi a mean of the profiles when being deeply mutated
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
         #Reset the saved profiles for next position
-        saved_mut_profiles_at_posi = list()
+        saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
 
 
     wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
@@ -241,12 +241,14 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         #     arr = np.asarray(p, dtype=float) if p is not None else None
         #     print(i, type(p), None if arr is None else arr.shape)
 
-        if saved_mut_profiles_at_posi:
-            lens = {arr.shape for arr in saved_mut_profiles_at_posi}
-            assert len(lens) == 1, f"Ragged at pos {id}: shapes {lens}"
-                        
         #Saving for each posi a mean of the profiles when being deeply mutated
-        mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
+        try:
+            mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
+        except:
+            print(saved_mut_profiles_at_posi)
+            print(len(saved_mut_profiles_at_posi))
+            print(len(saved_mut_profiles_at_posi[0]))
+            raise ValueError
 
         #Reset the saved profiles for next position
         saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
