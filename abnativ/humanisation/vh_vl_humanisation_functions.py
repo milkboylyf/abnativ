@@ -300,7 +300,7 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
                                     threshold_abnativ_score, threshold_rasa_score, forbidden_mut=forbidden_mut, 
                                     verbose=verbose, pdb_dir=pdb_dir, percentage_pairing_decrease=percentage_pairing_decrease, a=a, b=b)
     
-    id_hum, vh_seq_hum, vl_seq_hum = df_hum['ID'] + '_enhanced', df_hum['vh_seq'], df_hum['vl_seq'] 
+    id_hum, vh_seq_hum, vl_seq_hum = df_hum['ID'].iloc[0] + '_enhanced', df_hum['vh_seq'].iloc[0], df_hum['vl_seq'].iloc[0] 
 
     ### Pre-process the humanised results ###
 
