@@ -471,12 +471,8 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, for
         - low_frequency_cutoff: float
         - nat_to_hum: str
             Type of humanness to improve nativeness into (VH, VKappa, VLambda).
-        - is_VHH: bool
-            If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
         - forbidden_mut: list of strs
             All residues forbidden to mutate into
-        - nat_vhh: str
-            VHH model type to compute the VHH-nativeness on ['VHH', 'VHH2']
             
     Returns
     -------
@@ -1018,8 +1014,8 @@ def enhanced_humanisation_of_selected_posis_paired(df_wt: pd.DataFrame, name_seq
     elif len(VL)>0:
         nat_pssm_l = 'VLambda2'
 
-    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, 'VH2', False, forbidden_mut)
-    pssm_allowed_substitutions_per_aho_position_l = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm_l, False, forbidden_mut)
+    pssm_allowed_substitutions_per_aho_position = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, 'VH2', forbidden_mut)
+    pssm_allowed_substitutions_per_aho_position_l = get_dict_pposi_allowed_muts(low_frequency_cutoff_pssm, nat_pssm_l, forbidden_mut)
 
     for key in pssm_allowed_substitutions_per_aho_position_l:
         pssm_allowed_substitutions_per_aho_position[int(key)+149] = pssm_allowed_substitutions_per_aho_position_l[key]
