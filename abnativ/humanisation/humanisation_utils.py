@@ -430,8 +430,8 @@ def rasa_selection_posi_to_humanise_paired(df_seq_paired, fp_pdb_file: str='pdb_
         dict_rasa = sub_dict_rasa
 
     else: 
-        sub_dict_rasa = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vh, name_seq)
-        sub_dict_rasa_l = compute_dict_rasa_from_pdb(aho_pdb_file, ch_id_vl, name_seq)
+        sub_dict_rasa = compute_dict_rasa_from_pdb(fp_pdb_file, ch_id_vh, name_seq)
+        sub_dict_rasa_l = compute_dict_rasa_from_pdb(fp_pdb_file, ch_id_vl, name_seq)
 
         for key in sub_dict_rasa_l:
             sub_dict_rasa[key+149] =sub_dict_rasa_l[key]
