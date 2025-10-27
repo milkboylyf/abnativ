@@ -109,18 +109,14 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
 
     #Remove DMS files
-    os.remove(fp_mut_sata)
-    os.rmdir(fp_folder_deep_mutations)
+    # os.remove(fp_mut_sata)
+    # os.rmdir(fp_folder_deep_mutations)
     
     pos_to_profiles = defaultdict(list)
 
     for uniq_id in set(dms_vh_profile_abnativ_df['seq_id']): # Running through profiles
         posi_being_mutated = int(uniq_id.split('_')[-2])
         vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id][f'AbNatiV {nat} Residue Score'].to_list(), dtype=float)
-        if len(vh_mut_profile)>300:
-            print('indiv profile ', vh_mut_profile.shape)
-            print(sum(dms_vh_profile_abnativ_df['seq_id'] == uniq_id))
-
         pos_to_profiles[posi_being_mutated].append(vh_mut_profile)
 
     # Pre-convert WT profile to array once
@@ -234,10 +230,6 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     for uniq_id in set(dms_vh_profile_abnativ_df['seq_id']): # Running through profiles
         posi_being_mutated = int(uniq_id.split('_')[-2])
         vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score'].to_list(), dtype=float)
-        if len(vh_mut_profile)>300:
-            print('indiv profile ', vh_mut_profile.shape)
-            print(sum(dms_vh_profile_abnativ_df['seq_id'] == uniq_id))
-
         pos_to_profiles[posi_being_mutated].append(vh_mut_profile)
 
     # Pre-convert WT profile to array once
