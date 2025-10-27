@@ -1289,11 +1289,11 @@ def single_point_mutation_paired(al_wt_seq:str, aho_posi:int, wt_score:float,
             # Metropolis acceptance criterion
             if Δpairing >=0:
                 if ΔVH >= ΔVH_best:
-                    res_best, ΔVH_best, ΔVpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
+                    res_best, ΔVH_best, Δpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
             elif abs(Δpairing) <= perc_allowed_decrease_pairing*wt_pairing_score:
                     # Select best mutant
-                    if a*ΔVH + b*Δpairing >= a*ΔVH_best + b*ΔVpairing_best:
-                        res_best, ΔVH_best, ΔVpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
+                    if a*ΔVH + b*Δpairing >= a*ΔVH_best + b*Δpairing_best:
+                        res_best, ΔVH_best, Δpairing_best, mut_score_best, mut_pairing_score_best = mut, ΔVH, Δpairing, mut_score, mut_pairing_score
       
 # Print results
     if res_best == res_wt:
