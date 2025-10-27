@@ -234,9 +234,10 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     for uniq_id in set(dms_vh_profile_abnativ_df['seq_id']): # Running through profiles
         posi_being_mutated = int(uniq_id.split('_')[-2])
         vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score'].to_list(), dtype=float)
-        print('indiv profile ', vh_mut_profile.shape)
-        if len(vh_mut_profile>300):
-            print(uniq_id)
+        if len(vh_mut_profile)>300:
+            print('indiv profile ', vh_mut_profile.shape)
+            print(sum(dms_vh_profile_abnativ_df['seq_id'] == uniq_id))
+
         pos_to_profiles[posi_being_mutated].append(vh_mut_profile)
 
     # Pre-convert WT profile to array once
