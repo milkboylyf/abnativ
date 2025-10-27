@@ -241,19 +241,11 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
-                # Get a single flat list/array of length == len(al_wt_seq_h)+len(al_wt_seq_l)
-                row = dms_vh_profile_abnativ_df.loc[
-                    dms_vh_profile_abnativ_df['seq_id'] == uniq_id, 'AbNatiV VPaired2 Residue Score'
-                ]
-                if not row.empty:
-                    vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
-                    saved_mut_profiles_at_posi.append(vh_mut_profile)
+                row = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score']
+                vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
+                saved_mut_profiles_at_posi.append(vh_mut_profile)
     
-        # Fallback if no mutants matched this id (shouldn’t happen, but safe)
-        if len(saved_mut_profiles_at_posi) == 0:
-            mean_profile_pposi.append(np.asarray(wt_vh_bnativ_profile, dtype=float))
-        else:
-            mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
+        mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
 
     mean_profile_pposi = np.asarray(mean_profile_pposi, dtype=float)
     wt_baseline = np.tile(np.asarray(wt_vh_bnativ_profile, dtype=float), (len(al_wt_seq), 1))
