@@ -241,15 +241,15 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
-                row = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score']
-                vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
+                if uniq_id not in dms_vh_profile_abnativ_df['seq_id']:
+                    print(f'ERRRORR {uniq_id} no in df')
+                vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score'].to_list(), dtype=float)
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
     
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
 
     mean_profile_pposi = np.asarray(mean_profile_pposi, dtype=float)
-    wt_baseline = np.tile(np.asarray(wt_vh_bnativ_profile, dtype=float), (len(al_wt_seq), 1))
-
+    wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
     dms_map = np.absolute(mean_profile_pposi - wt_baseline)
     ng_dsm_map = dms_map[:,no_gap_idx][no_gap_idx,:] #Remove gaps
     
