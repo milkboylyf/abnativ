@@ -118,23 +118,30 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
 
     #Iterate other mutants not optimal but do the trick
     for aho_posi in range(1,len(al_wt_seq)+1):
-        saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
+        saved_mut_profiles_at_posi = list(np.asarray(wt_vh_bnativ_profile, dtype=float))
+
         id = aho_posi - 1
-        
         for uniq_id in dms_vh_seq_abnativ_df['seq_id']:
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
-                vh_mut_profile = dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id']==uniq_id][f'AbNatiV {nat} Residue Score'].to_list()
-                saved_mut_profiles_at_posi.append(vh_mut_profile)
+                # Get a single flat list/array of length == len(al_wt_seq_h)+len(al_wt_seq_l)
+                row = dms_vh_profile_abnativ_df.loc[
+                    dms_vh_profile_abnativ_df['seq_id'] == uniq_id, 'AbNatiV VPaired2 Residue Score'
+                ]
+                if not row.empty:
+                    vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
+                    saved_mut_profiles_at_posi.append(vh_mut_profile)
+    
+        # Fallback if no mutants matched this id (shouldn’t happen, but safe)
+        if len(saved_mut_profiles_at_posi) == 0:
+            mean_profile_pposi.append(np.asarray(wt_vh_bnativ_profile, dtype=float))
+        else:
+            mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
 
-        #Saving for each posi a mean of the profiles when being deeply mutated
-        mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
-        #Reset the saved profiles for next position
-        saved_mut_profiles_at_posi = list([wt_vh_bnativ_profile])
+    mean_profile_pposi = np.asarray(mean_profile_pposi, dtype=float)
+    wt_baseline = np.tile(np.asarray(wt_vh_bnativ_profile, dtype=float), (len(al_wt_seq), 1))
 
-
-    wt_baseline = np.array([wt_vh_bnativ_profile for k in range(len(al_wt_seq))])
     dms_map = np.absolute(mean_profile_pposi - wt_baseline)
     ng_dsm_map = dms_map[:,no_gap_idx][no_gap_idx,:] #Remove gaps
     
@@ -218,8 +225,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
 
     #Remove DMS files
-    # os.remove(fp_mut_sata_h)
-    # os.remove(fp_mut_sata_l)
+    os.remove(fp_mut_sata_h)
+    os.remove(fp_mut_sata_l)
     
     #Initialise the scanning
     mean_profile_pposi = list()
@@ -246,7 +253,6 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
         if len(saved_mut_profiles_at_posi) == 0:
             mean_profile_pposi.append(np.asarray(wt_vh_bnativ_profile, dtype=float))
         else:
-            
             mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
 
     mean_profile_pposi = np.asarray(mean_profile_pposi, dtype=float)
