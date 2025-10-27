@@ -722,7 +722,7 @@ def humanise_enhanced_sampling_paired(df_wt:pd.DataFrame, name_seq:str, pdb_file
     if threshold_rasa_score == 0:
         allowed_rasa_aho_positions = list(range(1,299))
     else:
-        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise_paired(df_wt, pdb_file, name_seq, ch_id_h, ch_id_l, threshold_rasa_score, pdb_dir=pdb_dir,  nb_averaging_rasa=1)
+        allowed_rasa_aho_positions = rasa_selection_posi_to_humanise_paired(df_wt, pdb_file, name_seq, ch_id_h, ch_id_l, threshold_rasa_score, pdb_dir=pdb_dir,  nb_averaging_rasa=4)
 
     # Intersection rasa and user allowed aho positions
     allowed_user_aho_positions = allowed_user_aho_positions_h + list(np.array(allowed_user_aho_positions_l)+149)

@@ -305,7 +305,8 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
     ### Pre-process the humanised results ###
 
     # Final AbNatiV score and save
-    abnativ_df_mean, abnativ_df_profile = abnativ_scoring_paired(df_hum, batch_size=1, mean_score_only=False, do_align=True)
+    df_redo_scores = pd.DataFrame({'ID': [name_seq, id_hum], 'vh_seq': [vh_wt_seq, vh_seq_hum], 'vl_seq': [vl_wt_seq, vl_seq_hum]})
+    abnativ_df_mean, abnativ_df_profile = abnativ_scoring_paired(df_redo_scores, batch_size=1, mean_score_only=False, do_align=True)
 
     # Print pap file 
     dict_all_seqs = {name_seq + '_vh': vh_wt_seq, id_hum + '_vh': vh_seq_hum}
