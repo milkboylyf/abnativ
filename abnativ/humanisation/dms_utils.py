@@ -225,8 +225,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
 
     #Remove DMS files
-    os.remove(fp_mut_sata_h)
-    os.remove(fp_mut_sata_l)
+    # os.remove(fp_mut_sata_h)
+    # os.remove(fp_mut_sata_l)
     
     #Initialise the scanning
     mean_profile_pposi = list()
@@ -241,9 +241,12 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
             split = uniq_id.split('_')
             posi_being_mutated = int(split[-2])
             if posi_being_mutated == id:
-                if uniq_id not in dms_vh_profile_abnativ_df['seq_id']:
+                if uniq_id not in list(dms_vh_profile_abnativ_df['seq_id']):
                     print(f'ERRRORR {uniq_id} no in df')
-                vh_mut_profile = np.asarray(dms_vh_profile_abnativ_df[dms_vh_profile_abnativ_df['seq_id'] == uniq_id]['AbNatiV VPaired2 Residue Score'].to_list(), dtype=float)
+                row = dms_vh_profile_abnativ_df.loc[
+                    dms_vh_profile_abnativ_df['seq_id'] == uniq_id, 'AbNatiV VPaired2 Residue Score'
+                ]
+                vh_mut_profile = np.asarray(row.iloc[0], dtype=float)
                 saved_mut_profiles_at_posi.append(vh_mut_profile)
     
         mean_profile_pposi.append(np.mean(saved_mut_profiles_at_posi, axis=0))
