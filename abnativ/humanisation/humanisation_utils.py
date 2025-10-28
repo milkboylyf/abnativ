@@ -1774,11 +1774,11 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
         scores_ref = df_profile_ref[f'AbNatiV {model_type} Residue Score'].tolist()
 
         ref_nativ = round(df_mean_ref[f'AbNatiV {model_type} Score'][0],3)
-        axs[id_subplot].plot(scores_ref, linestyle ='-.', linewidth = 5, alpha=0.15, color='black', label=f'{name_seq_ref} (REF): {ref_nativ} AbNatiV')
+        axs[id_subplot].plot(scores_ref, linestyle ='-.', linewidth = 5, alpha=0.15, color='black', label=f'{name_seq_ref} (REF): {ref_nativ:.3f} AbNatiV')
         axs[id_subplot].annotate('$\\bf{REF~-}$', xy=(-4.64, 1.0175), xycoords='data', annotation_clip=False, fontsize=18) 
 
 
-    axs[id_subplot].plot(scores_wt, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ} AbNatiV')
+    axs[id_subplot].plot(scores_wt, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ:.3f} AbNatiV')
 
     if 'Rhesus' in model_type:
         name_legend = 'Cynonised'
@@ -1787,7 +1787,7 @@ def score_and_subplot_profile_with_ref(axs: plt.axes, id_subplot: int, seq_wt: s
 
     if legend_type=='GFT':
         name_legend='Grafted'
-    axs[id_subplot].plot(scores_hum, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ} AbNatiV')
+    axs[id_subplot].plot(scores_hum, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ:.3f} AbNatiV')
     
     
     # Bold selected residues mutated
@@ -1951,11 +1951,11 @@ def score_and_subplot_profile_with_ref_paired(axs: plt.axes, df_seq_wt: str, df_
     if legend_type=='GFT':
         name_legend='Grafted'
     
-    axs[0].plot(scores_wt_h, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_h}')
-    axs[0].plot(scores_hum_h, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_h}')
+    axs[0].plot(scores_wt_h, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_h:.3f} pAbNatiV')
+    axs[0].plot(scores_hum_h, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_h:.3f} pAbNatiV')
     
-    axs[1].plot(scores_wt_l, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_l}')
-    axs[1].plot(scores_hum_l, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_l}')
+    axs[1].plot(scores_wt_l, linewidth = 5, alpha=0.65, color='darkorange', label=f'Precursor (WT): {wt_nativ_l:.3f} pAbNatiV')
+    axs[1].plot(scores_hum_l, linestyle ='--', linewidth = 5, alpha=0.95, color='mediumpurple', label=f'{name_legend} ({legend_type}): {hum_nativ_l:.3f} pAbNatiV')
     
     
     # Bold selected residues mutated
