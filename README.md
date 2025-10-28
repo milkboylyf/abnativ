@@ -102,7 +102,7 @@ abnativ init
 
 ## AbNatiV command-line interface
 
-### 1.1 - Antibody nativeness scoring (unpaired)
+### 1.1 - Antibody nativeness scoring (unpaired v1 and v2)
 
 To score input antibody sequences, use the `abnativ score` command line. You can plot nativeness profiles using the `-plot` option.
 
@@ -177,7 +177,7 @@ abnativ_scores_df, abnativ_profiles_df  = abnativ_scoring(model_type='VH',seq_re
 ```
 
 
-### 1.2 - Antibody nativeness scoring (paired)
+### 1.2 - Antibody nativeness scoring (paired v2 only)
 
 To score input antibody sequences, use the `abnativ paired_score` command line. You can plot nativeness profiles using the `-plot` option.
 
