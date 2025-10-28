@@ -109,8 +109,8 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring(nat, seq_records, mean_score_only=False, do_align=False, is_VHH=is_VHH, verbose=True)
 
     #Remove DMS files
-    # os.remove(fp_mut_sata)
-    # os.rmdir(fp_folder_deep_mutations)
+    os.remove(fp_mut_sata)
+    os.rmdir(fp_folder_deep_mutations)
     
     pos_to_profiles = defaultdict(list)
 
@@ -221,8 +221,8 @@ def compute_dms_map_paired(df_wt:pd.DataFrame, fp_folder_deep_mutations:str, alp
     dms_vh_seq_abnativ_df, dms_vh_profile_abnativ_df = abnativ_scoring_paired(df_dms, mean_score_only=False, do_align=False, verbose=True)
 
     #Remove DMS files
-    # os.remove(fp_mut_sata_h)
-    # os.remove(fp_mut_sata_l)
+    os.remove(fp_mut_sata_h)
+    os.remove(fp_mut_sata_l)
 
     # Precompute a mapping from position -> list of mutation profiles
     pos_to_profiles = defaultdict(list)
