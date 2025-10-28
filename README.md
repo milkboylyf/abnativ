@@ -326,9 +326,9 @@ abnativ hum_vhh -i QVQLVESGGGLVQAGGSLRLSCAASGYIFGRNAMGWYRQAPGKERELVAGITRRGSITYYA
 # You can even directly humanise a fasta file of sequence by giving its filepath as input -i argument.
 ```
 
-#### 2.2 - Humanisation of paired VH/VL Fv sequences
+#### 2.2 - Humanisation of VH/VL Fv sequences (using the unpaired models)
 
-To humanise a paired of VH/VL Fv sequences with AbNatiV, use the `abnativ hum_vh_vl` command line.
+To humanise a set of VH/VL Fv sequences with AbNatiV with the unpaired models (humanising VH and VL in parallel), use the `abnativ hum_vh_vl` command line.
 
 A single-control strategy only is applied. It aims to increase the AbNatiV VH- and VL- hummanness of each sequence separately.
 
@@ -388,6 +388,70 @@ abnativ hum_vh_vl -i_vh QVQLVQSGPELVKPGASLKLSCTASGFNIKDTYIHWVKQAPGQGLEWIGRIYPTNG
 # Humanise with the same VH/VL paired with the Exhaustive sampling (-isExhaustive) on solvent-exposed framework residues (default).
 # In directory test/test_humanisation is saved the folder /test_vh_vl_exhaustive with the profiles, structures, and selected sequences (Pareto front) involved in the sampling.
 abnativ hum_vh_vl -i_vh QVQLVQSGPELVKPGASLKLSCTASGFNIKDTYIHWVKQAPGQGLEWIGRIYPTNGYTRYDQKFQDRATITVDTSINTAYLHVTRLTSDDTAVYYCSRWGGDGFYAMDYWGQGALVTVSS -i_vl DIQMTQSPSSLSTSVGDRVTITCRASQDVNTAVAWYQQKPGKSPKLLIYSASFLQTGVPSRFTGSRSGTDFTFTISSVQAEDVAVYYCQQHYTTPPTFGGGTKVEIK -odir test_vh_vl_exhaustive -oid test_vh_vl -isExhaustive
+```
+
+#### 2.3 - Humanisation of VH/VL Fv sequences (using the paired model)
+
+To humanise a set of VH/VL Fv sequences with the paired model p-AbNatiV with the unpaired models, use the `abnativ hum_vh_vl_paired` command line.
+
+The dual-control strategy aims to increase the AbNatiV hummanness of the VH and VL sequences while improving its pairing likelihood. All sampling parameters are fully adjustable via the command line (see description bellow). 
+
+Only the enhanced sampling strategy is available (the exhaustive one will be too slow on trying all the VH and VL mutation combinations together):\
+&emsp; 1. <strong>Enhanced sampling</strong> (default): iteratively explores the mutational space aiming for rapid convergence to generate a single humanised sequence,\
+
+A `-rasa` of 0 will consider every framework residue for mutation. A `-rasa` of 0.15 will considered only solvent-exposed framework residues (as defined in our paper).
+NB: a crystal structure (pdb format) can be included (via the filepath `-pdb`, and the chain IDs `-ch_vh` and `-ch_vl`) to better assess the solvent-exposed surface of the paired chains. If `None`, ABodyBuilder2 will predict the structure to work on. Only cleaned pdb files will be tolerated. If there is an error to process your pdb file, it is recommended to use the ABodyBuilder2 option.
+
+<details>
+    <summary>See <strong>abnativ hum_vh_vl_paired</strong> command line description</summary>
+
+```
+abnativ hum_vh_vl_paired [-h] [-i_vh INPUT_SEQ_VH] [-i_vl INPUT_SEQ_VL] [-odir OUTPUT_DIRECTORY] [-oid OUTPUT_ID]
+                                [-score THRESHOLD_ABNATIV_SCORE] [-rasa THRESHOLD_RASA_SCORE] [-fmut [FORBIDDEN_MUT ...]]
+                                [-Pairingdecrease PERC_ALLOWED_DECREASE_PAIRING] [-a A] [-b B] [-pdb PDB_FILE] [-ch_vh CH_ID_VH]
+                                [-ch_vl CH_ID_VL]
+
+Use AbNatiV to humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointy with the paired model, while improving
+the pairing likelihood.
+
+options:
+  -h, --help            show this help message and exit
+  -i_vh INPUT_SEQ_VH, --input_seq_vh INPUT_SEQ_VH
+                        A single VH string sequence (default: None)
+  -i_vl INPUT_SEQ_VL, --input_seq_vl INPUT_SEQ_VL
+                        A single VL string sequence (default: None)
+  -odir OUTPUT_DIRECTORY, --output_directory OUTPUT_DIRECTORY
+                        Filepath of the folder where all files are saved (default: abnativ_humanisation_vh_vl)
+  -oid OUTPUT_ID, --output_id OUTPUT_ID
+                        Prefix of all the saved filenames (e.g., name sequence) (default: antibody_vh_vl)
+  -score THRESHOLD_ABNATIV_SCORE, --threshold_abnativ_score THRESHOLD_ABNATIV_SCORE
+                        Bellow the AbNatiV threshold score, a position is considered as a liability (default: 0.98)
+  -rasa THRESHOLD_RASA_SCORE, --threshold_rasa_score THRESHOLD_RASA_SCORE
+                        Above this threshold, the residue is considered solvent exposed and is considered for mutation (default: 0.15)
+  -fmut [FORBIDDEN_MUT ...], --forbidden_mut [FORBIDDEN_MUT ...]
+                        List of string residues to ban for mutation, i.e. C M (default: ['C', 'M'])
+  -Pairingdecrease PERC_ALLOWED_DECREASE_PAIRING, --perc_allowed_decrease_pairing PERC_ALLOWED_DECREASE_PAIRING
+                        Maximun ΔPairing score decrease allowed for a mutation (default: 0.1)
+  -a A, --a A           Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing (default: 10)
+  -b B, --b B           Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing (default: 1)
+  -pdb PDB_FILE, --pdb_file PDB_FILE
+                        Filepath to a pdb crystal structure of the nanobody of interest used to compute the solvent exposure. If the PDB is not
+                        very cleaned that might lead to some false results (which should be flagged by the program). If None, will predict the
+                        paired structure using ABodyBuilder2 (default: None)
+  -ch_vh CH_ID_VH, --ch_id_vh CH_ID_VH
+                        PDB chain id of the heavy chain of interest. If -pdb is None, it does not matter (default: H)
+  -ch_vl CH_ID_VL, --ch_id_vl CH_ID_VL
+                        PDB chain id of the light chain of interest. If -pdb is None, it does not matter (default: L)
+```
+</details>
+
+\
+Examples of `abnativ hum_vh_vl_paired` usage:
+
+```bash
+# Humanise conjointly the VH and VL cahins using the Enhanced sampling (default) on solvent-exposed framework residues (default).
+# In directory test/test_humanisation is saved the folder /test_vh_vl_enhanced with the profile, structures, and scored sequences involved in the sampling.
+abnativ hum_vh_vl_paired -i_vh QVQLVESGGGVVQPGRSLRLSCAASGFTFSSYDMSWVRQAPGKGLEWVAKVSSGGGSTYYLDTVQGRFTISRDNSKNTLYLQMNSLRAEDTAVYYCARHLHGSFASWGQGTTVTVSS -i_vl EIVLTQSPATLSLSPGERATLSCQASQSISNFLHWYQQRPGQAPRLLIRYRSQSISGIPARFSGSGSGTDFTLTISSLEPEDFAVYYCQQSGSWPLTFGGGTKVEIK -odir test/test_humanisation -oid etaracizumab_paired
 ```
 
 ### 3 - Training AbNatiV
@@ -455,3 +519,6 @@ Please contact ar2033@cam.ac.uk to report issues of for any questions.
 
 Part of the training of AbNativV is based on open-source antibody repertoires from the Observed Antibody Space:
 > Kovaltsuk, A., Leem, J., Kelm, S., Snowden, J., Deane, C. M., & Krawczyk, K. (2018). Observed Antibody Space: A Resource for Data Mining Next-Generation Sequencing of Antibody Repertoires. The Journal of Immunology, 201(8), 2502–2509. https://doi.org/10.4049/jimmunol.1800708
+
+and PairedAbNGS paired dataset: 
+> Dudzic, P., Chomicz, D., Bielska, W. et al. Conserved heavy/light contacts and germline preferences revealed by a large-scale analysis of natively paired human antibody sequences and structural data. Commun Biol 8, 1110 (2025). https://doi.org/10.1038/s42003-025-08388-y 

@@ -272,7 +272,7 @@ def main():
 
 
     # VH_VL HUMANISATION PAIRED
-    hum_vh_vl_paired_parser = subparser.add_parser("hum_vh_vl_paired", description="Use AbNatiV to humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointy with the paired model.",
+    hum_vh_vl_paired_parser = subparser.add_parser("hum_vh_vl_paired", description="Use AbNatiV to humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointy with the paired model, while improving the pairing likelihood.",
                                         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
     hum_vh_vl_paired_parser.add_argument('-i_vh', '--input_seq_vh', help='A single VH string sequence', type=str)
