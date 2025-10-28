@@ -9,10 +9,10 @@ This software is not to be used for commerical purposes.
 
 ## References
 
-> AbNatiV's original publication: 
+> <strong>AbNatiV</strong> (original publication): 
 https://www.nature.com/articles/s42256-023-00778-3
 
-> AbNatiV2 pre-print: 
+> <strong>AbNatiV2</strong> (pre-print): 
 https://www....
 
 
