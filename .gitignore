@@ -11,6 +11,7 @@ dist/
 
 **/__pycache__/
 test/test_result*/
+test/test_paired_scoring2/
 
 datasets/vkappa
 datasets/vh
