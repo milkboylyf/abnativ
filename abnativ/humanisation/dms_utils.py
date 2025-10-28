@@ -36,7 +36,6 @@ def plot_dms_average(dms_average_dependence:list, fp_save:str) -> None:
     ax.tick_params(left=True, bottom=True)
     ax.set_xlabel('Residue position', fontsize=15)
     ax.set_ylabel('Average\ninterdependence', fontsize=15)
-    ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.11), frameon=False, markerscale=3, fontsize=9)
 
     plt.tight_layout()
 

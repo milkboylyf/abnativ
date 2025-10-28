@@ -266,8 +266,8 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
             loaded_model = AbNatiV2_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
         else:
             loaded_model = AbNatiV_Model.load_from_checkpoint(fr_trained_models[model_type], map_location=device)
-    
-    name_type = model_type
+        name_type = model_type
+
     loaded_model.eval()
     loader = data_loader_masking_bert_onehot(list_al_seqs, batch_size, perc_masked_residues=0, is_masking=False)
 
@@ -473,10 +473,10 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
     else:
         df_pairs_al = df_pairs
         col_id_al, col_vh_al, col_vl_al = col_id, col_vh, col_vl
-        for k, al_seq in enumerate(df_pairs_al[col_vh]):
+        for k, al_seq in enumerate(df_pairs_al[col_vh_al]):
             if len(al_seq)!=149:
                 raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
-        for k, al_seq in enumerate(df_pairs_al[col_vl]):
+        for k, al_seq in enumerate(df_pairs_al[col_vl_al]):
             if len(al_seq)!=149:
                 raise Exception(f'Sequence {k} is not aligned as expected (length={len(al_seq)}!=149), make sure all sequences are aligned on the AHo numbering.')
 
@@ -542,11 +542,11 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
             # Move tensors to NumPy in one step
             batch_inputs = output_abnativ['inputs'].cpu().numpy()
             batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
-            batch_errors = np.exp(-output_abnativ['mse_pposi'].detach().cpu().numpy())  # Precompute exp(-error)
-            
-            batch_size, seq_len, _ = batch_recon.shape  # Get dimensions
+            batch_errors = np.exp(-output_abnativ['mse_pposi'].detach().cpu().numpy()) # Precompute exp(-error)
 
-            seq_ids = df_pairs_al[col_id_al].iloc[seen : seen + batch_size].to_numpy()  # Slice corresponding seq_ids
+            batch_size, seq_len, _ = batch_recon.shape # Get dimensions
+
+            seq_ids = df_pairs_al[col_id_al].iloc[seen : seen + batch_size].to_numpy() # Slice corresponding seq_ids
             seen += batch_size
 
             # Get max indices for amino acids (faster than looping)
