@@ -17,7 +17,7 @@ https://www....
 
 
 ## Datasets
-The datasets used for training and testing are available at: https://zenodo.org/records/17466150 
+The datasets used for training and testing are available at https://zenodo.org/records/17466150 
 
 ## Presentation
 
