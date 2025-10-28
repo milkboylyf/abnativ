@@ -235,9 +235,8 @@ Testing files are presented in `/test`, with examples of output files.
 Examples of `abnativ paired_score` usage:
 
 ```bash
-# Align and Compute the AbNatiV VH-humanness scores (sequence and residue levels) for a set of sequences in a fasta file
-# In directory test/test_paired_scoring are saved test_paired_abnativ_seq_scores.csv and test_paired_abnativ_res_scores.csv
-# Profile figures are saved in test/test_vh_profiles for each sequence
+# Align and Compute the AbNatiV humanness scores (sequence and residue levels) for a set of sequences in a csv file. 
+# With at least three columns for the ID, the heavy sequence and the light sequence (arg.parse the column names).
 abnativ paired_score -i test/4_paired_sequences.csv -cid 'ID' -cvh 'vh_seq' -cvl 'vl_seq' -odir test/test_paired_scoring2 -oid test_paired -align -ncpu 4
 
 # For a VH/VL sequence
