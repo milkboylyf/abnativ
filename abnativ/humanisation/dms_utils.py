@@ -146,7 +146,7 @@ def compute_dms_map(seq:str, nat: str, is_VHH:bool, fp_folder_deep_mutations:str
     ng_dms_avg_dep = give_averaged_position_dependence_dms(ng_dsm_map) #No gaps
     
     #Plot the average dependence profile
-    fp_save = os.path.join(fp_folder_deep_mutations, f'{name_seq}_avg_dms_dep.png')
+    fp_save = os.path.join(fp_folder_deep_mutations, f'{name_seq}_{nat}_avg_dms_dep.png')
     plot_dms_average(ng_dms_avg_dep, fp_save)
 
     return ng_dsm_map, ng_dms_avg_dep, dms_map, dms_avg_dep
