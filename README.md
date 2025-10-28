@@ -56,7 +56,7 @@ assess the pairing likelihood of a given VH/VL Fv pair.
 * AbNatiV (v1 and v2) can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL):\
   &emsp;&emsp; 1. <strong>nanobodies</strong>: it employs a dual-control strategy aiming to increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
   &emsp;&emsp; 2. <strong>VH/VL Fvs</strong>:\
-  &emsp;&emsp;&emsp;&emsp; 2.1 <strong>with unpaired models</strong>: it directly increases the VH-humanness and VL-humanneess of both sequences.
+  &emsp;&emsp;&emsp;&emsp; 2.1 <strong>with unpaired models</strong>: it directly increases the VH-humanness and VL-humanneess of both sequences.\
   &emsp;&emsp;&emsp;&emsp; 2.2 <strong>with paired models</strong>: it employs a dual-control strategy aiming to increase the paired humanness and the pairing likelihood of the Fv.
 
 <strong>A web server for scoring is available at https://www-cohsoftware.ch.cam.ac.uk/index.php/abnativ</strong>
