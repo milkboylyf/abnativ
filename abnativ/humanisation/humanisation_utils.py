@@ -24,9 +24,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 import seaborn as sns
-import matplotlib.pyplot as plt
 import os
-import pandas as pd
+
 
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
@@ -233,6 +232,10 @@ def predict_struct_vh_vl(vh_seq: str, vl_seq: str, name_seq: str, o_dir: str,
     # Renumber to match our own cleaning alignment
     aho_pdb_file_re = os.path.join(o_dir, os.path.basename(aho_pdb_file).split('.')[0] + '_aho.pdb')
     renumber_Fv_pdb_file(aho_pdb_file, ch_id_vh, ch_id_vl, scheme='AHo', outfilename=aho_pdb_file_re, check_AHo_CDR_gaps=is_abnativ2)
+
+    predictor = None
+    torch.cuda.empty_cache()
+    gc.collect()
 
     return aho_pdb_file_re, ch_id_vh, ch_id_vl, struct_quality_flag, no_cc_wdv_clashes, chiral_d, error_estimate_profile
 
@@ -524,16 +527,6 @@ def get_dict_pposi_allowed_muts(low_frequency_cutoff:float, nat_to_hum: str, for
     elif nat_to_hum == 'VH2-Rhesus':
         with open(os.path.join(pssms_dir, 'VH2_Rhesus_log2_pssm.npy'), 'rb') as f: hum_log2_pssm = np.load(f)
         with open(os.path.join(pssms_dir, 'VH2_Rhesus_pssm.npy'), 'rb') as f: hum_pssm = np.load(f)
-
-    # AbNatiV1
-    if nat_to_hum == 'VHH': 
-        with open(os.path.join(pssms_dir, 'VHH_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
-        with open(os.path.join(pssms_dir, 'VHH_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
-
-    # AbNatiV2
-    elif nat_to_hum == 'VHH2': 
-        with open(os.path.join(pssms_dir, 'VHH2_log2_pssm.npy'), 'rb') as f: VHH_log2_pssm = np.load(f)
-        with open(os.path.join(pssms_dir, 'VHH2_pssm.npy'), 'rb') as f: VHH_pssm = np.load(f)
 
     # keys will be AHo numbers, values will be allowed substitutions according to the PSSM criteria we have
     pssm_allowed_substitutions_at_position = {} 
@@ -1173,7 +1166,7 @@ def single_point_mutation(al_wt_seq:str, nat_to_mut: str, is_VHH:str, aho_posi:i
             mut_vhh_seq_abnativ_df, mut_vhh_profile_abnativ_df = abnativ_scoring(nat_vhh, seq_records, batch_size=1,mean_score_only=True, do_align=False, verbose=False)
             mut_vhh_score = mut_vhh_seq_abnativ_df[f'AbNatiV {nat_vhh} Score'][0]
             ΔVHH = mut_vhh_score - wt_vhh_score
-            if verbose: print(f'\nand gives ΔVHH" {ΔVHH}')
+            if verbose: print(f'\nand gives ΔVHH: {ΔVHH}')
 
         #Condition acceptance the mutation
         if ΔVH>=0:
@@ -1657,8 +1650,9 @@ def exhaustive_selection_of_mutants(name_seq: str, nat_to_hum:str, is_VHH:bool, 
             f.write(f'>{name_seq} +{str(k)}\n')
             f.write(hum_seq.replace('-','')+'\n')
 
-            dict_all_seqs[name_seq + f'_{count_mut}']=hum_seq
             count_mut = list(df_pareto_set['count_mut'])[k]
+            dict_all_seqs[name_seq + f'_{count_mut}']=hum_seq
+            
             if is_VHH:
                 predict_struct_vhh(hum_seq.replace('-',''), name_seq+'_exhaustive_' + str(k), pdb_dir, is_abnativ2=is_abnativ2, max_check_iter=1)
             score_and_plot_abnativ_profile_with_ref(wt_seq.replace('-',''), nat_to_hum, hum_seq.replace('-',''), is_VHH, name_seq + nat_to_hum+ str(count_mut), seq_ref, name_seq_ref, fig_fp_save, nat_vhh=nat_vhh)
