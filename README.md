@@ -7,17 +7,22 @@
 Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) (see License file).
 This software is not to be used for commerical purposes.
 
-## Reference
+## References
 
-> Original publication: 
+> AbNatiV's original publication: 
 https://www.nature.com/articles/s42256-023-00778-3
+
+> AbNatiV2 pre-print: 
+https://www....
 
 
 ## Presentation
 
-> <strong>UPDATES (July 25)</strong>:\
-   &emsp;&emsp; 1. AbNatiV2 unpaired and paired models are now available,\
-   &emsp;&emsp; 2. It is now compatible with python 3.12.
+> <strong>UPDATES (Oct 25)</strong>:\
+   &emsp;&emsp; 1. AbNatiV2 unpaired and paired models are now available (scoring and humanisation),\
+   &emsp;&emsp; 2. Paired humanisation with p-AbNativ2,\
+   &emsp;&emsp; 3. Automatically computes CDR-displacement upon humanisation and generate a ChimeraX session,\
+   &emsp;&emsp; 4. It is now compatible with python 3.12,
 
 AbNatiV is a deep-learning tool for assessing the nativeness of antibodies and nanobodies,
 i.e., their likelihood of belonging to the distribution
@@ -34,6 +39,10 @@ The model is a vector-quantized variational auto-encoder (VQ-VAE) that generates
 an interpretable nativeness score
 and a residue-level nativeness profile for a given input sequence.
 
+AbNatiV2 incorporates architectural updates and was trained on more than 20M sequences. 
+It also comprises a paired model p-AbNatiV2, trained on ~4M paired sequences via contrastive learning to 
+assess the pairing likelihood of a given VH/VL Fv pair.
+
 * AbNatiV provides a <strong><ins>nativeness score</ins></strong> for each of its 4 default training datasets:\
    &emsp;&emsp; 1. `VH`: human immune-system derived heavy chains,\
    &emsp;&emsp; 2. `VKappa`: human immune-system derived kappa light chains,\
@@ -42,11 +51,13 @@ and a residue-level nativeness profile for a given input sequence.
 
 * To use AbNatiV2 (<strong><ins>unpaired</ins></strong>), employ: `VH2`, `VL2`, and `VHH2`.
 
-* To use AbNatiV2 (<strong><ins>paired</ins></strong>), employ the new in-built function `abnativ_scoring_paired`.
+* To use p-AbNatiV2 (<strong><ins>paired</ins></strong>), employ the new in-built function `abnativ_scoring_paired` or <paired_score> command line.
 
-* AbNatiV can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL), version 1 only available:\
+* AbNatiV (v1 and v2) can additionally be used to <strong><ins>humanise</ins></strong> Fv sequences (nanobodies and paired VH/VL):\
   &emsp;&emsp; 1. <strong>nanobodies</strong>: it employs a dual-control strategy aiming to increase the humanness of the sequence without decreasing its initial VHH-nativenees,\
-  &emsp;&emsp; 2. <strong>paired VH/VL</strong>: it directly increases the VH-humanness and VL-humanneess of both sequences.
+  &emsp;&emsp; 2. <strong>VH/VL Fvs</strong>:\
+  &emsp;&emsp;&emsp;&emsp; 2.1 <strong>with unpaired models</strong>: it directly increases the VH-humanness and VL-humanneess of both sequences.
+  &emsp;&emsp;&emsp;&emsp; 2.2 <strong>with paired models</strong>: it employs a dual-control strategy aiming to increase the paired humanness and the pairing likelihood of the Fv.
 
 <strong>A web server for scoring is available at https://www-cohsoftware.ch.cam.ac.uk/index.php/abnativ</strong>
 
