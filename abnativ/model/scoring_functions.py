@@ -302,7 +302,9 @@ def abnativ_scoring(model_type: str, seq_records: list, batch_size: int=1024, me
         if not mean_score_only:
             batch_inputs = output_abnativ['inputs'].cpu().numpy()  # Move tensor to NumPy array
             batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
-            batch_errors = np.exp(-output_abnativ['recon_error_pposi'].detach().cpu().numpy())  # Compute exp(-error)
+
+            err_key = 'mse_pposi' if '2' in name_type else 'recon_error_pposi'
+            batch_errors = np.exp(-output_abnativ[err_key].detach().cpu().numpy()) # Compute exp(-error)
 
             batch_size, seq_len, _ = batch_recon.shape  # Get batch size and sequence length
 
@@ -540,8 +542,8 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
             # Move tensors to NumPy in one step
             batch_inputs = output_abnativ['inputs'].cpu().numpy()
             batch_recon = output_abnativ['x_recon'].detach().cpu().numpy()
-            batch_errors = np.exp(-output_abnativ['recon_error_pposi'].detach().cpu().numpy())  # Precompute exp(-error)
-
+            batch_errors = np.exp(-output_abnativ['mse_pposi'].detach().cpu().numpy())  # Precompute exp(-error)
+            
             batch_size, seq_len, _ = batch_recon.shape  # Get dimensions
 
             seq_ids = df_pairs_al[col_id_al].iloc[seen : seen + batch_size].to_numpy()  # Slice corresponding seq_ids
