@@ -9,12 +9,14 @@ venv/
 requirements.txt
 dist/
 
-abnativ/model/pretrained_models
-
 **/__pycache__/
 test/test_result*/
+test/test_paired_scoring2/
 
 datasets/vkappa
 datasets/vh
 datasets/vhh
 datasets/vlambda
+datasets/
+
+abnativ/model/trained_models/

@@ -24,7 +24,7 @@ def run(args: argparse.Namespace):
             wt_seq = fp_fa_or_seq
             name_seq = args.output_id
 
-            abnativ_vhh_humanisation(wt_seq, name_seq, args.output_directory, args.pdb_file, args.ch_id,
+            abnativ_vhh_humanisation(wt_seq, name_seq, args.nat_vh, args.nat_vhh, args.output_directory, args.pdb_file, args.ch_id,
                             fr_aho_indices, args.is_Exhaustive, args.threshold_abnativ_score, args.threshold_rasa_score,
                             args.perc_allowed_decrease_vhh, args.forbidden_mut, args.a, args.b, verbose=True)
         else: 
@@ -36,7 +36,7 @@ def run(args: argparse.Namespace):
             wt_seq = str(record.seq)
             name_seq = record.id
 
-            abnativ_vhh_humanisation(wt_seq, name_seq, args.output_directory, args.pdb_file, args.ch_id,
+            abnativ_vhh_humanisation(wt_seq, name_seq, args.nat_vh, args.nat_vhh, args.output_directory, args.pdb_file, args.ch_id,
                             fr_aho_indices, args.is_Exhaustive, args.threshold_abnativ_score, args.threshold_rasa_score,
                             args.perc_allowed_decrease_vhh, args.forbidden_mut, args.a, args.b, verbose=True)
 

@@ -1,16 +1,17 @@
+name: abnativ
 channels:
   - nodefaults
   - bioconda
   - conda-forge
   - pytorch
 dependencies:
-  - python == 3.8
+  - python>=3.8
   - anarci 
   - hmmer 
   - pdbfixer
   - pip
   - pip:
-    - biopython == 1.81
+    - biopython
     - brewer2mpl
     - chroma
     - einops
@@ -21,13 +22,15 @@ dependencies:
     - numpy
     - pandas
     - paretoset
-    - pytorch-lightning >= 2.0.7
+    - pytorch-lightning 
     - PyYAML
-    - torch == 2.2.2
+    - torch 
     - python-parallel
-    - scipy == 1.9.3
+    - protein-topmodel
+    - scipy
     - seaborn
     - tqdm
     - wandb
+
 
 

@@ -3,21 +3,20 @@
 """
 
 import argparse
-import os,sys
+import os
 import subprocess
+from typing import List
 
-MODELS_GIT_URL = "https://gitlab.developers.cam.ac.uk/ch/sormanni/abnativ-models.git"
+
+ZENODO_RECORD = "17295347"  # ← your actual Zenodo record ID
+BASE_URL = f"https://zenodo.org/record/{ZENODO_RECORD}/files"
 
 
 # Check what OS we are on
 def get_platform():
     return os.uname().sysname
 
-model_path = os.path.join(os.path.split(os.path.realpath(__file__))[0], "pretrained_models")
-if os.path.exists(model_path):
-    sys.path.append(model_path)
-    PRETRAINED_MODELS_DIR = model_path
-elif get_platform() == "Linux" or get_platform() == "Darwin":
+if get_platform() == "Linux" or get_platform() == "Darwin":
     # NOTE: Maybe use /usr/local/share/abnativ/models instead?
     PRETRAINED_MODELS_DIR = os.path.expanduser("~/.abnativ/models/pretrained_models")
 elif get_platform() == "Windows":
@@ -28,60 +27,57 @@ else:
     raise Exception("Unsupported OS")
 
 
-def clone_models(tag):
-    cmd = [
-        "git",
-        "clone",
-        MODELS_GIT_URL,
-        PRETRAINED_MODELS_DIR,
-        "--depth=1",  # Only clone the latest commit (these are large repos!)
-        "--single-branch",  # Only clone the main branch
-    ]
 
-    if tag:
-        cmd.append("--branch")
-        cmd.append(tag)
+def ensure_zenodo_models(filenames: List[str], do_force_update : bool, 
+                         model_dir: str = PRETRAINED_MODELS_DIR):
+    '''If do_force_update will force redowloading every file.'''
 
-    # Clone the models repo
-    subprocess.run(cmd)
+    os.makedirs(model_dir, exist_ok=True)
 
+    if do_force_update: 
+        missing = filenames
+        print(f"Forcing update: downloading all the {len(missing)} files from Zenodo…")
+    
+    else:
+        missing = []
+        for fname in filenames:
+            local_path = os.path.join(model_dir, fname)
+            if not os.path.isfile(local_path):
+                missing.append(fname)
+            else:
+                print(f"✔ {fname} already present")
 
-def pull_models():
-    # Pull the models repo
-    subprocess.run(["git", "pull"], cwd=PRETRAINED_MODELS_DIR)
+        if not missing:
+            print("All model files are present; nothing to download.")
+            return
 
+        print(f"Downloading {len(missing)} missing files from Zenodo…")
 
-def checkout_tag(tag: str):
-    # Checkout a specific tag
-    subprocess.run(["git", "checkout", tag], cwd=PRETRAINED_MODELS_DIR)
+    for fname in missing:
+        url = f"{BASE_URL}/{fname}?download=1"
+        target = os.path.join(model_dir, fname)
+        cmd = [
+            "wget",
+            "--content-disposition",
+            "--no-cache", 
+            "-O", target,
+            url
+        ]
+        print(" ".join(cmd))
+        subprocess.check_call(cmd)
+        print(f"✔ Downloaded {fname}")
 
 
 def init(args: argparse.Namespace):
-
-    # Create the models directory
-    if not os.path.exists(PRETRAINED_MODELS_DIR):
-        print("Models not found in %s, downloading..." % PRETRAINED_MODELS_DIR)
-        os.makedirs(PRETRAINED_MODELS_DIR)
-        # Download the models
-        clone_models(args.tag)
-        print("Models downloaded in %s" % PRETRAINED_MODELS_DIR)
-    elif len(os.listdir(PRETRAINED_MODELS_DIR)) == 0:
-        print("Models not found in %s, downloading..." % PRETRAINED_MODELS_DIR)
-        # Download the models
-        clone_models(args.tag)
-        print("Models downloaded in %s" % PRETRAINED_MODELS_DIR)
-    else:
-        print("Models found in %s, checking for updates..." % PRETRAINED_MODELS_DIR)
-        if args.tag:
-            # Checkout the tag
-            checkout_tag(args.tag)
-        else:
-            # Update the models
-            pull_models()
-
-if __name__ == "__main__":
-    class Namespace:
-        def __init__(self, **kwargs):
-            self.__dict__.update(kwargs)
-    args = Namespace(tag=None)
-    init(args)
+    expected = [
+        "vhh2_model.ckpt",
+        "vh2_model.ckpt",
+        "vl2_model.ckpt",
+        "vpaired2_model.ckpt",
+        "vlambda_model.ckpt",
+        "vkappa_model.ckpt",
+        "vh_model.ckpt",
+        "vhh_model.ckpt",
+        "vh2_rhesus_model.ckpt",
+    ]
+    ensure_zenodo_models(expected, do_force_update=args.force_update)

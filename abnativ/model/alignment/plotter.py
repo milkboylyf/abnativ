@@ -442,22 +442,9 @@ twocols_palette = cycle_list(
 threecols_palette = cycle_list(["#E44424", "#67BCDB", "#A2AB58"])
 fourcols_palette = cycle_list(["#2B2B2B", "#DE1B1B", "#F6F6F6", "#E9E581"])
 
-try:
-    import brewer2mpl
-
-    color_set = cycle_list(
-        brewer2mpl.get_map("Paired", "qualitative", 12).mpl_colors
-    )  # Get "Set3" colors from ColorBrewer (all colorbrewer scales: http://bl.ocks.org/mbostock/5577023)
-    color_set1 = cycle_list(
-        brewer2mpl.get_map("Set1", "qualitative", 9).mpl_colors
-    )  # Get "Set1" colors from ColorBrewer (all colorbrewer scales: http://bl.ocks.org/mbostock/5577023)
-    color_set2 = cycle_list(
-        brewer2mpl.get_map("Set2", "qualitative", 8).mpl_colors
-    )  # Get "Set2" colors from ColorBrewer (all colorbrewer scales: http://bl.ocks.org/mbostock/5577023)
-except ImportError:
-    color_set = iworkpalette
-    color_set1 = threecols_palette
-    color_set2 = fourcols_palette
+color_set = iworkpalette
+color_set1 = threecols_palette
+color_set2 = fourcols_palette
 
 almost_black = "#262626"  # Save a nice dark grey as a variable
 # see http://www.w3schools.com/html/html_colornames.asp

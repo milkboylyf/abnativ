@@ -13,7 +13,7 @@ import torch
 from torch import nn, einsum
 import torch.nn.functional as F
 import torch.distributed as distributed
-from torch.cuda.amp import autocast
+from torch.amp import autocast
 
 from .utils import uniform_init, kmeans, sample_vectors_distributed, noop, batched_embedding, batched_sample_vectors
 from .utils import l2norm, gumbel_sample, ema_inplace, default
@@ -104,7 +104,7 @@ class CosineSimCodebook(nn.Module):
         batch_samples = rearrange(batch_samples, 'h ... d -> h (...) d')
         self.replace(batch_samples, batch_mask = expired_codes)
 
-    @autocast(enabled = False)
+    @autocast("cuda", enabled = False)
     def forward(self, x):
         needs_codebook_dim = x.ndim < 4
 
