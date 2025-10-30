@@ -14,7 +14,7 @@ from .abnativ import AbNatiV_Model
 from .onehotencoder import data_loader_masking_bert_onehot, data_loader_masking_bert_onehot_paired, alphabet
 from .alignment.mybio import anarci_alignments_of_Fv_sequences_iter
 from .alignment.aho_consensus import cdr1_aho_indices, cdr2_aho_indices, cdr3_aho_indices, fr_aho_indices
-from ..update import PRETRAINED_MODELS_DIR
+from ..init import PRETRAINED_MODELS_DIR
 
 from typing import Tuple
 from collections import defaultdict
