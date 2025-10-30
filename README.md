@@ -68,7 +68,7 @@ assess the pairing likelihood of a given VH/VL Fv pair.
 
 > **Compatible with python 3.12 (>=3.8)**
 
-We recommend running NanoMelt on a `GPU` for optimal performance.
+We recommend running AbNatiV on a `GPU` for optimal performance.
 
 **Step 1. Ensure all conda dependencies are installed**
 
