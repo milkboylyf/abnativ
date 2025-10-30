@@ -243,7 +243,7 @@ Examples of `abnativ paired_score` usage:
 abnativ paired_score -i test/4_paired_sequences.csv -cid 'ID' -cvh 'vh_seq' -cvl 'vl_seq' -odir test/test_paired_scoring2 -oid test_paired -align -ncpu 4
 
 # For a VH/VL sequence
-abnativ paired_score -vh QVQLKESGPGLVAPSQSLSITCTVSGFSVTNYGVHWVRQPPGKGLEWLGVIWAGGITNYNSAFMSRLSISKDNSKSQVFLKMNSLQIDDTAMYYCASRGGHYGYALDYWGQGTSVTVSS -vl SIVMTQTPKFLLVSAGDRVTITCKASQSVSNDVTWYQQKAGQSPKLLIYSASNRYSGVPDRFTGSGYGTAFTFTISTVQAEDLAVYFCQQDYSSFGGGTKLEIK -odir test/test_paired_scoring2 -oid test_paired_single -align -plot
+abnativ paired_score -vh QVQLVQSGAEVKKPGASVKVSCKVSGYTLSDLSIHWVRQAPGKGLEWMGGFDPQDGETIYAQKFQGRVTMTEDTSTDTAYMELSSLKSEDTAVYYCATGSSSSWFDPWGQGTLVTVSS -vl DIQMTQSPSSVSASVGDRVTITCRASQGISSWLAWYQQKPGKAPKLLIYGASNLESGVPSRFSGSGSGTDFTLTISSLQPEDFANYYCQQANSFPWTFGQGTKVEIK -odir test/test_paired_scoring2 -oid test_paired_Abrilumab -align -plot
 ```
 
 Additionally, AbNatiV nativeness scoring can be used directly via its in-built function. It takes as inputs a list of SeqRecords (seq_records, see BioPython). For instance:
