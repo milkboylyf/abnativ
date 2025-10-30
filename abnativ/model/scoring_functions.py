@@ -563,8 +563,14 @@ def abnativ_scoring_paired(df_pairs: pd.DataFrame, col_id:str = 'ID', col_vh:str
             aa_expanded = aa_chars.flatten()
             scores_expanded = batch_errors.flatten()
 
+            aho_labels = np.where(
+                position_expanded > 149,
+                [f"L-{pos - 149}" for pos in position_expanded],
+                [f"H-{pos}" for pos in position_expanded],
+            )
+
             scored_data_dict_profile['seq_id'].extend(seq_id_expanded)
-            scored_data_dict_profile['AHo position'].extend(position_expanded)
+            scored_data_dict_profile['AHo position'].extend(aho_labels)
             scored_data_dict_profile['aa'].extend(aa_expanded)
             scored_data_dict_profile[f'AbNatiV VPaired2 Residue Score'].extend(scores_expanded)
 
