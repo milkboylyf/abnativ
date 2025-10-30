@@ -69,6 +69,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
 
 
 def init(args: argparse.Namespace):
+    
     expected = [
         "vhh2_model.ckpt",
         "vh2_model.ckpt",

@@ -14,7 +14,7 @@ from Bio import SeqIO
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 
-from .update import PRETRAINED_MODELS_DIR
+from .init import PRETRAINED_MODELS_DIR
 
 def run(args: argparse.Namespace):
 

@@ -4,7 +4,7 @@
 
 import argparse
 import sys
-from . import update
+from . import init
 from . import scoring
 from . import paired_scoring
 from . import training
@@ -60,7 +60,7 @@ def main():
 
     update_parser.add_argument('-fu', '--force_update', help='Force redownloaded all models', action="store_true")
 
-    update_parser.set_defaults(func=lambda args: update.init(args))
+    update_parser.set_defaults(func=lambda args: init.init(args))
 
 
     # TRAINING
