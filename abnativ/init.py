@@ -12,7 +12,7 @@ ZENODO_RECORD = "17295347"  # ← your actual Zenodo record ID
 BASE_URL = f"https://zenodo.org/record/{ZENODO_RECORD}/files"
 
 # Global variable, will be set when `init()` is called
-PRETRAINED_MODELS_DIR: str = None
+PRETRAINED_MODELS_DIR: str = ""
 
 
 
@@ -22,7 +22,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
     '''If do_force_update will force redowloading every file.'''
 
 
-    if not model_dir:
+    if model_dir == "":
         # Check what OS we are on
         def get_platform():
             return os.uname().sysname
@@ -71,7 +71,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
         print(" ".join(cmd))
         subprocess.check_call(cmd)
         print(f"✔ Downloaded {fname}")
-    print(model_dir)
+
     return model_dir
 
 
