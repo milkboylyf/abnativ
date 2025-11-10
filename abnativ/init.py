@@ -71,7 +71,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
         print(" ".join(cmd))
         subprocess.check_call(cmd)
         print(f"✔ Downloaded {fname}")
-        print(model_dir)
+    print(model_dir)
     return model_dir
 
 
