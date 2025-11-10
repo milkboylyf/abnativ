@@ -13,7 +13,7 @@ This software is not to be used for commerical purposes.
 https://www.nature.com/articles/s42256-023-00778-3
 
 > <strong>AbNatiV2</strong> (pre-print): 
-https://www....
+https://www.biorxiv.org/content/10.1101/2025.10.31.685806v1 
 
 
 ## Datasets
@@ -152,10 +152,11 @@ Examples of `abnativ score` usage:
 # Align and Compute the AbNatiV VH-humanness scores (sequence and residue levels) for a set of sequences in a fasta file
 # In directory test/test_scoring are saved test_vh_abnativ_seq_scores.csv and test_vh_abnativ_res_scores.csv
 # Profile figures are saved in test/test_vh_profiles for each sequence
-abnativ score -nat VH -i test/4_heavy_sequences.fa -odir test/test_results2 -oid test_vh -align -ncpu 4
+# To use AbNatiV2, employ: `VH2`, `VL2`, or `VHH2`.
+abnativ score -nat VH2 -i test/4_heavy_sequences.fa -odir test/test_results2 -oid test_vh -align -ncpu 4
 
 # For one single sequence
-abnativ score -nat VH -i EIQLVQSGPELKQPGETVRISCKASGYTFTNYGMNWVKQAPGKGLKWMGWINTYTGEPTYAADFKRRFTFSLETSASTAYLQISNLKNDDTATYFCAKYPHYYGSSHWYFDVWGAGTTVTVSS -odir test/test_results2 -oid test_single_vh -align -plot
+abnativ score -nat VH2 -i EIQLVQSGPELKQPGETVRISCKASGYTFTNYGMNWVKQAPGKGLKWMGWINTYTGEPTYAADFKRRFTFSLETSASTAYLQISNLKNDDTATYFCAKYPHYYGSSHWYFDVWGAGTTVTVSS -odir test/test_results2 -oid test_single_vh -align -plot
 ```
 
 If you want to use your own trained model for scoring (see bellow `abnativ train`), precise the filepath to the .ckpt checkpoint file with the argument -m instead of the default parameters: VH, VKappa, VLambda or VHH. In that case, the scores won't be linearly rescaled as proposed in the default AbNatiV (see Methods paper). For instance:
