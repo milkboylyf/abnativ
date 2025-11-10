@@ -60,7 +60,7 @@ def main():
 
     update_parser.add_argument('-fu', '--force_update', help='Force redownloaded all models', action="store_true")
 
-    update_parser.add_argument('-fp', '--fp_save', help='Filepath where to save the model weights. If None (default), it will save them in your root home folder in .abativ', type=str, default=None)
+    update_parser.add_argument('-fp', '--fp_save', help='Filepath where to save the model weights. If None (default), it will save them in your root home folder in .abnativ', type=str, default=None)
 
     update_parser.set_defaults(func=lambda args: init.init(args))
 

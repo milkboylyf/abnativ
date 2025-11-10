@@ -93,5 +93,6 @@ def init(args: argparse.Namespace):
         "vh2_rhesus_model.ckpt",
     ]
     PRETRAINED_MODELS_DIR = ensure_zenodo_models(expected, do_force_update=args.force_update, model_dir=args.fp_save)
+    print(ensure_zenodo_models(expected, do_force_update=args.force_update, model_dir=args.fp_save))
 
     print(f"✅ PRETRAINED_MODELS_DIR set to: {PRETRAINED_MODELS_DIR}")
