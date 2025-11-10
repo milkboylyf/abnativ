@@ -54,23 +54,21 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
 
         if not missing:
             print("All model files are present; nothing to download.")
-            return
 
-        print(f"Downloading {len(missing)} missing files from Zenodo…")
-
-    for fname in missing:
-        url = f"{BASE_URL}/{fname}?download=1"
-        target = os.path.join(model_dir, fname)
-        cmd = [
-            "wget",
-            "--content-disposition",
-            "--no-cache", 
-            "-O", target,
-            url
-        ]
-        print(" ".join(cmd))
-        subprocess.check_call(cmd)
-        print(f"✔ Downloaded {fname}")
+            for fname in missing:
+                print(f"Downloading {len(missing)} missing files from Zenodo…")
+                url = f"{BASE_URL}/{fname}?download=1"
+                target = os.path.join(model_dir, fname)
+                cmd = [
+                    "wget",
+                    "--content-disposition",
+                    "--no-cache", 
+                    "-O", target,
+                    url
+                ]
+                print(" ".join(cmd))
+                subprocess.check_call(cmd)
+                print(f"✔ Downloaded {fname}")
 
     return model_dir
 
