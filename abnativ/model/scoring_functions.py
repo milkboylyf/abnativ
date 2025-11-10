@@ -479,6 +479,7 @@ def move_to_device(data, device):
         raise TypeError(f"Unsupported data type: {type(data)}")
 
 
+@torch.inference_mode()
 def abnativ_scoring_paired(
     df_pairs: pd.DataFrame,
     col_id: str = "ID",
