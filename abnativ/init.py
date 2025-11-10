@@ -22,7 +22,7 @@ def ensure_zenodo_models(filenames: List[str], do_force_update : bool,
     '''If do_force_update will force redowloading every file.'''
 
 
-    if model_dir == None:
+    if not model_dir:
         # Check what OS we are on
         def get_platform():
             return os.uname().sysname
@@ -93,6 +93,5 @@ def init(args: argparse.Namespace):
         "vh2_rhesus_model.ckpt",
     ]
     PRETRAINED_MODELS_DIR = ensure_zenodo_models(expected, do_force_update=args.force_update, model_dir=args.fp_save)
-    print(ensure_zenodo_models(expected, do_force_update=args.force_update, model_dir=args.fp_save))
 
     print(f"✅ PRETRAINED_MODELS_DIR set to: {PRETRAINED_MODELS_DIR}")
