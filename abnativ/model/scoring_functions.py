@@ -11,6 +11,9 @@ from .abnativ2_unpaired import AbNatiV_Model as AbNatiV2_Model
 from .abnativ2_paired import AbNatiV_Paired_Model
 from .abnativ import AbNatiV_Model
 
+from Bio import SeqIO
+from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
 
 from .onehotencoder import (
     data_loader_masking_bert_onehot,
@@ -315,6 +318,12 @@ def abnativ_scoring(
         recs = VH.to_recs()
         recs.extend(VK.to_recs())
         recs.extend(VL.to_recs())
+
+        # Save aligned sequences as checkpoint
+        output_file = os.path.join(output_dir, f'{output_id}_aligned_seqs_abnativ2.fa')
+        SeqIO.write(recs, output_file, "fasta")
+        print(f"\n--> Saved {len(recs)} aligned sequences to {output_file}\n")
+
         list_ids = [rec.id for rec in recs]
         list_al_seqs = [str(rec.seq) for rec in recs]
     else:
@@ -616,6 +625,11 @@ def abnativ_scoring_paired(
         col_id_al, col_vh_al, col_vl_al = "ID", "vh_seq_aligned", "vl_seq_aligned"
         d = {col_id_al: ids, col_vh_al: paired_vh, col_vl_al: paired_vl}
         df_pairs_al = pd.DataFrame(d)
+
+        # Save aligned sequences as checkpoint
+        output_file = os.path.join(output_dir, f'{output_id}_aligned_seqs_abnativ2.csv')
+        df_pairs_al.to_csv(output_file)
+        print(f"\n--> Saved {len(df_pairs_al)} aligned sequences to {output_file}\n")
 
     else:
         df_pairs_al = df_pairs
