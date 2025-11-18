@@ -218,7 +218,7 @@ def abnativ_scoring(
     do_align: bool = True,
     is_VHH: bool = False,
     is_plotting_profiles: bool = False,
-    output_dir: str = None,
+    output_dir: str = './',
     output_id: str = "antibody",
     verbose: bool = True,
     run_parall_al: int = False,
@@ -295,7 +295,7 @@ def abnativ_scoring(
     }
 
     # Create folder if not existing
-    if  not os.path.exists(output_dir) and is_plotting_profiles:
+    if not os.path.exists(output_dir) and is_plotting_profiles:
         os.makedirs(output_dir)
 
     ## ALIGNMENT ##
