@@ -177,3 +177,5 @@ def abnativ_vhh_humanisation(wt_seq: str, name_seq: str, nat_vh:str = 'VH', nat_
                                         hum_pred_pdb_file, hum_pred_ch_id, None,
                                         fp_aligned_wt_crys, ch_id, None, # Crystal structure if present
                                         is_vhh=True, out_cxc_path=fp_chimerax_cxc)
+    
+    return merge_abnativ_df

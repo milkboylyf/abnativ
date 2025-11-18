@@ -218,6 +218,8 @@ def abnativ_vh_vl_humanisation(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'se
                                         fp_aligned_wt_crys, ch_id_vh, ch_id_vl, # If Cryst present 
                                         is_vhh=False, out_cxc_path=fp_chimerax_cxc)
     
+    return vh_abnativ_df_mean, vl_abnativ_df_mean
+    
 
 
 def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: str= 'sequence', output_dir: str='abnativ_humanisation', pdb_file: str=None, ch_id_vh: str=None,
@@ -363,4 +365,4 @@ def abnativ_vh_vl_humanisation_paired(vh_wt_seq: str, vl_wt_seq:str, name_seq: s
                                         fp_aligned_wt_crys, ch_id_vh, ch_id_vl, # If Cryst present 
                                         is_vhh=False, out_cxc_path=fp_chimerax_cxc)
     
-    
+    return abnativ_df_mean
