@@ -5730,7 +5730,8 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
     # Heavy 
     vh_seq = polymer[H].sequenceOK
     seq_records = [SeqRecord(Seq(vh_seq), id='vh_seq')]
-    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
+    VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, del_cyst_misalign=False, check_terms=False)
+    
     recs = VH.to_recs()
     al_seq = str(recs[0].seq)
     
@@ -5754,7 +5755,7 @@ def renumber_Fv_pdb_file(pdbf, H, L , is_VHH=False, scheme='IMGT',outfilename=No
     if L!=None:
         vl_seq = polymer[L].sequenceOK
         seq_records =[SeqRecord(Seq(vl_seq), id='vl_seq')]
-        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps)
+        VH, VK, VL, failed, mischtype = anarci_alignments_of_Fv_sequences_iter(seq_records, isVHH=is_VHH, verbose=False, check_AHo_CDR_gaps=check_AHo_CDR_gaps, del_cyst_misalign=False, check_terms=False)
 
         if len(VK)>0:
             chtyL = 'K'
