@@ -118,7 +118,7 @@ def main():
     score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
     
-    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
+    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', type=int, default=1)
 
     score_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment. \
                               It is more suitable when aligning nanobody sequences', action="store_true")
@@ -169,7 +169,7 @@ def main():
     score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
     
-    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
+    score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', type=int, default=1)
 
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
 
