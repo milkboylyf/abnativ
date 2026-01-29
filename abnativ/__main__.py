@@ -20,7 +20,8 @@ AbNatiV provides three commands:
     - init: download the default AbNatiV models to the latest version or specifies a tag to checkout
     - train: train AbNatiV on a new input dataset of antibody sequences
     - score: use a trained AbNatiV model (default or custom) to score a set of input antibody sequences
-    - score: use the paired AbNatiV2 model to score a set of input antibody sequences
+            (supports FASTA, single sequence, or CSV input with configurable column names)
+    - paired_score: use the paired AbNatiV2 model to score a set of input antibody sequences
     - hum_vhh: humanise a VHH sequence by combining AbNatiV VH and VHH assessments (dual-control strategy)
     - hum_vh_vl: humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness
     - hum_vh_vl_paired: humanise a pair of VH/VL Fv sequences by increasing AbNatiV VH- and VL- humanness jointly with the paired model pAbNatiV2
@@ -84,7 +85,7 @@ def main():
 
     train_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before training. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
-    
+
     train_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', default=1)
 
     train_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment/ \
@@ -117,13 +118,24 @@ def main():
 
     score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
-    
+
     score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', type=int, default=1)
 
     score_parser.add_argument('-isVHH', '--is_VHH', help='Considers the VHH seed for the alignment. \
                               It is more suitable when aligning nanobody sequences', action="store_true")
 
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
+
+    # CSV-specific arguments
+    score_parser.add_argument('-cid', '--col_id', help='Name of the ID/name column in the CSV file (only used for CSV input)', type=str,
+                              default='name')
+
+    score_parser.add_argument('-cseq', '--col_seq', help='Name of the sequence column in the CSV file (only used for CSV input)', type=str,
+                              default='sequence')
+
+    score_parser.add_argument('-chunk', '--chunk_size', help='Number of sequences to process per chunk for memory management with large CSV files. \
+                              Set to 0 to disable chunking. (only used for CSV input)', type=int,
+                              default=150000)
 
     score_parser.set_defaults(func=lambda args: scoring.run(args))
 
@@ -135,27 +147,27 @@ def main():
     score_parser.add_argument('-i', '--input_filepath_csv', help='Filepath to the csv file .csv to score sequences. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='to_score.fa')
-    
+
     score_parser.add_argument('-vh', '--vh', help='VH sequence to score directly. \
                               Leave empty if running directly a csv file.', type=str,
                               default='no_seq.')
-    
+
     score_parser.add_argument('-vl', '--vl', help='VL sequence to score directly. \
                               Leave empty if running directly a csv file.', type=str,
                               default='no_seq.')
-    
+
     score_parser.add_argument('-cid', '--col_id', help='Name of the ID column of the csv file. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='ID')
-    
+
     score_parser.add_argument('-cvh', '--col_vh', help='Name of the vh column of the csv file. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='vh_seq')
-    
+
     score_parser.add_argument('-cvl', '--col_vl', help='Name of the vl column of the csv file. \
                               Leave empty if running directly a sequence without a csv file.', type=str,
                               default='vl_seq')
-    
+
     score_parser.add_argument('-mean', '--mean_score_only', help='Generate only a file with a score per sequence. \
                               If not, generate a second file with a nativeness score per positin with a probability score \
                               for each aa at each position.', action="store_true")
@@ -168,7 +180,7 @@ def main():
 
     score_parser.add_argument('-align', '--do_align', help='Do the alignment and the cleaning of the given sequences before scoring. \
                               This step can takes a lot of time if the number of sequences is huge.', action="store_true")
-    
+
     score_parser.add_argument('-ncpu', '--ncpu', help='If ncpu>1 will parallelise the algnment process', type=int, default=1)
 
     score_parser.add_argument('-plot', '--is_plotting_profiles', help='Plot profile for every input sequence and save them in {output_directory}/{output_id}_profiles.', action="store_true")
@@ -183,10 +195,10 @@ def main():
     hum_vhh_parser.add_argument('-i', '--input_filepath_or_seq', help='Filepath to the fasta file .fa to score or directly \
                               a single string sequence', type=str,
                               default='to_score.fa')
-    
+
     hum_vhh_parser.add_argument('-vh', '--nat_vh', help='The nativeness score to use for the humanness (VH or VH2)',
                               type=str, default='VH2')
-    
+
     hum_vhh_parser.add_argument('-vhh', '--nat_vhh', help='The nativeness score to use for the VHH-nativeness (VHH or VHH2)',
                               type=str, default='VHH2')
 
@@ -223,7 +235,7 @@ def main():
 
     hum_vhh_parser.add_argument('-ch', '--ch_id', help='PDB chain id of the nanobody of interest. If -pdb is None, it does not matter', type=str,
                               default='H')
-    
+
     hum_vhh_parser.set_defaults(func=lambda args: vhh_humanisation.run(args))
 
 
@@ -237,7 +249,7 @@ def main():
 
     hum_vh_vl_parser.add_argument('-vh', '--nat_vh', help='The nativeness score to use for the heavy chain (VH or VH2)',
                               type=str, default='VH2')
-    
+
     hum_vh_vl_parser.add_argument('-vl', '--nat_vl', help='The nativeness score to use for the light chain (VL or VL2)',
                               type=str, default='VL2')
 
@@ -262,13 +274,13 @@ def main():
                                 the solvent exposure. If the PDB is not very cleaned that might lead to some false results (which should be flagged by the \
                                 program). If None, will predict the paired structure using ABodyBuilder2', type=str,
                               default=None)
-                              
+
     hum_vh_vl_parser.add_argument('-ch_vh', '--ch_id_vh', help='PDB chain id of the heavy chain of interest. If -pdb is None, it does not matter', type=str,
                               default='H')
 
     hum_vh_vl_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
                               default='L')
-    
+
     hum_vh_vl_parser.set_defaults(func=lambda args: vh_vl_humanisation.run(args))
 
 
@@ -295,10 +307,10 @@ def main():
 
     hum_vh_vl_paired_parser.add_argument('-fmut', '--forbidden_mut', help='List of string residues to ban for mutation, i.e. C M', nargs='*',
                               type=str, default=['C','M'])
-    
+
     hum_vh_vl_paired_parser.add_argument('-Pairingdecrease', '--perc_allowed_decrease_pairing', help='Maximun ΔPairing score decrease allowed for a mutation',
                               type=float, default=1e-1)
-    
+
     hum_vh_vl_paired_parser.add_argument('-a', '--a', help='Used for enhanced sampling method in multi-objective selection function: aΔVH+bΔPairing',
                               type=float, default=10)
 
@@ -315,7 +327,7 @@ def main():
 
     hum_vh_vl_paired_parser.add_argument('-ch_vl', '--ch_id_vl', help='PDB chain id of the light chain of interest. If -pdb is None, it does not matter', type=str,
                               default='L')
-    
+
     hum_vh_vl_paired_parser.set_defaults(func=lambda args: vh_vl_paired_humanisation.run(args))
 
 

@@ -483,6 +483,199 @@ def move_to_device(data, device):
         raise TypeError(f"Unsupported data type: {type(data)}")
 
 
+def abnativ_scoring_csv(
+    model_type: str,
+    input_csv: str,
+    col_id: str = "name",
+    col_seq: str = "sequence",
+    batch_size: int = 1024,
+    chunk_size: int = 150000,
+    mean_score_only: bool = True,
+    do_align: bool = True,
+    is_VHH: bool = False,
+    is_plotting_profiles: bool = False,
+    output_dir: str = './',
+    output_id: str = "antibody",
+    verbose: bool = True,
+    run_parall_al: int = False,
+    preserve_columns: bool = True,
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Score sequences from a CSV file, preserving all original columns.
+    Supports chunked processing for large files to manage memory efficiently.
+
+    Parameters
+    ----------
+        - model_type: str
+            e.g., - VH, VHH, VKappa, VLambda (for default AbNatiV trained models),
+                  - VH2, VL2, VHH2 (for AbNatiV2 models),
+                  - or, filepath to the custom checkpoint .ckpt (no linear rescaling will be applied)
+        - input_csv: str
+            Filepath to the input CSV file
+        - col_id: str
+            Name of the column containing sequence identifiers (default: "name")
+        - col_seq: str
+            Name of the column containing sequences (default: "sequence")
+        - batch_size: int
+            Batch size for model inference (default: 1024)
+        - chunk_size: int
+            Number of sequences to process per chunk for memory management (default: 150000).
+            Set to 0 or None to disable chunking.
+        - mean_score_only: bool
+            If True, provide only the mean nativeness score at the sequence level
+        - do_align: bool
+            If True, do the alignment with the AHo numbering by ANARCI
+        - is_VHH: bool
+            If True, considers the VHH seed for the alignment, more suitable when aligning nanobody sequences
+        - is_plotting_profiles: bool
+            If True, plot the profile of every sequence
+        - output_dir: str
+            Filepath to the folder where all files are saved
+        - output_id: str
+            Prefix of all saved files
+        - verbose: bool
+            If False, do not print anything except exceptions and errors
+        - run_parall_al: int or bool
+            If int, will parallelise the alignment on that int of cpus.
+            If you don't want to parallelise, enter False
+        - preserve_columns: bool
+            If True, preserve all original columns from the input CSV in the output (default: True)
+
+    Returns
+    -------
+        - df_mean: pd.DataFrame
+            Dataframe with AbNatiV scores merged with original CSV columns (if preserve_columns=True)
+        - df_profile: pd.DataFrame
+            If not mean_score_only: Dataframe with residue-level scores.
+            Else: Empty Dataframe
+
+    """
+    import gc
+    import os
+
+    # Read input CSV
+    if verbose:
+        print(f"\n### Loading CSV file: {input_csv} ###\n")
+
+    df_input = pd.read_csv(input_csv)
+
+    # Validate columns exist
+    if col_id not in df_input.columns:
+        raise ValueError(f"ID column '{col_id}' not found in CSV. Available columns: {list(df_input.columns)}")
+    if col_seq not in df_input.columns:
+        raise ValueError(f"Sequence column '{col_seq}' not found in CSV. Available columns: {list(df_input.columns)}")
+
+    # Drop rows with missing values in required columns
+    df_input = df_input.dropna(subset=[col_id, col_seq])
+
+    if verbose:
+        print(f"Loaded {len(df_input)} sequences from CSV")
+
+    # Build SeqRecords
+    seq_records = [
+        SeqRecord(Seq(str(seq)), id=str(name), name=str(name), description="")
+        for seq, name in zip(df_input[col_seq], df_input[col_id])
+    ]
+
+    total_seqs = len(seq_records)
+
+    # Determine if chunking is needed
+    if chunk_size and chunk_size > 0 and total_seqs > chunk_size:
+        num_chunks = (total_seqs + chunk_size - 1) // chunk_size
+        if verbose:
+            print(f"Processing {total_seqs} sequences in {num_chunks} chunk(s) of up to {chunk_size}")
+
+        all_mean_dfs = []
+        all_profile_dfs = []
+
+        for chunk_idx in range(num_chunks):
+            start_idx = chunk_idx * chunk_size
+            end_idx = min((chunk_idx + 1) * chunk_size, total_seqs)
+
+            chunk_records = seq_records[start_idx:end_idx]
+            if verbose:
+                print(f"\n  Processing chunk {chunk_idx + 1}/{num_chunks}: sequences {start_idx} to {end_idx - 1} ({len(chunk_records)} seqs)")
+
+            # Score this chunk
+            chunk_mean_df, chunk_profile_df = abnativ_scoring(
+                model_type=model_type,
+                seq_records=chunk_records,
+                batch_size=batch_size,
+                mean_score_only=mean_score_only,
+                do_align=do_align,
+                is_VHH=is_VHH,
+                is_plotting_profiles=is_plotting_profiles,
+                output_dir=output_dir,
+                output_id=f"{output_id}_chunk{chunk_idx}",
+                verbose=verbose,
+                run_parall_al=run_parall_al,
+            )
+
+            all_mean_dfs.append(chunk_mean_df)
+            if not mean_score_only:
+                all_profile_dfs.append(chunk_profile_df)
+
+            # Free memory
+            del chunk_mean_df, chunk_profile_df
+            gc.collect()
+
+        # Combine all chunks
+        if verbose:
+            print(f"\nCombining {len(all_mean_dfs)} chunk results...")
+
+        df_mean = pd.concat(all_mean_dfs, ignore_index=True)
+        df_profile = pd.concat(all_profile_dfs, ignore_index=True) if all_profile_dfs else pd.DataFrame()
+
+        del all_mean_dfs, all_profile_dfs
+        gc.collect()
+
+    else:
+        # Process all at once
+        df_mean, df_profile = abnativ_scoring(
+            model_type=model_type,
+            seq_records=seq_records,
+            batch_size=batch_size,
+            mean_score_only=mean_score_only,
+            do_align=do_align,
+            is_VHH=is_VHH,
+            is_plotting_profiles=is_plotting_profiles,
+            output_dir=output_dir,
+            output_id=output_id,
+            verbose=verbose,
+            run_parall_al=run_parall_al,
+        )
+
+    # Merge with original CSV to preserve all columns
+    if preserve_columns:
+        if verbose:
+            print(f"\nMerging scores with original CSV columns...")
+
+        # Create a mapping from seq_id to original row index for proper merging
+        # The df_mean has 'seq_id' column from abnativ_scoring
+        df_input_indexed = df_input.copy()
+        df_input_indexed['_merge_key'] = df_input_indexed[col_id].astype(str)
+
+        # The scores df has 'seq_id' which corresponds to col_id values
+        df_mean['_merge_key'] = df_mean['seq_id'].astype(str)
+
+        # Get score columns (everything except seq_id, input_seq, aligned_seq, _merge_key)
+        score_columns = [col for col in df_mean.columns if col not in ['seq_id', 'input_seq', '_merge_key']]
+
+        # Merge: keep all original columns + add score columns
+        df_merged = df_input_indexed.merge(
+            df_mean[['_merge_key'] + score_columns],
+            on='_merge_key',
+            how='left'
+        )
+
+        # Drop the merge key
+        df_merged = df_merged.drop(columns=['_merge_key'])
+
+        df_mean = df_merged
+
+    return df_mean, df_profile
+
+
 @torch.inference_mode()
 def abnativ_scoring_paired(
     df_pairs: pd.DataFrame,
